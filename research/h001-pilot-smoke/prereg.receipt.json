@@ -1,0 +1,13 @@
+{
+  "prereg_id": "20261201-pilot-smoke",
+  "file": "research/h001-pilot-smoke/prereg.md",
+  "file_sha256": "2518ad9d48d013b907caecfae8be1d09f3284de3ba1d4639b1f37ac0a8d833a1",
+  "prereg_commit": "d507706",
+  "review_artifacts": [
+    "research/h001-pilot-smoke/review/rd-prereg-20261201-muse-v9.md",
+    "research/h001-pilot-smoke/review/rd-prereg-20261201-step5-v9.md"
+  ],
+  "signed_off_by": "Sato",
+  "signed_off_at": "2026-12-01T22:59:41+08:00",
+  "_限制": "本地 git 只提供【版本留痕】，不提供不可抵赖性 —— amend / rebase / 删 ref 都能重写历史，时间戳本身也可自设。本 receipt 证明的是「这份文件没被改过」，不是「这个时间点是真的」。"
+}
