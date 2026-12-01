@@ -1,0 +1,24 @@
+# Stage 1: 20k-50k single-view samples, L4 or A100-40GB
+# Start with n_samples: 20000 (~$3.50 on L4). Raise to 50000
+# (~$8.70 on L4) only after the pilot's measured sec/sample holds.
+base_model: baidu/Unlimited-SVG
+data: data/cadvg/single_view.jsonl
+view: FrontTopRight
+n_samples: 20000
+max_seq_len: 3072
+freeze_vision: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+learning_rate: 0.0001
+epochs: 1
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+bf16: true
+optim: adamw_torch_fused
+logging_steps: 50
+save_steps: 500
+output_dir: runs/single_view
+gpu: L4
+modal_timeout_s: 28800

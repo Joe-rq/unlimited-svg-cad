@@ -1,0 +1,10 @@
+data/
+runs/
+checkpoints/
+*.png
+*.svg
+__pycache__/
+.venv/
+*.egg-info/
+.modal.toml
+.env

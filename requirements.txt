@@ -1,0 +1,21 @@
+# Pinned to match baidu/Unlimited-SVG infer_hf.py
+torch==2.6.0
+torchvision==0.21.0
+transformers==4.46.3
+tokenizers==0.20.3
+safetensors==0.8.0
+pillow==13.0.0
+einops==0.8.2
+addict==2.4.0
+easydict==1.14
+accelerate==1.16.0
+requests==2.34.2
+huggingface_hub==0.36.0
+# Training (not in the inference scripts)
+peft==0.17.1
+trl==0.19.0
+datasets==3.6.0
+cairosvg==2.8.2
+pyyaml==6.0.2
+# Modal is installed on the machine that runs `modal run`, not in the image:
+#   pip install modal
