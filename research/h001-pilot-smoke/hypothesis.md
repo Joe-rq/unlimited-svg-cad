@@ -1,5 +1,5 @@
 ---
-status: open
+status: supported
 ---
 
 # h001 · pilot 5k 10 步冒烟：Unlimited-SVG forward() 能不能接 Trainer
