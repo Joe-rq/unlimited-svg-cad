@@ -32,6 +32,25 @@ def _gpu(name: str):
 
 
 @app.function(image=image, gpu=modal.gpu.L4(), volumes={"/data": volume},
+              timeout=1 * 3600, cpu=4, memory=32768)
+def forward_smoke(config: str = "configs/lora_pilot.yaml", steps: int = 10,
+                  samples: int = 8):
+    """exp001: 10-step forward() smoke (runs/r001-pilot-smoke).
+    Verifies the Trainer-style forward path on 8 samples and prints
+    SMOKE_PASS/SMOKE_FAIL. Run this BEFORE any real training spend:
+        modal run modal/app.py::forward_smoke
+    Needs data/cadvg/pilot.jsonl on the Volume (see
+    scripts/prepare_data.py); fails clearly if it is missing."""
+    import subprocess, sys
+    cmd = [sys.executable, "scripts/train_lora.py", "--config", config,
+           "--smoke", "--smoke-steps", str(steps), "--smoke-samples", str(samples)]
+    print("running:", " ".join(cmd))
+    r = subprocess.run(cmd)
+    volume.commit()
+    raise SystemExit(r.returncode)
+
+
+@app.function(image=image, gpu=modal.gpu.L4(), volumes={"/data": volume},
               timeout=4 * 3600, cpu=4, memory=32768)
 def smoke(image_path: str):
     """1-image inference smoke: base model only, no training.

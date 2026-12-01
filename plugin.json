@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "usvg",
+  "version": "0.1.0",
+  "description": "Unlimited-SVG CAD LoRA 训练",
+  "license": "MIT",
+  "keywords": ["aias"]
+}

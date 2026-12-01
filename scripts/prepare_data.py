@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """CAD-VGDrawing -> Unlimited-SVG training pairs.
 
-Input:  data/cadvg/svg_raw/<id>/<View>.svg  (4 views per model, from
-        Drawing2CAD's Google Drive download, extracted under data/cadvg/)
+Input:  data/cadvg/svg_raw/<shard>/<id>/<id>_<View>.svg  (4 views per model,
+        from Drawing2CAD's Google Drive download, extracted under data/cadvg/)
+        e.g. svg_raw/0000/00000007/00000007_FrontTopRight.svg
 Output: data/cadvg/<split>.jsonl  +  data/cadvg/images/<id>_<view>.png
 
 Each JSONL record: {"image": "images/<id>_<view>.png",
@@ -64,7 +65,7 @@ def main() -> None:
         print("Download CAD-VGDrawing from the Drawing2CAD repo "
               "(https://github.com/lllssc/Drawing2CAD -> Dataset, Google Drive)",
               file=sys.stderr)
-        print("and extract it under data/cadvg/ so svg_raw/<id>/<View>.svg exists.",
+        print("and extract it under data/cadvg/ so svg_raw/<shard>/<id>/<id>_<View>.svg exists.",
               file=sys.stderr)
         sys.exit(2)
 
@@ -74,24 +75,24 @@ def main() -> None:
         print("pip install cairosvg  (needs system libcairo)", file=sys.stderr)
         sys.exit(2)
 
-    ids = sorted(p for p in svg_root.iterdir() if p.is_dir())
+    # Actual release layout (verified against svg_raw.zip 2026-12-01):
+    #   svg_raw/<4-digit shard>/<id>/<id>_<View>.svg
+    # e.g. svg_raw/0000/00000007/00000007_FrontTopRight.svg
+    # (NOT the flat svg_raw/<id>/<View>.svg the docstring first assumed.)
+    svg_files = sorted(svg_root.rglob(f"*_{args.view}.svg"))
+    if not svg_files:
+        svg_files = sorted(svg_root.rglob(f"{args.view}.svg"))
     out_dir = DATA / "images"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = DATA / f"{args.split}.jsonl"
 
     written, dropped, missing = 0, 0, 0
     with out_path.open("w", encoding="utf-8") as f:
-        for model_dir in ids:
+        for svg_path in svg_files:
             if written >= args.n:
                 break
-            svg_path = model_dir / f"{args.view}.svg"
-            if not svg_path.is_file():
-                # Some releases nest views differently; try a glob.
-                cands = sorted(model_dir.glob(f"*{args.view}*.svg"))
-                if not cands:
-                    missing += 1
-                    continue
-                svg_path = cands[0]
+            model_id = svg_path.stem[: -len(f"_{args.view}")] \
+                if svg_path.stem.endswith(f"_{args.view}") else svg_path.stem
             svg = svg_path.read_text(encoding="utf-8")
             m = re.search(r"<svg\b.*?</svg>", svg, re.DOTALL)
             if not m:
@@ -101,7 +102,7 @@ def main() -> None:
             if svg_token_estimate(svg_clean) > args.max_tokens:
                 dropped += 1
                 continue
-            png_name = f"{model_dir.name}_{args.view}.png"
+            png_name = f"{model_id}_{args.view}.png"
             png_path = out_dir / png_name
             if not args.dry_run:
                 png_bytes = cairosvg.svg2png(url=str(svg_path),

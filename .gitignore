@@ -8,3 +8,7 @@ __pycache__/
 *.egg-info/
 .modal.toml
 .env
+
+# 参考区：别人的材料，可重建，不进仓
+resources/**
+!resources/README.md
