@@ -1,0 +1,35 @@
+# Pilot: 5,000 single-view (isometric) samples, L4, ~$1
+base_model: baidu/Unlimited-SVG
+# Pinned revision (2026-12-01, HF API): the registered run must use this
+# exact model version, not whatever main points at when it runs.
+base_model_revision: b639846504cd82058351bd2db65da17c4a848b6c
+data: /data/cadvg/pilot.jsonl
+view: FrontTopRight
+n_samples: 5000
+max_seq_len: 3072
+# Freeze vision encoder (DeepEncoder); LoRA on language decoder only.
+freeze_vision: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+# Target modules are resolved at runtime from the decoder's linear
+# layers (q/k/v/o + MoE experts). See scripts/train_lora.py.
+learning_rate: 0.0001
+epochs: 1
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+bf16: true
+optim: adamw_torch_fused
+logging_steps: 20
+save_steps: 500
+output_dir: /data/runs/pilot
+gpu: L4
+modal_timeout_s: 14400
+# NOTE (exp001 smoke): gradient checkpointing stays ON. It needs
+# enable_input_require_grads() (else the loss has no grad_fn), which makes
+# inputs_embeds a grad leaf — and forward()'s in-place masked_scatter_ on
+# it would then be illegal. train_lora.py patches the cached
+# modeling_unlimitedsvg.py at runtime (clone inputs_embeds before the
+# vision loop; values identical) so the scatter targets a non-leaf.
+# Without the patch the smoke OOMs on L4 (18.26 GiB) or deadlocks.
