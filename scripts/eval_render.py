@@ -19,7 +19,9 @@ Metrics (DRAFT — these are the h002 candidates; the prereg freezes them):
     drawings are mostly white background, so a mean pixel error hides
     a missing hole or a broken contour.
   * Secondary diagnostics: pixel_mae, pixel_within_tol, n_text,
-    n_paths, token_len (target length in characters).
+    n_paths, token_len (legacy SVG character count). Generation diagnostics
+    are generated_tokens (including EOS when emitted), hit_token_limit,
+    and generation_seconds. Older cached SVGs have null diagnostics.
 
 The aggregate line_f1 is reported two ways: mean over renderable
 samples only (accuracy given the output parses), and mean over all
@@ -85,12 +87,14 @@ import re
 import sys
 import time
 from pathlib import Path
+from tempfile import mkdtemp
 from xml.etree import ElementTree
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "cadvg"
+MAX_NEW_TOKENS = 30000
 PROMPT = "<image> SVG:"
 BASE_MODEL = "baidu/Unlimited-SVG"
 BASE_MODEL_REVISION = "b639846504cd82058351bd2db65da17c4a848b6c"
@@ -214,6 +218,17 @@ def score_one(gen_svg, gt_svg, size: int, tol: float, ink_threshold: int):
 
 # ---------------------------------------------------------------- generation
 
+class GenerationTokenCounter:
+    """Count greedy decoding steps for one image, including the final token."""
+
+    def __init__(self):
+        self.count = 0
+
+    def __call__(self, input_ids, scores):
+        self.count += 1
+        return scores
+
+
 def load_model(adapter: str, base_model: str, base_revision: str):
     """Load the base model (Baidu's infer path) and wrap generate() so
     long SVGs are not truncated at infer()'s 8k-token default.
@@ -245,10 +260,12 @@ def load_model(adapter: str, base_model: str, base_revision: str):
         **options).eval().cuda()
     # Greedy, long-form generation (mirrors resources/Unlimited-SVG/infer_hf.py).
     orig_generate = model.generate
+    counter = GenerationTokenCounter()
 
     def generate(*args, **kwargs):
         kwargs.pop("temperature", None)
-        kwargs.update(max_new_tokens=30000, no_repeat_ngram_size=0,
+        kwargs["logits_processor"] = [*(kwargs.get("logits_processor") or []), counter]
+        kwargs.update(max_new_tokens=MAX_NEW_TOKENS, no_repeat_ngram_size=0,
                       do_sample=False, repetition_penalty=1)
         return orig_generate(*args, **kwargs)
 
@@ -256,7 +273,7 @@ def load_model(adapter: str, base_model: str, base_revision: str):
     if adapter and adapter != "base":
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter).eval()
-    return model, tokenizer
+    return model, tokenizer, counter
 
 
 def generate_svg(model, tokenizer, image_path: Path) -> str | None:
@@ -299,7 +316,8 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--out", default=None,
                     help="report path (default <adapter>/eval_report.json, "
-                         "or ./eval_report.json for --adapter base)")
+                         "a fresh /data/runs/h002-baseline/base-* directory for "
+                         "base runs on Volume data, or ./eval_report.json locally)")
     ap.add_argument("--eval-size", type=int, default=512,
                     help="raster size (px) for the line-F1 comparison")
     ap.add_argument("--tol", type=float, default=2.0,
@@ -325,39 +343,58 @@ def main() -> None:
     else:
         targets = [r["target"] for r in rows]
 
-    out_dir = Path(args.out).parent if args.out else (
-        Path(args.adapter) if args.adapter != "base" else Path("."))
+    if args.out:
+        out_dir = Path(args.out).parent
+    elif args.adapter == "base" and data_path.resolve().is_relative_to("/data"):
+        # evaluate() commits this Volume. Isolate each run's report and SVG cache.
+        root = Path("/data/runs/h002-baseline")
+        root.mkdir(parents=True, exist_ok=True)
+        out_dir = Path(mkdtemp(prefix="base-", dir=root))
+    else:
+        out_dir = Path(args.adapter) if args.adapter != "base" else Path(".")
     gen_dir = Path(args.gen_dir) if args.gen_dir else out_dir / "gen"
     gen_dir.mkdir(parents=True, exist_ok=True)
     report_path = Path(args.out) if args.out else out_dir / "eval_report.json"
 
-    model = tokenizer = None
+    print(f"eval: artifacts -> {out_dir.resolve()}", flush=True)
+    model = tokenizer = counter = None
     if not args.score_only:
         print(f"eval: loading {args.base_model}@{args.base_model_revision[:8]} "
               f"adapter={args.adapter}", flush=True)
-        model, tokenizer = load_model(args.adapter, args.base_model,
-                                      args.base_model_revision)
+        model, tokenizer, counter = load_model(
+            args.adapter, args.base_model, args.base_model_revision)
 
     results = []
     t0 = time.time()
     for i, row in enumerate(rows):
         stem = Path(row["image"]).stem
         gen_path = gen_dir / f"{stem}.svg"
+        metadata_path = gen_path.with_suffix(".generation.json")
+        diagnostics = dict(generated_tokens=None, hit_token_limit=None,
+                           generation_seconds=None)
         if args.score_only or gen_path.is_file():
+            if metadata_path.is_file():
+                diagnostics.update(json.loads(metadata_path.read_text(encoding="utf-8")))
             gen_svg = gen_path.read_text(encoding="utf-8") \
                 if gen_path.is_file() else None
         else:
             img = image_path_for(row, data_path)
-            t1 = time.time()
+            counter.count = 0
+            t1 = time.perf_counter()
             gen_svg = generate_svg(model, tokenizer, img)
+            diagnostics.update(generated_tokens=counter.count,
+                               hit_token_limit=counter.count >= MAX_NEW_TOKENS,
+                               generation_seconds=round(time.perf_counter() - t1, 3))
             print(f"[{i + 1}/{len(rows)}] {stem}: "
-                  f"gen {time.time() - t1:.1f}s "
+                  f"gen {diagnostics['generation_seconds']:.1f}s "
                   f"{'svg ' + str(len(gen_svg)) + ' chars' if gen_svg else 'NO SVG'}",
                   flush=True)
             if gen_svg is not None:
                 gen_path.write_text(gen_svg, encoding="utf-8")
+            metadata_path.write_text(json.dumps(diagnostics), encoding="utf-8")
         scored = score_one(gen_svg, targets[i], args.eval_size, args.tol,
                            args.ink_threshold)
+        scored.update(diagnostics)
         scored["image"] = row["image"]
         scored["part_id"] = Path(row["image"]).stem.rsplit("_", 1)[0]
         scored["gen_svg"] = str(gen_path)
@@ -371,6 +408,7 @@ def main() -> None:
     f1s = [r["line_f1"] for r in renderable]
     summary = {
         "adapter": args.adapter, "data": str(data_path), "n": len(results),
+        "max_new_tokens": MAX_NEW_TOKENS,
         "mismatch": args.mismatch, "eval_size": args.eval_size,
         "tol": args.tol, "ink_threshold": args.ink_threshold,
         "renderable_rate": len(renderable) / len(results),
