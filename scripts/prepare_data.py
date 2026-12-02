@@ -19,8 +19,25 @@ per drawing, so drops should be rare for single-view).
 Usage:
     python scripts/prepare_data.py --split pilot --n 5000 --view FrontTopRight
     python scripts/prepare_data.py --split single_view --n 20000 --view FrontTopRight
+
+    # Held-out set, split BY PART (all 4 views of one part stay together):
+    #   --heldout-n picks N parts deterministically (sha256 order of the
+    #   part id), excluding every part already in the train pool.
+    python scripts/prepare_data.py --split heldout --view FrontTopRight \
+        --heldout-n 50 --exclude data/cadvg/pilot.jsonl
+    # Another view of the SAME held-out parts (uses the .parts file):
+    python scripts/prepare_data.py --split heldout-top --view Top \
+        --parts data/cadvg/heldout.parts
+
+Splitting rule (2026-12-02, after an external review caught the old bug):
+the unit of a split is the PART, never the file. The old behaviour took
+the first N sorted files for every split, so a separately generated
+held-out set fell entirely inside the train set. --exclude / --parts /
+--heldout-n now enforce part-level disjointness; the selected part ids
+are written to data/cadvg/<split>.parts as the auditable split record.
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -33,7 +50,11 @@ DATA = ROOT / "data" / "cadvg"
 VIEWS = ["Front", "Top", "Right", "FrontTopRight"]
 PROMPT = "<image> SVG:"
 
-
+# Pillow < 9.1 has no Image.Resampling (e.g. Ubuntu 22.04 system Pillow 9.0.1)
+try:
+    _BICUBIC = Image.Resampling.BICUBIC
+except AttributeError:
+    _BICUBIC = Image.BICUBIC
 def flatten_alpha(image: Image.Image) -> Image.Image:
     if image.mode not in ("RGBA", "LA", "PA") and "transparency" not in image.info:
         return image.convert("RGB")
@@ -49,14 +70,66 @@ def svg_token_estimate(svg: str) -> int:
     return len(svg) // 4
 
 
+def part_id_of(svg_path: Path, view: str) -> str:
+    # Canonical layout: svg_raw/<shard>/<id>/<id>_<View>.svg — the
+    # parent directory IS the part id. Fall back to the file stem.
+    if svg_path.parent.name and svg_path.parent.name != "svg_raw":
+        return svg_path.parent.name
+    stem = svg_path.stem
+    return stem[: -len(f"_{view}")] if stem.endswith(f"_{view}") else stem
+
+
+def part_ids_from_file(path: Path) -> set:
+    """Part ids listed in a file: a .jsonl (via its image field,
+    images/<id>_<view>.png) or a .parts file (one id per line)."""
+    ids = set()
+    if path.suffix == ".jsonl":
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            image = json.loads(line)["image"]  # images/<id>_<view>.png
+            stem = Path(image).stem
+            ids.add(stem.rsplit("_", 1)[0])
+    else:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                ids.add(line)
+    return ids
+
+
+def select_heldout(part_ids, n: int, excluded: set) -> list:
+    """Deterministically pick n parts: sha256 order of the part id,
+    skipping excluded parts. Same input -> same output, no seed needed."""
+    ordered = sorted(set(part_ids) - excluded,
+                     key=lambda p: hashlib.sha256(p.encode()).hexdigest())
+    if len(ordered) < n:
+        raise SystemExit(
+            f"heldout-n={n} but only {len(ordered)} parts available "
+            f"after excluding {len(set(part_ids) & excluded)}")
+    return ordered[:n]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", default="pilot")
-    ap.add_argument("--n", type=int, default=5000)
+    ap.add_argument("--n", type=int, default=5000,
+                    help="files to write in head mode (ignored with --heldout-n)")
     ap.add_argument("--view", default="FrontTopRight", choices=VIEWS)
     ap.add_argument("--max-tokens", type=int, default=2048,
                     help="drop targets longer than this (token estimate)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--exclude", action="append", default=[],
+                    metavar="FILE",
+                    help="exclude every part listed in FILE (.jsonl or .parts); "
+                         "repeatable. A held-out set must exclude the train pool.")
+    ap.add_argument("--parts", metavar="FILE",
+                    help="restrict to the part ids in FILE (one per line); "
+                         "all views of a part stay in the same split")
+    ap.add_argument("--heldout-n", type=int, default=None, metavar="N",
+                    help="pick N parts deterministically (sha256 order) "
+                         "instead of taking the first N files")
     args = ap.parse_args()
 
     svg_root = DATA / "svg_raw"
@@ -86,13 +159,34 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = DATA / f"{args.split}.jsonl"
 
+    # --- part-level split (the unit of a split is the PART) ---
+    excluded = set()
+    for path in args.exclude:
+        excluded |= part_ids_from_file(Path(path))
+    wanted = None
+    if args.parts:
+        wanted = part_ids_from_file(Path(args.parts))
+    by_part = {}
+    for p in svg_files:
+        by_part.setdefault(part_id_of(p, args.view), p)
+    if wanted is not None:
+        by_part = {k: v for k, v in by_part.items() if k in wanted}
+    if args.heldout_n is not None:
+        chosen_parts = select_heldout(by_part.keys(), args.heldout_n, excluded)
+    else:
+        chosen_parts = [p for p in sorted(by_part) if p not in excluded][: args.n]
+    # Defense in depth: the chosen set must be disjoint from excluded.
+    overlap = set(chosen_parts) & excluded
+    assert not overlap, f"split overlaps excluded parts: {sorted(overlap)[:5]}"
+    chosen_files = [by_part[p] for p in chosen_parts]
+    parts_path = DATA / f"{args.split}.parts"
+    if args.heldout_n is not None or args.parts:
+        parts_path.write_text("\n".join(chosen_parts) + "\n", encoding="utf-8")
+
     written, dropped, missing = 0, 0, 0
     with out_path.open("w", encoding="utf-8") as f:
-        for svg_path in svg_files:
-            if written >= args.n:
-                break
-            model_id = svg_path.stem[: -len(f"_{args.view}")] \
-                if svg_path.stem.endswith(f"_{args.view}") else svg_path.stem
+        for svg_path in chosen_files:
+            model_id = part_id_of(svg_path, args.view)
             svg = svg_path.read_text(encoding="utf-8")
             m = re.search(r"<svg\b.*?</svg>", svg, re.DOTALL)
             if not m:
@@ -111,14 +205,15 @@ def main() -> None:
                 import io
                 with Image.open(io.BytesIO(png_bytes)) as im:
                     ImageOps.pad(flatten_alpha(ImageOps.exif_transpose(im)),
-                                 (2048, 2048), method=Image.Resampling.BICUBIC,
+                                 (2048, 2048), method=_BICUBIC,
                                  color=(127, 127, 127)).save(png_path)
             f.write(json.dumps({"image": f"images/{png_name}", "prompt": PROMPT,
                                 "target": svg_clean}, ensure_ascii=False) + "\n")
             written += 1
 
     print(f"split={args.split} view={args.view} written={written} "
-          f"dropped={dropped} missing_view={missing} -> {out_path}")
+          f"dropped={dropped} missing_view={missing} "
+          f"parts={len(chosen_parts)} excluded={len(excluded)} -> {out_path}")
 
 
 if __name__ == "__main__":
