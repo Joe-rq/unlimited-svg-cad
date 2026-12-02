@@ -1,5 +1,30 @@
 data/
-runs/
+# runs/ 下只跟踪每轮的判据文件（standard.md / negatives.md / check.sh），
+# 产物（adapter、日志、smoke_report.json）不进仓。
+runs/*
+!runs/README.md
+!runs/r*/
+runs/r*/*
+!runs/r*/standard.md
+!runs/r*/negatives.md
+!runs/r*/check.sh
+# h002 基线：只跟踪判据文件（eval_report.json / error-classes.md / 日志 / 叠图脚本），
+# 生成的 SVG 与叠图 PNG 不进仓（*.svg / *.png 已全局忽略，本地留存）。
+!runs/h002-baseline-full50/
+runs/h002-baseline-full50/*
+!runs/h002-baseline-full50/eval_report.json
+!runs/h002-baseline-full50/error-classes.md
+!runs/h002-baseline-full50/full50.log
+!runs/h002-baseline-full50/make_overlays.py
+!runs/h002-baseline-probe3/
+runs/h002-baseline-probe3/*
+!runs/h002-baseline-probe3/eval_report.json
+!runs/h002-baseline-probe3/h002-baseline-probe3.log
+!runs/h002-baseline-probe3/manual-review-20.md
+!runs/h002-baseline-probe3/manual-review-20.parts
+!runs/h002-baseline-probe3/heldout_chars.json
+!runs/h002-baseline-probe3/heldout_loops.json
+!runs/h002-baseline-probe3/make_overlays.py
 checkpoints/
 *.png
 *.svg
@@ -8,6 +33,10 @@ __pycache__/
 *.egg-info/
 .modal.toml
 .env
+
+# 评审工作笔记与本机评审 harness 配置，不进仓
+.claude/notes/
+.claude/dev-launch.review.md
 
 # 参考区：别人的材料，可重建，不进仓
 resources/**

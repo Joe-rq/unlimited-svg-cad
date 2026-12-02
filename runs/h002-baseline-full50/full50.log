@@ -1,0 +1,440 @@
+<unknown>:0: DeprecationError: 2026-11-04: Python 3.10 is EOL and Modal will not support it in version 1.7.0. Please upgrade your local Python to 3.11 or later.
+✓ Initialized. View run at 
+https://modal.com/apps/xinlanlove123/main/ap-Y94wGRtHKHsTpW3zbscYct
+✓ Created objects.
+├── ✓ Uploaded /home/joe/unlimited-svg-cad/modal/app.py
+├── ✓ Uploaded /home/joe/unlimited-svg-cad
+├── ✓ Created Function forward_smoke.
+├── ✓ Created Function smoke.
+├── ✓ Created Function train.
+└── ✓ Created Function evaluate.
+eval: artifacts -> /__modal/volumes/vo-j1GeV7zXSvqSDtfGwo1ZMg/runs/h002-baseline/base-for6faoe
+eval: loading baidu/Unlimited-SVG@b6398465 adapter=base
+
+[1AFetching 19 files:   0%|          | 0/19 [00:00<?, ?it/s]
+[1AFetching 19 files:  42%|████▏     | 8/19 [00:00<00:00, 13.43it/s]
+[1AFetching 19 files:  84%|████████▍ | 16/19 [00:00<00:00, 19.01it/s]
+[1AFetching 19 files:  95%|█████████▍| 18/19 [00:19<00:01,  1.11s/it]
+[1AFetching 19 files: 100%|██████████| 19/19 [00:31<00:00,  1.63s/it]
+[1AFetching 19 files: 100%|██████████| 19/19 [00:31<00:00,  1.63s/it]
+You are using a model of type deepseek_vl_v2 to instantiate a model of type unlimited_svg. This is not supported for all configurations of models and can yield errors.
+Some weights of UnlimitedSVGForCausalLM were not initialized from the model checkpoint at /root/.cache/huggingface/hub/models--baidu--Unlimited-SVG/snapshots/b639846504cd82058351bd2db65da17c4a848b6c and are newly initialized: ['model.vision_model.embeddings.position_ids']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+The `seen_tokens` attribute is deprecated and will be removed in v4.41. Use the `cache_position` model input instead.
+`get_max_cache()` is deprecated for all Cache classes. Use `get_max_cache_shape()` instead. Calling `get_max_cache()` will raise error from v4.48
+The attention layers in this model are transitioning from computing the RoPE embeddings internally through `position_ids` (2D tensor with the indexes of the tokens), to using externally computed `position_embeddings` (Tuple of tensors, containing cos and sin). In v4.46 `position_ids` will be removed and `position_embeddings` will be mandatory.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[1/50] 00816764_FrontTopRight: gen 12.7s svg 758 chars
+[1/50] 00816764_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[2/50] 00593240_FrontTopRight: gen 15.0s svg 968 chars
+[2/50] 00593240_FrontTopRight: renderable=True line_f1=0.982
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[3/50] 00829088_FrontTopRight: gen 42.2s svg 2727 chars
+[3/50] 00829088_FrontTopRight: renderable=True line_f1=0.8923
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[4/50] 00041959_FrontTopRight: gen 11.9s svg 881 chars
+[4/50] 00041959_FrontTopRight: renderable=True line_f1=0.7746
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[5/50] 00829692_FrontTopRight: gen 13.7s svg 844 chars
+[5/50] 00829692_FrontTopRight: renderable=True line_f1=0.9773
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[6/50] 00937274_FrontTopRight: gen 9.4s svg 585 chars
+[6/50] 00937274_FrontTopRight: renderable=True line_f1=0.9783
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[7/50] 00674538_FrontTopRight: gen 19.6s svg 1475 chars
+[7/50] 00674538_FrontTopRight: renderable=True line_f1=0.8936
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[8/50] 00980293_FrontTopRight: gen 9.6s svg 603 chars
+[8/50] 00980293_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[9/50] 00186798_FrontTopRight: gen 12.8s svg 816 chars
+[9/50] 00186798_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[10/50] 00285801_FrontTopRight: gen 12.5s svg 903 chars
+[10/50] 00285801_FrontTopRight: renderable=True line_f1=0.8706
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[11/50] 00306516_FrontTopRight: gen 1326.2s NO SVG
+[11/50] 00306516_FrontTopRight: renderable=False line_f1=None
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[12/50] 00252139_FrontTopRight: gen 10.3s svg 633 chars
+[12/50] 00252139_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[13/50] 00695096_FrontTopRight: gen 21.3s svg 1423 chars
+[13/50] 00695096_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[14/50] 00444042_FrontTopRight: gen 7.0s svg 401 chars
+[14/50] 00444042_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[15/50] 00543397_FrontTopRight: gen 17.5s svg 1223 chars
+[15/50] 00543397_FrontTopRight: renderable=True line_f1=0.9762
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[16/50] 00779314_FrontTopRight: gen 26.0s svg 1660 chars
+[16/50] 00779314_FrontTopRight: renderable=True line_f1=0.9321
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[17/50] 00651311_FrontTopRight: gen 9.8s svg 585 chars
+[17/50] 00651311_FrontTopRight: renderable=True line_f1=0.9923
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[18/50] 00822945_FrontTopRight: gen 23.1s svg 1353 chars
+[18/50] 00822945_FrontTopRight: renderable=True line_f1=0.892
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[19/50] 00938699_FrontTopRight: gen 11.1s svg 810 chars
+[19/50] 00938699_FrontTopRight: renderable=True line_f1=0.9804
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[20/50] 00145272_FrontTopRight: gen 16.4s svg 1302 chars
+[20/50] 00145272_FrontTopRight: renderable=True line_f1=0.8937
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[21/50] 00569576_FrontTopRight: gen 8.2s svg 470 chars
+[21/50] 00569576_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[22/50] 00754330_FrontTopRight: gen 9.9s svg 641 chars
+[22/50] 00754330_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[23/50] 00379581_FrontTopRight: gen 13.2s svg 819 chars
+[23/50] 00379581_FrontTopRight: renderable=True line_f1=0.9714
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[24/50] 00440356_FrontTopRight: gen 8.2s svg 563 chars
+[24/50] 00440356_FrontTopRight: renderable=True line_f1=0.7731
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[25/50] 00650767_FrontTopRight: gen 30.5s svg 1919 chars
+[25/50] 00650767_FrontTopRight: renderable=True line_f1=0.9993
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[26/50] 00285881_FrontTopRight: gen 7.2s svg 461 chars
+[26/50] 00285881_FrontTopRight: renderable=True line_f1=0.6542
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[27/50] 00351870_FrontTopRight: gen 15.5s svg 1118 chars
+[27/50] 00351870_FrontTopRight: renderable=True line_f1=0.4176
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[28/50] 00894924_FrontTopRight: gen 13.3s svg 898 chars
+[28/50] 00894924_FrontTopRight: renderable=True line_f1=0.7535
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[29/50] 00918629_FrontTopRight: gen 7.0s svg 464 chars
+[29/50] 00918629_FrontTopRight: renderable=True line_f1=0.9858
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[30/50] 00157647_FrontTopRight: gen 44.0s svg 2540 chars
+[30/50] 00157647_FrontTopRight: renderable=True line_f1=0.7544
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[31/50] 00601371_FrontTopRight: gen 19.3s svg 1277 chars
+[31/50] 00601371_FrontTopRight: renderable=True line_f1=0.9532
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[32/50] 00416466_FrontTopRight: gen 7.7s svg 487 chars
+[32/50] 00416466_FrontTopRight: renderable=True line_f1=0.7557
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[33/50] 00955664_FrontTopRight: gen 9.9s svg 717 chars
+[33/50] 00955664_FrontTopRight: renderable=True line_f1=0.8171
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[34/50] 00737358_FrontTopRight: gen 9.6s svg 609 chars
+[34/50] 00737358_FrontTopRight: renderable=True line_f1=0.8744
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[35/50] 00611940_FrontTopRight: gen 19.7s svg 1489 chars
+[35/50] 00611940_FrontTopRight: renderable=True line_f1=0.9201
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[36/50] 00573897_FrontTopRight: gen 19.0s svg 1186 chars
+[36/50] 00573897_FrontTopRight: renderable=True line_f1=0.9647
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[37/50] 00494164_FrontTopRight: gen 7.3s svg 468 chars
+[37/50] 00494164_FrontTopRight: renderable=True line_f1=0.249
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[38/50] 00341946_FrontTopRight: gen 7.8s svg 535 chars
+[38/50] 00341946_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[39/50] 00260471_FrontTopRight: gen 6.9s svg 459 chars
+[39/50] 00260471_FrontTopRight: renderable=True line_f1=0.8513
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[40/50] 00329618_FrontTopRight: gen 7.6s svg 531 chars
+[40/50] 00329618_FrontTopRight: renderable=True line_f1=0.8923
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[41/50] 00277525_FrontTopRight: gen 7.3s svg 471 chars
+[41/50] 00277525_FrontTopRight: renderable=True line_f1=0.4511
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[42/50] 00138560_FrontTopRight: gen 20.3s svg 1276 chars
+[42/50] 00138560_FrontTopRight: renderable=True line_f1=0.9374
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[43/50] 00583441_FrontTopRight: gen 8.6s svg 636 chars
+[43/50] 00583441_FrontTopRight: renderable=True line_f1=0.7478
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[44/50] 00820739_FrontTopRight: gen 5.8s svg 384 chars
+[44/50] 00820739_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[45/50] 00379809_FrontTopRight: gen 27.1s svg 1724 chars
+[45/50] 00379809_FrontTopRight: renderable=True line_f1=0.864
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[46/50] 00986039_FrontTopRight: gen 15.8s svg 987 chars
+[46/50] 00986039_FrontTopRight: renderable=True line_f1=0.9282
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[47/50] 00544431_FrontTopRight: gen 12.3s svg 878 chars
+[47/50] 00544431_FrontTopRight: renderable=True line_f1=0.6971
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[48/50] 00788445_FrontTopRight: gen 37.5s svg 2348 chars
+[48/50] 00788445_FrontTopRight: renderable=True line_f1=0.861
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[49/50] 00657618_FrontTopRight: gen 5.0s svg 327 chars
+[49/50] 00657618_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[50/50] 00668897_FrontTopRight: gen 14.9s svg 944 chars
+[50/50] 00668897_FrontTopRight: renderable=True line_f1=0.7139
+eval: n=50 renderable_rate=0.980 line_f1(renderable)=0.8739442720852855 line_f1(all)=0.8564653866435797 elapsed=2060.1s -> /data/runs/h002-baseline/base-for6faoe/eval_report.json
+Traceback (most recent call last):
+  File "/pkg/modal/_runtime/container_io_manager.py", line 987, in handle_input_exception
+    yield
+  File "/pkg/modal/_container_entrypoint.py", line 189, in run_input_sync
+    values = io_context.call_function_sync()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pkg/modal/_runtime/container_io_manager.py", line 266, in call_function_sync
+    expected_value_or_values = self.finalized_function.callable(*args, **kwargs)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/app.py", line 198, in evaluate
+    raise SystemExit(r.returncode)
+SystemExit: 0
+Stopping app - uncaught exception raised in remote container: SystemExit(0).

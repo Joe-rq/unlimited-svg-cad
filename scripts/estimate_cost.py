@@ -13,9 +13,13 @@ Usage:
 """
 import argparse
 
-GPU = {  # $/h GPU only, VRAM GB, assumed sec/sample (seq ~2500, LoRA)
+GPU = {  # $/h GPU only, VRAM GB, sec/sample (seq ~2500, LoRA)
+    # L4 MEASURED 2026-12-01 (exp001 smoke: 0.202 samples/s = 4.95 s/sample,
+    # 8 samples x 10 steps, checkpointing on, max_seq_len 3072).
+    # Others are still estimates — the L4 measurement came in ~10x the
+    # original 0.50 estimate, so do NOT budget other GPUs from these.
     "T4": (0.59, 16, None),
-    "L4": (0.80, 24, 0.50),
+    "L4": (0.80, 24, 4.95),
     "A10": (1.10, 24, 0.45),
     "L40S": (1.95, 48, 0.30),
     "A100-40GB": (2.10, 40, 0.25),

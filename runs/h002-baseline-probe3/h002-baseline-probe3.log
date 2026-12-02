@@ -1,0 +1,79 @@
+<unknown>:0: DeprecationError: 2026-11-04: Python 3.10 is EOL and Modal will not support it in version 1.7.0. Please upgrade your local Python to 3.11 or later.
+✓ Initialized. View run at 
+https://modal.com/apps/xinlanlove123/main/ap-d0nuDi0efykznqdNDKe1Of
+✓ Created objects.
+├── ✓ Uploaded /home/joe/unlimited-svg-cad/modal/app.py
+├── ✓ Uploaded /home/joe/unlimited-svg-cad
+├── ✓ Created Function forward_smoke.
+├── ✓ Created Function smoke.
+├── ✓ Created Function train.
+└── ✓ Created Function evaluate.
+eval: artifacts -> /__modal/volumes/vo-j1GeV7zXSvqSDtfGwo1ZMg/runs/h002-baseline/base-68y9f5gg
+eval: loading baidu/Unlimited-SVG@b6398465 adapter=base
+
+[1AFetching 19 files:   0%|          | 0/19 [00:00<?, ?it/s]
+[1AFetching 19 files:  42%|████▏     | 8/19 [00:00<00:00, 20.02it/s]
+[1AFetching 19 files:  84%|████████▍ | 16/19 [00:00<00:00, 29.24it/s]
+[1AFetching 19 files:  95%|█████████▍| 18/19 [00:20<00:01,  1.11s/it]
+[1AFetching 19 files: 100%|██████████| 19/19 [00:35<00:00,  1.86s/it]Fetching 19 files: 100%|██████████| 19/19 [00:35<00:00,  1.86s/it]
+You are using a model of type deepseek_vl_v2 to instantiate a model of type unlimited_svg. This is not supported for all configurations of models and can yield errors.
+Some weights of UnlimitedSVGForCausalLM were not initialized from the model checkpoint at /root/.cache/huggingface/hub/models--baidu--Unlimited-SVG/snapshots/b639846504cd82058351bd2db65da17c4a848b6c and are newly initialized: ['model.vision_model.embeddings.position_ids']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+The `seen_tokens` attribute is deprecated and will be removed in v4.41. Use the `cache_position` model input instead.
+`get_max_cache()` is deprecated for all Cache classes. Use `get_max_cache_shape()` instead. Calling `get_max_cache()` will raise error from v4.48
+The attention layers in this model are transitioning from computing the RoPE embeddings internally through `position_ids` (2D tensor with the indexes of the tokens), to using externally computed `position_embeddings` (Tuple of tensors, containing cos and sin). In v4.46 `position_ids` will be removed and `position_embeddings` will be mandatory.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[1/5] 00816764_FrontTopRight: gen 9.2s svg 758 chars
+[1/5] 00816764_FrontTopRight: renderable=True line_f1=1.0
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[2/5] 00593240_FrontTopRight: gen 10.5s svg 968 chars
+[2/5] 00593240_FrontTopRight: renderable=True line_f1=0.982
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[3/5] 00829088_FrontTopRight: gen 29.1s svg 2727 chars
+[3/5] 00829088_FrontTopRight: renderable=True line_f1=0.8923
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[4/5] 00041959_FrontTopRight: gen 8.3s svg 881 chars
+[4/5] 00041959_FrontTopRight: renderable=True line_f1=0.7746
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+=====================
+BASE:  torch.Size([1, 1024, 1280])
+NO PATCHES
+=====================
+[5/5] 00829692_FrontTopRight: gen 9.7s svg 844 chars
+[5/5] 00829692_FrontTopRight: renderable=True line_f1=0.9773
+eval: n=5 renderable_rate=1.000 line_f1(renderable)=0.9252336673858785 line_f1(all)=0.9252336673858785 elapsed=67.5s -> /data/runs/h002-baseline/base-68y9f5gg/eval_report.json
+Traceback (most recent call last):
+  File "/pkg/modal/_runtime/container_io_manager.py", line 987, in handle_input_exception
+    yield
+  File "/pkg/modal/_container_entrypoint.py", line 189, in run_input_sync
+    values = io_context.call_function_sync()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pkg/modal/_runtime/container_io_manager.py", line 266, in call_function_sync
+    expected_value_or_values = self.finalized_function.callable(*args, **kwargs)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/app.py", line 198, in evaluate
+    raise SystemExit(r.returncode)
+SystemExit: 0
+Stopping app - uncaught exception raised in remote container: SystemExit(0).

@@ -71,14 +71,20 @@ Notes:
     + adapter_config.json, as saved by train_lora.py --smoke / train).
   * The base model revision is pinned to the h001 freeze (b6398465...);
     override with --base-model-revision only for a deliberate new version.
-  * The data path is resolved against the Modal Volume (/data/cadvg/...)
-    when the relative path does not exist, so the same command works on
-    the PC and inside a Modal container. The default --data is
-    heldout.jsonl for this round; modal/app.py::evaluate calls this
-    script without --data, so the default is what the Modal run reads.
-    (A --data pass-through on evaluate() would mean editing modal/app.py,
-    which is frozen for h001 — not done; the default + resolver is the
-    mechanism instead, and the report records the data path actually used.)
+  * The data path follows the ReJev rule: on Modal (/data mounted) a
+    relative data/... path maps to the Volume and the Volume copy is
+    REQUIRED — a missing copy fails loudly, and artifacts always land
+    on the Volume (a run that would write to the ephemeral container
+    raises instead). This is the fix for the 2026-12-02 probe, whose
+    report + SVGs were lost because a shadow copy of data/ inside the
+    container made the output fall back to /root. Locally (no /data)
+    the path is used as given, so the same command works on the PC and
+    inside a Modal container. The default --data is heldout.jsonl for
+    this round; modal/app.py::evaluate calls this script without --data,
+    so the default is what the Modal run reads. (A --data pass-through
+    on evaluate() would mean editing modal/app.py, which is frozen for
+    h001 — not done; the default + resolver is the mechanism instead,
+    and the report records the data path actually used.)
 """
 import argparse
 import io
@@ -102,15 +108,26 @@ SVG_RE = re.compile(r"<svg\b.*?</svg>", re.DOTALL)
 
 
 def resolve_data(path_str: str) -> Path:
-    """Resolve a data path: as given, else under the Modal Volume."""
+    """Resolve a data path. On Modal the Volume copy is authoritative.
+
+    ReJev rule: data and artifact paths are absolute Volume literals
+    on Modal. A relative data/... path is only a local-testing
+    convenience. The 2026-12-02 probe proved a shadow copy of data/
+    can appear inside the container (the add_local_dir ignore list
+    is not a reliable control), so on Modal a relative path is never
+    trusted: it maps to the Volume and the Volume copy is required.
+    A missing Volume copy fails loudly instead of silently reading
+    the shadow copy. Locally (no /data) the path is used as given.
+    """
     p = Path(path_str)
-    if p.is_file():
-        return p
-    if str(p).startswith("data/cadvg/"):
-        alt = Path("/data") / str(p)[len("data/"):]
-        if alt.is_file():
-            return alt
-    return p  # let the caller report the missing file
+    if Path("/data").is_dir() and str(p).startswith("data/"):
+        vol = Path("/data") / str(p)[len("data/"):]
+        if not vol.is_file():
+            raise FileNotFoundError(
+                f"on Modal (/data mounted) but Volume copy missing: {vol} "
+                f"(relative path {p} is not trusted on Modal)")
+        return vol
+    return p
 
 
 def load_rows(data_path: Path, n: int):
@@ -122,10 +139,12 @@ def load_rows(data_path: Path, n: int):
 
 
 def image_path_for(row, data_path: Path) -> Path:
-    """Held-out PNG for a row: relative to the data file's directory
-    first (PC layout), else the Modal Volume."""
+    """Held-out PNG for a row. On Modal the Volume copy wins (see
+    resolve_data); locally, the data file's own directory wins."""
     rel = Path(row["image"])
-    for base in (data_path.parent, Path("/data/cadvg"), DATA):
+    bases = (Path("/data/cadvg"), data_path.parent, DATA) \
+        if Path("/data").is_dir() else (data_path.parent, DATA)
+    for base in bases:
         p = base / rel.name
         if p.is_file():
             return p
@@ -345,11 +364,36 @@ def main() -> None:
 
     if args.out:
         out_dir = Path(args.out).parent
-    elif args.adapter == "base" and data_path.resolve().is_relative_to("/data"):
-        # evaluate() commits this Volume. Isolate each run's report and SVG cache.
-        root = Path("/data/runs/h002-baseline")
-        root.mkdir(parents=True, exist_ok=True)
-        out_dir = Path(mkdtemp(prefix="base-", dir=root))
+    elif Path("/data").is_dir():
+        # On Modal, artifacts ALWAYS go on the Volume (ReJev rule).
+        # A run whose output would land in the ephemeral container is
+        # a bug: fail loudly instead of silently losing the report +
+        # SVGs (the 2026-12-02 probe lost exactly this way).
+        # NOTE: compare RESOLVED paths on both sides — /data is a
+        # symlink in the Modal container, so a literal "/data" prefix
+        # check misfires on genuine Volume paths (2026-12-02 probe 2).
+        vol_root = Path("/data").resolve()
+        if not data_path.resolve().is_relative_to(vol_root):
+            raise RuntimeError(
+                f"on Modal (/data mounted, resolves to {vol_root}) but "
+                f"data resolved off-Volume: {data_path} "
+                f"(-> {data_path.resolve()}) — refusing to write "
+                f"artifacts to the ephemeral container")
+        if args.adapter == "base":
+            # evaluate() commits this Volume. Isolate each run's report
+            # and SVG cache.
+            root = Path("/data/runs/h002-baseline")
+            root.mkdir(parents=True, exist_ok=True)
+            out_dir = Path(mkdtemp(prefix="base-", dir=root))
+        else:
+            adapter_path = Path(args.adapter)
+            if not adapter_path.resolve().is_relative_to(vol_root):
+                raise RuntimeError(
+                    f"on Modal but adapter resolved off-Volume: "
+                    f"{args.adapter} (-> {adapter_path.resolve()}) — "
+                    f"refusing to write artifacts to the ephemeral "
+                    f"container")
+            out_dir = adapter_path
     else:
         out_dir = Path(args.adapter) if args.adapter != "base" else Path(".")
     gen_dir = Path(args.gen_dir) if args.gen_dir else out_dir / "gen"
