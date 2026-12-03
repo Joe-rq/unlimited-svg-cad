@@ -60,6 +60,17 @@
 
 沟通与文档用中文，文件名用英文 ｜ 单次回复尽量短，长内容写文件后给路径 + 一句摘要 ｜ 提交信息格式见 `specs/README.md`
 
+## 七、研究记录（research-workflow + aias-rd + aias-dev，接线于 2026-12-01）
+
+- **研究问题唯一出处是 `brief.md`**；方向正本仍是 `.42cog/intent.md`，两者冲突以 intent 为准。
+- **一条假设一个目录**：`research/hNNN-<slug>/`（hypothesis.md + prereg.md + receipt + studies/ + conclusion.md）。编号顺序使用，不复用。
+- **先冻后跑**：任何验证开跑前，prereg 须过 `check_prereg.py check` 并冻结（单独 commit + receipt 另 commit）。冻结之后改判据 = 事后改写，不许。
+- **`foreknowledge.human` 与 receipt 签名只能 Sato 填/签**，AI 不许代填代签。
+- **论文数字只能来自账本**：`papers/<slug>/ledger.json`，报告在 h001/h002 结论后生成。
+- **研究状态看 `log/status.md`**；工程状态仍看 `state/board.md`。
+- **`docs/` 编号文档走 dev-docs**（changes/research/plan 三族）；**每次 GitHub 推送前过 pr-ready**。
+- 判据的出处：h001 的 7 条硬约束在 `runs/r001-pilot-smoke/standard.md`，prereg.md 是它的 rd-prereg 格式转写；两处须逐条一致（评审中共修正过三处表述，见 prereg.md 正文）。
+
 ---
 
 *由 `aias-meta-init` 生成于 2026-12-01。*
