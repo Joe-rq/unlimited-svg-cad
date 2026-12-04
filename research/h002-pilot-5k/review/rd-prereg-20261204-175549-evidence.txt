@@ -1,0 +1,4 @@
+ea9ae7182ac7ca3cd7480534508697e1c9c12b866a5d5360a290039f0c6d2f99  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h002-pilot-5k/prereg.md
+75e6f29050aec84d44f79f616d35afcaa4160fd29f73af49380200d6c6645584  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h002-pilot-5k/hypothesis.md
+61368c2c194babb68a773ca61c6a72d837e3003d6dbe74ea56be8c370b507d8a  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h002-pilot-5k/baseline-report.md
+7131e191607b2595e577f44e3b06b834d015a0096968c93dc5e73357d0663dbe  /Users/qrq/AI/code/02-work/unlimited-svg-cad/runs/h002-baseline-full50/error-classes.md

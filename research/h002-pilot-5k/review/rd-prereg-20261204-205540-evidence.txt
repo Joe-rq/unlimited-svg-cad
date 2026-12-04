@@ -1,0 +1,7 @@
+ab3df56100f3594068ac661fd297c2935b6152dfa9f51cce5d32b863ab09f7de  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h002-pilot-5k/prereg.md
+b26024189cf5b5aa33ee1177c3caa9e4b18394ce3266c65eb655ec7a7a570814  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h002-pilot-5k/hypothesis.md
+1eee99067b72c9acee4ac02053d67635a7b7e2f36ae742e1dd30e9dacd15616c  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h002-pilot-5k/baseline-report.md
+5c0d8b644d6915c8089b2344bc14759de1c23baa083198f3bda88935da4da46f  /Users/qrq/AI/code/02-work/unlimited-svg-cad/runs/h002-baseline-full50/error-classes.md
+297270dd7db21c6fc45141e83b049972b1d6ad2a4a183c70be27f8849983dedb  /Users/qrq/AI/code/02-work/unlimited-svg-cad/runs/h002-baseline-full50/ac-labels.json
+a6ee9babd6cd012f8538486dc5e131ece7f269790dfdfac353b69cdeeca315cb  /Users/qrq/AI/code/02-work/unlimited-svg-cad/runs/h002-baseline-full50/ac-relabel-notes.md
+cad87ba709bb39098855a7d0a419acb582e6c0786431c67dc258586748c57e63  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h002-pilot-5k/freeze-manifest.json
