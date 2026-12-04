@@ -4,6 +4,12 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-04 晚 · h002 prereg 冻结准备（17 轮评审后，待 Sato 签 receipt）
+> 双谱系评审 16 轮（gpt-6.2-sol + step-5）；最后状态：B 方 P0=0，A 方剩 2 条 P0（公式同步、冻结绑定）已按修正案十七修复；P2/P3 逐条登记 `research/h002-pilot-5k/review/waivers-20261204.md`（Sato 已接受）。**按 CLAUDE.md 新规则停止加轮**（轮次预算 ≤5；超预算由人决定）。
+> 冻结检查单第 1 条已完成：Modal CPU `recompute_baseline_f1` 复算全 50 记 0 F1 = 0.8564653866435797，渲染率 0.98，与冻结报告**逐位一致**（报告在 Volume `runs/h002-baseline/recompute/`）。
+> 本轮关键修复：校准改合成集（3A+3C+2 边界负例+2 none；唯一公式 有效件=10、灵敏度≥4/6、特异度≥3/4、一致率≥8/10）；E 链路端到端；tally 从原始响应重算校准与标签；attempt/treatment 身份链；运行清单绑定哈希；commitment 强制；冻结锚改为 annotated tag `h002-freeze`（message 带 manifest sha）。
+> **待办（只能 Sato）**：签 receipt → commit R（receipt+manifest）→ 打 tag `h002-freeze` 并推送 → 授权后的训练（$7–9）才会启动。AI 不代签。
+
 > ## 2026-12-04 · 状态补齐（未提交）
 > 补记 12-01 晚至 12-03 的欠账（以下四条），无代码/研究变更。
 > **当前接续点**：h002 微调段 prereg（20261201-pilot-5k）已按 A+C 目标修订，唯一缺口是 `foreknowledge.human`（只能 Sato 填）→ 对抗评审 → 冻结（prereg 单独 commit + receipt 另 commit）→ 跑 500–1000 张 LoRA 微调（固定 500 步约 $7–9，预算内）。成功阈值：A+C ≤3/50，且可渲染率 ≥0.980、线条 F1 ≥0.8739。

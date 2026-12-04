@@ -286,6 +286,8 @@ def main():
     ap.add_argument("--output-dir", default=None,
                     help="override config output_dir (Modal smoke writes "
                          "under /data so volume.commit() persists it)")
+    ap.add_argument("--attempt-id", default=None,
+                    help="registered attempt id (from modal/app.py)")
     ap.add_argument("--smoke", action="store_true",
                     help="10-step forward() smoke (exp001): tiny sample, "
                          "prints SMOKE_PASS/SMOKE_FAIL, saves adapter.")
@@ -302,6 +304,9 @@ def main():
     t0 = time.time()
 
     data_path = Path(cfg["data"])
+    if not data_path.exists() and Path("/data").exists() \
+            and str(cfg["data"]).startswith("data/"):
+        data_path = Path("/data") / str(cfg["data"])[len("data/"):]
     if not data_path.exists():
         print(f"SMOKE_FAIL: data file missing: {data_path}\n"
               "Run first: python scripts/prepare_data.py --split pilot --n 5000 "
@@ -411,7 +416,7 @@ def main():
         # clones inputs_embeds first, so the scatter targets a
         # non-leaf and is legal. Values are identical.
 
-    ds = SvgDataset(cfg["data"], root=Path(cfg["data"]).parent,
+    ds = SvgDataset(str(data_path), root=data_path.parent,
                     max_samples=args.smoke_samples if args.smoke else cfg.get("n_samples"))
     if len(ds) == 0:
         print("SMOKE_FAIL: dataset is empty (0 samples) — check data file")
@@ -433,7 +438,7 @@ def main():
         gradient_accumulation_steps=cfg.get("gradient_accumulation_steps", 8),
         learning_rate=cfg.get("learning_rate", 1e-4),
         num_train_epochs=1 if args.smoke else cfg.get("epochs", 1),
-        max_steps=args.smoke_steps if args.smoke else -1,
+        max_steps=args.smoke_steps if args.smoke else cfg.get("max_steps", -1),
         logging_steps=1 if args.smoke else cfg.get("logging_steps", 20),
         save_strategy="no" if args.smoke else "steps",
         save_steps=cfg.get("save_steps", 500),
@@ -447,14 +452,58 @@ def main():
     )
     trainer = Trainer(model=model, args=targs, train_dataset=ds,
                       data_collator=collator, callbacks=[smoke_cb])
-    trainer.train()
+    if args.resume:
+        out_root = Path(args.output_dir) if args.output_dir else Path(
+            cfg.get("output_dir", "runs/pilot"))
+        marker = out_root / ".registered_attempt.json"
+        if not marker.exists():
+            print(f"SMOKE_FAIL: --resume given but no registered attempt marker "
+                  f"at {marker} — resume must continue the SAME registered run")
+            raise SystemExit(2)
+        resume_path = Path(args.resume).resolve()
+        if not resume_path.is_relative_to(out_root.resolve()):
+            print(f"SMOKE_FAIL: --resume {resume_path} is outside the registered "
+                  f"run dir {out_root.resolve()}")
+            raise SystemExit(2)
+    trainer.train(resume_from_checkpoint=args.resume)
     print(f"collator truncated {collator.truncated} sample(s) to max_seq_len")
 
     out_dir = Path(targs.output_dir)
+    max_steps_cfg = cfg.get("max_steps", -1)
+    if not args.smoke and max_steps_cfg and max_steps_cfg > 0:
+        final_ckpt = out_dir / f"checkpoint-{max_steps_cfg}"
+        if not final_ckpt.exists():
+            print(f"SMOKE_FAIL: registered run did not produce {final_ckpt} "
+                  f"(resumed run must reach step {max_steps_cfg})")
+            raise SystemExit(2)
     adapter_dir = out_dir / "adapter"
     model.save_pretrained(adapter_dir)
     tok.save_pretrained(adapter_dir)
-    print(f"adapter saved to {adapter_dir}")
+    # Binding: ties the saved adapter to this run's checkpoint/config/base.
+    # eval_render.py verifies it; h002_tally.py requires it for the LoRA arm.
+    import hashlib
+    h = hashlib.sha256()
+    for name in ("adapter_model.safetensors", "adapter_config.json"):
+        f = adapter_dir / name
+        if f.is_file():
+            h.update(name.encode())
+            h.update(f.read_bytes())
+    max_steps_cfg = cfg.get("max_steps", -1)
+    binding = {
+        "adapter_sha256": h.hexdigest(),
+        "checkpoint": (f"checkpoint-{max_steps_cfg}"
+                       if max_steps_cfg and max_steps_cfg > 0 else "smoke"),
+        "step": max_steps_cfg if max_steps_cfg and max_steps_cfg > 0 else 0,
+        "seed": cfg.get("seed", 42),
+        "base_model": cfg["base_model"],
+        "base_model_revision": cfg.get("base_model_revision"),
+        "attempt_id": args.attempt_id,
+        "config_sha256": hashlib.sha256(
+            Path(args.config).read_bytes()).hexdigest(),
+        "data_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
+    }
+    (adapter_dir / "binding.json").write_text(json.dumps(binding, indent=2))
+    print(f"adapter saved to {adapter_dir} (binding: {binding['checkpoint']})")
 
     secs = time.time() - t0
     gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
@@ -491,7 +540,7 @@ def main():
                   "smoke_samples": args.smoke_samples,
                   "samples_actual": len(ds),
                   "sample_images": [r["image"] for r in ds.rows],
-                  "data_sha256": _file_sha(Path(cfg["data"])),
+                  "data_sha256": _file_sha(data_path),
                   "versions": _versions(),
                   "lora_r": cfg["lora_r"],
                   "config_sha256": _file_sha(Path(args.config)),

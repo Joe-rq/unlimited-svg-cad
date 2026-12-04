@@ -1,0 +1,34 @@
+# h002 fine-tune: FROZEN 1000-sample subset of pilot, 500 steps, seed 42.
+# Sample list: configs/h002_finetune_1000.parts
+#   sha256 5938a53e79e70bdd2618af142049b1d0b8bb2f5a3693db56ab0f40c47c7426a8
+#   algorithm: random.Random(42).sample(sorted(pilot_ids), 1000)
+# Training jsonl: data/cadvg/h002_finetune_1000.jsonl (row order = parts order)
+#   sha256 cbf7074c57b6bec93d70a5ad221894303f485376af5f1f3418812fb815644cf4
+# Source pilot.jsonl sha256 6fdc99bf83dd88f7143b5bebabc817ef1b89a852db928b10a6ba6f0eecf280da
+# Sole evaluated checkpoint: checkpoint-500 (save_steps=500, max_steps=500).
+# 500 steps x 8 samples/step = 4000 samples = 4 epochs over the 1000.
+base_model: baidu/Unlimited-SVG
+base_model_revision: b639846504cd82058351bd2db65da17c4a848b6c
+data: data/cadvg/h002_finetune_1000.jsonl
+view: FrontTopRight
+n_samples: 1000
+max_seq_len: 3072
+# Freeze vision encoder (DeepEncoder); LoRA on language decoder only.
+freeze_vision: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+learning_rate: 0.0001
+epochs: 1
+max_steps: 500
+seed: 42
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+bf16: true
+optim: adamw_torch_fused
+logging_steps: 20
+save_steps: 100   # intermediate checkpoints for --resume; ONLY checkpoint-500 is evaluated
+output_dir: runs/h002-finetune
+gpu: L4
+modal_timeout_s: 14400

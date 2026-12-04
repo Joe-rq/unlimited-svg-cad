@@ -1,4 +1,6 @@
-# h002 基线报告（最终）
+# h002 基线报告（5 张探路）
+
+> ⚠️ 2026-12-04 加注：本报告只是 **5 张探路**的过程记录。满 50 张的最终基线数字以 `runs/h002-baseline-full50/eval_report.json` 与 `error-classes.md`（含全 50 重标）为准；下文"下一步"等表述是探路当时的口径。
 
 - 日期：2026-12-02
 - 状态：**基线已测完，项目继续**。Sato 2026-12-02 指出：当前这套做法太简单（5 张简单图上原版已经很好），没必要再按这个路子走下去；真正的目标是找到原版模型哪里不足，然后针对性微调。本报告是基线先行计划的阶段性交付物（计划见 `baseline-first-plan.md`），不是收尾。
@@ -71,8 +73,8 @@
 - 20 张人工复核 ID：`runs/h002-baseline-probe3/manual-review-20.md` + `manual-review-20.parts`
 - 50 张留出集的刻画：`runs/h002-baseline-probe3/heldout_chars.json` + `heldout_loops.json`
 
-## 未完成 / 未提交的东西
+## 后续处置（2026-12-04 更新，原"未完成 / 未提交的东西"两条已闭环）
 
-- `scripts/eval_render.py` 的 ReJev 式路径改法（含守卫修法）还在工作区，未提交。改动本身是对的（探路 3 已证明），如果以后还要用 Modal 跑这个项目，值得留着。
-- h002 的预注册和假设草稿（`research/h002-pilot-5k/prereg.md`、`hypothesis.md`）待更新：等满 50 张跑完、错误类别定下来，再按目标错误类修订（`foreknowledge.human` 那一栏 Sato 仍不用急着填）。
-- Issue #6（基线先行方案）和 #4（h002 指标/阈值决策）待满 50 张结果出来后再结。
+- ~~`scripts/eval_render.py` 的 ReJev 式路径改法未提交~~ → 已随 78356e7（2026-12-02）入库，本条关闭。
+- ~~h002 的 prereg 待满 50 张后修订~~ → 已按 A+C 目标修订（78356e7）；2026-12-04 Sato 填 `foreknowledge.human=7`，双谱系评审第一轮 FAIL，处置记录见 `research/h002-pilot-5k/review/` 与 prereg 设计变更记录。
+- Issue #6（基线先行方案）和 #4（h002 指标/阈值决策）待微调段结果出来后再结。

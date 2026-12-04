@@ -21,6 +21,10 @@
 
 ## 阻塞与下一步
 
+- **冻结等待 Sato 签 receipt**：prereg 已按 17 轮评审修订完毕，机验通过；receipt 草稿待生成。签完后 C（prereg commit）→ R（receipt+manifest）→ tag `h002-freeze` → push → 训练（约 $7–9，Sato 已授权冻结后直接开跑）。
+- 若 receipt 签署或 tag 校验失败：不得启动注册训练（`h002_verify_freeze.py` 会拒跑）。
+
+
 - **下一步唯一缺口**：Sato 填 h002 `foreknowledge.human` → 对抗评审 + 冻结 → 跑微调段（$7–9，预算内）。
 - 预算拍板：v1.c 20k ~$34、全量 157k ~$270 超 $30/月，等 Sato。
 - GitHub issues（https://github.com/Joe-rq/unlimited-svg-cad/issues）：#8 为当前跟踪项（微调待冻结）；#4/#6 待微调段结果结；#1 #2 #5 OPEN；#3 CLOSED。

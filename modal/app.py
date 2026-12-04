@@ -150,6 +150,22 @@ def forward_smoke():
                            and c.returncode == 0) else 1)
 
 
+@app.function(image=image, volumes={"/data": volume},
+              timeout=2 * 3600, cpu=4, memory=16384)
+def recompute_baseline_f1():
+    """Freeze-checklist step 1: re-score the frozen full-50 baseline
+    generations with the official cairosvg pipeline (CPU only, no model)."""
+    import subprocess, sys
+    cmd = [sys.executable, "scripts/eval_render.py", "--adapter", "base",
+           "--score-only", "--data", "data/cadvg/heldout.jsonl",
+           "--gen-dir", "/data/runs/h002-baseline/base-for6faoe/gen",
+           "--out", "/data/runs/h002-baseline/recompute/eval_report.json"]
+    print("running:", " ".join(cmd))
+    r = subprocess.run(cmd)
+    volume.commit()
+    raise SystemExit(r.returncode)
+
+
 @app.function(image=image, gpu="L4", volumes={"/data": volume},
               timeout=4 * 3600, cpu=4, memory=32768)
 def smoke(image_path: str):
@@ -174,12 +190,53 @@ def train(config: str = "configs/lora_pilot_modal.yaml", resume: str | None = No
     smoke test: do not launch a full run until it prints a
     decreasing loss on 10 steps.
 
-    Checkpoints go under /data/runs/pilot (the Volume) so
+    Checkpoints go under /data/<output_dir from config> (the Volume) so
     volume.commit() persists them across preemption; --resume paths
-    are Volume paths too (e.g. /data/runs/pilot)."""
+    are Volume paths too (e.g. /data/runs/pilot).
+    Single-attempt guard: if the config's final checkpoint already
+    exists and --resume was not given, refuse to overwrite it."""
     import subprocess, sys
+    import yaml
+    from pathlib import Path
+    if Path(config).name != "lora_h002_finetune.yaml":
+        raise SystemExit(f"registered train requires the frozen config "
+                         f"configs/lora_h002_finetune.yaml, got {config}")
+    cfg = yaml.safe_load(Path(config).read_text())
+    out = "/data/" + cfg.get("output_dir", "runs/pilot")
+    max_steps = cfg.get("max_steps", -1)
+    # Single-attempt gate: the registered run gets ONE launch. A marker is
+    # written on first launch, so an early failure cannot be "retried from
+    # zero" as if it were the registered attempt; only --resume continues
+    # the same run (prereg: single registered run).
+    attempt = Path(out, ".registered_attempt.json")
+    if not resume:
+        if attempt.exists():
+            raise SystemExit(
+                f"single-attempt gate: {attempt} exists -> this registered "
+                "run was already launched. Continue it with --resume, or "
+                "declare a NEW exploration run under a different output_dir.")
+        if max_steps and max_steps > 0 and \
+                Path(out, f"checkpoint-{max_steps}").exists():
+            raise SystemExit(f"registered run already completed "
+                             f"({out}/checkpoint-{max_steps} exists).")
+        attempt.parent.mkdir(parents=True, exist_ok=True)
+        attempt_id = __import__("uuid").uuid4().hex
+        attempt.write_text(__import__("json").dumps(
+            {"config": config, "max_steps": max_steps, "attempt_id": attempt_id,
+             "started": __import__("time").strftime(
+                 "%Y-%m-%dT%H:%M:%SZ", __import__("time").gmtime())}))
+        volume.commit()  # persist the attempt marker before any work
+    if resume:
+        marker = Path(out, ".registered_attempt.json")
+        if not marker.exists():
+            raise SystemExit("resume without a registered attempt marker")
+        attempt_id = __import__("json").loads(marker.read_text())["attempt_id"]
     cmd = [sys.executable, "scripts/train_lora.py", "--config", config,
-           "--output-dir", "/data/runs/pilot"]
+           "--output-dir", out, "--attempt-id", attempt_id]
+    # Runtime freeze check: the registered run must use exactly the frozen files.
+    v = subprocess.run([sys.executable, "scripts/h002_verify_freeze.py"])
+    if v.returncode != 0:
+        raise SystemExit("freeze verification failed — refusing to train")
     if resume:
         cmd += ["--resume", resume]
     print("running:", " ".join(cmd))
@@ -190,9 +247,50 @@ def train(config: str = "configs/lora_pilot_modal.yaml", resume: str | None = No
 
 @app.function(image=image, gpu="L4", volumes={"/data": volume},
               timeout=4 * 3600, cpu=4, memory=32768)
-def evaluate(adapter: str, n: int = 100):
+def evaluate(adapter: str, n: int = 100, allow_rerun: bool = False,
+             resume: bool = False):
+    """Registered evaluation gets ONE generation attempt per arm.
+
+    allow_rerun is for exploration only; a registered verdict must come
+    from the first attempt's artifacts (re-scoring the same artifacts with
+    --score-only does not count as a new attempt)."""
     import subprocess, sys
-    r = subprocess.run([sys.executable, "scripts/eval_render.py",
-                        "--adapter", adapter, "--n", str(n)])
+    from pathlib import Path
+    import hashlib
+    if adapter == "base":
+        slug, ahash = "base", "base"
+    else:
+        h = hashlib.sha256()
+        for name in ("adapter_model.safetensors", "adapter_config.json"):
+            f = Path(adapter, name)
+            if f.is_file():
+                h.update(name.encode()); h.update(f.read_bytes())
+        slug, ahash = adapter.replace("/", "_").strip("_"), h.hexdigest()[:16]
+    marker = Path("/data/runs/attempts", f"eval-{slug}-{ahash}-n{n}.json")
+    if marker.exists() and not (allow_rerun or resume):
+        raise SystemExit(
+            f"single-attempt gate: {marker} exists -> this evaluation was "
+            "already launched. Resume it with resume=True (same attempt id), "
+            "or pass allow_rerun=True and declare the result exploratory.")
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    if resume and marker.exists():
+        attempt_id = __import__("json").loads(marker.read_text()).get("attempt_id")
+        if not attempt_id:
+            raise SystemExit("resume requested but marker has no attempt_id")
+    else:
+        attempt_id = __import__("uuid").uuid4().hex
+        marker.write_text(__import__("json").dumps(
+            {"attempt_id": attempt_id, "registered": not allow_rerun}))
+    volume.commit()  # persist the attempt marker before any work: a preemption
+    # must not leave a "rerun" window (review round 6).
+    v = subprocess.run([sys.executable, "scripts/h002_verify_freeze.py"])
+    if v.returncode != 0:
+        raise SystemExit("freeze verification failed — refusing to evaluate")
+    cmd = [sys.executable, "scripts/eval_render.py",
+           "--adapter", adapter, "--n", str(n),
+           "--attempt-id", attempt_id]
+    if not allow_rerun:
+        cmd += ["--registered"]
+    r = subprocess.run(cmd)
     volume.commit()
     raise SystemExit(r.returncode)

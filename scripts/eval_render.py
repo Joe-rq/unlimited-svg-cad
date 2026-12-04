@@ -351,11 +351,23 @@ def main() -> None:
     ap.add_argument("--gen-dir", default=None,
                     help="directory of <stem>.svg files for --score-only, "
                          "or where generations are saved")
+    ap.add_argument("--from-report", default=None,
+                    help="score-only: copy identity/device/attempt fields from "
+                         "the original generation report")
+    ap.add_argument("--attempt-id", default=None,
+                    help="registered attempt id written by modal/app.py")
+    ap.add_argument("--registered", action="store_true",
+                    help="this run is the registered attempt (verdict eligible)")
     ap.add_argument("--base-model", default=BASE_MODEL)
     ap.add_argument("--base-model-revision", default=BASE_MODEL_REVISION)
     args = ap.parse_args()
 
     data_path = resolve_data(args.data)
+    if not data_path.exists() and Path("/data").exists() \
+            and str(args.data).startswith("data/"):
+        # On Modal the repo has no data/ (image excludes it); the frozen
+        # inputs live on the Volume at /data.
+        data_path = Path("/data") / str(args.data)[len("data/"):]
     rows = load_rows(data_path, args.n)
     if args.mismatch:
         targets = [rows[(i + 1) % len(rows)]["target"] for i in range(len(rows))]
@@ -415,7 +427,8 @@ def main() -> None:
         gen_path = gen_dir / f"{stem}.svg"
         metadata_path = gen_path.with_suffix(".generation.json")
         diagnostics = dict(generated_tokens=None, hit_token_limit=None,
-                           generation_seconds=None)
+                           generation_seconds=None, gen_status=None,
+                           svg_written=None)
         if args.score_only or gen_path.is_file():
             if metadata_path.is_file():
                 diagnostics.update(json.loads(metadata_path.read_text(encoding="utf-8")))
@@ -435,10 +448,13 @@ def main() -> None:
                   flush=True)
             if gen_svg is not None:
                 gen_path.write_text(gen_svg, encoding="utf-8")
+            diagnostics.update(gen_status="ok" if gen_svg else "empty",
+                               svg_written=gen_svg is not None)
             metadata_path.write_text(json.dumps(diagnostics), encoding="utf-8")
         scored = score_one(gen_svg, targets[i], args.eval_size, args.tol,
                            args.ink_threshold)
         scored.update(diagnostics)
+        scored["svg_present"] = gen_path.is_file()
         scored["image"] = row["image"]
         scored["part_id"] = Path(row["image"]).stem.rsplit("_", 1)[0]
         scored["gen_svg"] = str(gen_path)
@@ -450,8 +466,64 @@ def main() -> None:
 
     renderable = [r for r in results if r["renderable"]]
     f1s = [r["line_f1"] for r in renderable]
+    import hashlib
+
+    def _sha(p):
+        return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+    def _adapter_sha(a):
+        if a == "base":
+            return "base"
+        h = hashlib.sha256()
+        for name in ("adapter_model.safetensors", "adapter_config.json"):
+            f = Path(a) / name
+            if f.is_file():
+                h.update(name.encode())
+                h.update(f.read_bytes())
+        return h.hexdigest()
+
+    binding = None
+    if args.adapter != "base":
+        bpath = Path(args.adapter) / "binding.json"
+        if not bpath.is_file():
+            raise RuntimeError(
+                f"adapter {args.adapter} has no binding.json — refusing to "
+                "evaluate an adapter whose training run is not identified")
+        binding = json.loads(bpath.read_text())
+        if binding.get("adapter_sha256") != _adapter_sha(args.adapter):
+            raise RuntimeError(
+                f"adapter {args.adapter} files do not match binding.json "
+                "(adapter changed after training)")
+
+    device_name = None
+    model_dtype = None
+    src = json.loads(Path(args.from_report).read_text()) \
+        if args.from_report else {}
+    if args.from_report:
+        args.attempt_id = args.attempt_id or src.get("attempt_id")
+        args.registered = args.registered or bool(src.get("registered"))
+        device_name = src.get("device_name")
+        model_dtype = src.get("model_dtype")
+    if model is not None:
+        try:
+            import torch
+            device_name = (torch.cuda.get_device_name(0)
+                           if torch.cuda.is_available() else "cpu")
+            model_dtype = str(next(model.parameters()).dtype)
+        except Exception:
+            pass
     summary = {
         "adapter": args.adapter, "data": str(data_path), "n": len(results),
+        "attempt_id": args.attempt_id, "registered": bool(args.registered),
+        "scored_only": bool(args.score_only),
+        "training_attempt_id": ((binding or {}).get("attempt_id")
+                                or src.get("training_attempt_id")),
+        "device_name": device_name, "model_dtype": model_dtype,
+        "adapter_sha256": _adapter_sha(args.adapter),
+        "adapter_binding": binding,
+        "base_model": args.base_model,
+        "base_model_revision": args.base_model_revision,
+        "data_sha256": _sha(data_path),
         "max_new_tokens": MAX_NEW_TOKENS,
         "mismatch": args.mismatch, "eval_size": args.eval_size,
         "tol": args.tol, "ink_threshold": args.ink_threshold,
