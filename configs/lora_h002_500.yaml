@@ -1,0 +1,21 @@
+# h002 single-view trial, frozen separately from the 5k pilot.
+base_model: baidu/Unlimited-SVG
+base_model_revision: b639846504cd82058351bd2db65da17c4a848b6c
+data: /data/cadvg/h002-500.jsonl
+view: FrontTopRight
+n_samples: 500
+epochs: 1
+max_seq_len: 3072
+freeze_vision: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+learning_rate: 0.0001
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+bf16: true
+optim: adamw_torch_fused
+logging_steps: 10
+save_steps: 500
+output_dir: /data/runs/h002-500

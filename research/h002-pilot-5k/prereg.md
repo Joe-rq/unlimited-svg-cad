@@ -1,53 +1,60 @@
 ---
 prereg_id: 20261201-pilot-5k
-hypothesis: "原版 Unlimited-SVG 在 held-out 单视图机械工程图上有反复出现的形状保真错误：多画不存在的边/结构（A 类，基线 4/50）与长方体画成楔形（C 类，基线 3/50）；在同一 held-out 集上，500～1,000 张的小微调 LoRA（r=16）能把 A+C 类错误件数从 7 降到 ≤3，且可渲染率不下降、线条 F1 不下降。"
+hypothesis: "500 个训练零件、1 epoch 的 LoRA 可减少留出集上的 A/C 形状错误，同时保持渲染率与线条 F1。已确认基线至少 7 件，完整计数待复核。"
 foreknowledge:
   human: ⬜ 待定   # 1-8，你自己那一档；⛔ 只有你知道看过什么
-  ai: 7            # ⭐ 默认 7；用了 cutoff 才可下调
-  cutoff: ""           # ai < 7 时必填
-  note: "未用时间切分。AI 已读过基线模型源码、CAD-VGDrawing 数据说明、pilot 配置、外部评审（issue #6）与满 50 张基线结果（基线段已完成，见设计变更记录）；未见过任何微调后的评测读数。"
-design: "两段式（基线先行，issue #6 采纳）：① 基线段——已完成（2026-12-02）：原版模型在 50 个 held-out 零件上跑 eval_render.py，12 张 F1<0.8 的叠图分类出 5 类错误，目标错误类已固定为 A+C（见下）；② 微调段——500～1,000 张微调 LoRA，同一 held-out 集、同一推理设置（贪心，30k token 上限），对比原版 vs LoRA。基线段结果：可渲染率 0.980（49/50），线条 F1 均值（可渲染）0.8739，F1 中位数 0.9282，11 张满分 1.0。A 类 4 张（00351870、00894924、00416466、00041959），C 类 3 张（00494164、00277525、00583441），合计 7 张。另有 B 类坐标漂移 4 张、D 类粗填充 1 张、E 类生成跑飞 1 张（00306516，30k token 触顶），三类不在本次微调目标内。"
+  ai: 7
+  cutoff: ""
+  note: "已见原版 50 件基线与低分叠图分类，未见本试验微调结果。human 由 Sato 本人填写。"
+design: "固定 50 个零件，原版与 LoRA 逐件对照。先完成原版分类并锁定训练清单，再依同一标准分类微调输出。"
 instrument:
-  needs: "Modal L4（或 A100-40GB）；held-out 集 50 零件（已生成，pilot∩heldout=0）；scripts/eval_render.py（已实现：可渲染率 + 线条 F1 + 目标错误件数；ReJev 式路径修法已验证，探路 3 与满 50 张均用它跑通）；小微调训练（500～1,000 张，固定 500 步约 $7–9；1 epoch 有效 batch 8 对应 63～125 步）"
-  have: "L4 可用；held-out 集就绪（50 零件，验过无交集）；eval_render.py 已实现并在满 50 张基线上跑通（Volume runs/h002-baseline/base-for6faoe，主机 runs/h002-baseline-full50/）；错误分类已完成（runs/h002-baseline-full50/error-classes.md，12 张叠图 GT 墨量全部与报告一致）"
-  swappable: "换得了——A100-40GB 可替 L4（同代码路径）；held-out 集划分已固定（heldout.parts），冻结后不再改"
+  needs: "L4、已登记哈希的训练 JSONL、原版及 LoRA SVG、GT SVG 与可复核的叠图。"
+  have: "原版报告、12 件人工分类、1 件不可渲染记录、50 行配对复核表、专用训练配置与 Modal 入口。"
+  swappable: "本轮沿用原版评测使用的模型 revision、解码与评分设置。"
 variables:
-  manipulated: ["是否加载小微调 LoRA adapter（微调段）；基线段无操纵变量，只做测量"]
-  measured: ["A+C 类错误件数（主指标：A 类=多画不存在的边/结构，C 类=长方体画成楔形；按 runs/h002-baseline-full50/error-classes.md 的叠图判定标准，同一方法复测）", "可渲染率（eval_render.py）", "固定像素容差下的线条 F1（512px，容差 2px）"]
-sample_size: 50   # held-out 零件数（基线先行方案已定）
-sample_size_rationale: "评审采纳的基线先行方案定为 50 零件、人工看 20 张叠图，作为首轮规模；50 是能覆盖简单轮廓、带孔、曲线、密集边线四类、同时让基线推理费用可控（5 张探路先测耗时）的规模。满 50 张基线已跑完：A+C 类 7 张，分母固定为 50。"
-stopping_rule: "不适用：数据集固定、一次性 held-out 宣判，没有可停的收集过程"
-blinding: "不适用：主判据为机器渲染对比 + 叠图分类（分类标准已写死在 error-classes.md），无人工评分；叠图只用于错误分类，不用于打分"
-models: "eval_render.py（可渲染率 + 线条 F1 512px/2px + A+C 错误件数）；LoRA r=16，lr 1e-4，bs 1 × grad_accum 8（configs/lora_pilot.yaml）；小微调 500～1,000 张"
-inference_criteria: "主指标：A+C 类错误件数，基线 7/50，成功阈值 ≤3/50（降一半以上）。守卫指标：可渲染率不低于基线 0.980；线条 F1（可渲染）不低于基线 0.8739。线条 F1 提升约 5 个百分点是参考值，不是硬门槛（原版 F1 若已达 0.97，最多只能再涨 3 个点；漏一个小孔对全图 F1 影响很小）。全图平均像素误差只作次要指标（白底会掩盖漏线）。"
-exclusions: "训练集与 held-out 集不重叠（按零件 ID 划分，heldout.parts 已审计，pilot∩heldout=0）；微调训练集不含 50 个 held-out 零件；A+C 分类只看 50 个 held-out 零件的叠图，B/D/E 类错误不计入主指标（但如实记录）"
-missing_data: "不适用：held-out 样本缺失即报错，不存在可处理的缺失模式"
-exploratory: ["逐样本相似度分布（看提升是普遍还是少数样本驱动，不进结论）", "错配对照（--mismatch）：图像因果性检查，不进结论", "B/D/E 类错误件数的变化（只记录，不进结论）"]
+  manipulated: ["同一原版模型加载或不加载 h002 LoRA"]
+  measured: ["出现 A 或 C 的零件数（并集）", "可渲染件数/50", "可渲染样本平均线条 F1"]
+sample_size: 50
+sample_size_rationale: "沿用已评测且与 pilot 按零件隔离的全部 50 件，逐件比较。"
+stopping_rule: "一次 500 件、1 epoch 训练，同一 50 件完整评测一次。"
+blinding: "人工按参考图及生成图判 A/C。复核时遮住 F1 与另一个模型的分类；初筛的 12 件曾按低 F1 选取。"
+models: "configs/lora_h002_500.yaml；r16，lr 1e-4，单卡 batch 1，梯度累积 8，1 epoch。"
+inference_criteria: "同一模型 revision、FrontTopRight、贪心、上限 30000 token；评分 512px、容差 2px。阈值沿用 #8，冻结前登记完整原版件数。"
+exclusions: "预先固定 50 件。不可渲染件记 E 并进入渲染率分母；可渲染图均须判 A/C，无论 F1。"
+missing_data: "缺少产物与模型输出不可渲染分开记录。必要产物缺失或有 pending 时不能作成功宣判。"
+exploratory: ["错配对照", "B/D/E 的变化", "修复件与新增错误件的 ID"]
 verdict_rules:
-  success: "微调段在同一 held-out 集上 A+C 类错误件数 ≤3/50（基线 7/50），且可渲染率 ≥0.980、线条 F1（可渲染）≥0.8739，三条同时满足。"
-  failure: "A+C 类错误件数 ≥7/50（未减少或增加），或可渲染率 <0.980，或线条 F1（可渲染）<0.8739，三条任一触发即判 failure。"
-  uncertain: "A+C 类错误件数在 4～6/50 之间（减少了但未达 ≤3），或因仪器/基础设施中断而未完成。其余一切不落进上两档的情形。"
+  success: "数据完整且 A/C 并集 ≤3，至少 49/50 可渲染，可渲染均值 F1 ≥0.8739。"
+  failure: "数据完整且 A/C ≥7，或数据完整且任一守卫指标跌破阈值。"
+  uncertain: "必要数据不完整，或守卫均满足且 A/C 在 4 至 6 件之间。"
 limitations:
-  - "本地预注册只有版本留痕，无可信时间戳（git amend/rebase 可重写历史）；真冻结靠 push 到受保护远端或 GPG 签名 tag，本次未做"
-  - "A+C 错误分类基于人工看叠图判定（标准写在 error-classes.md），有一定主观性；分类时只看叠图，不看 F1 数值，避免用结果反推分类"
-  - "CAD-VGDrawing 只有几何、无文字与尺寸标注，结论只适用于无标注单视图几何重建，不外推到真实机加工图纸"
-  - "成本：$7–9 仅为固定 500 步训练的估算；生成费用按满 50 张基线的实测耗时另估（49 张约 12 分钟，另有 1 张跑飞占 22 分钟）"
-  - "B 类坐标漂移、E 类生成跑飞不在本次微调目标内；微调是否顺带改善它们只记录，不进结论"
+  - "在同一批 50 件上发现和复测目标错误，结论仅用于决定是否扩训。"
+  - "人工复核有主观性，须记录边界案例；单视图、无标注几何图不能代表真实加工图。"
 ---
 
-# 预注册正文
+# h002 首轮微调（冻结前草案）
 
-## 判据怎么来的
+## 逐件复核
 
-基线先行方案（issue #6 采纳，方案稿 `research/h002-pilot-5k/baseline-first-plan.md`）：先测原版基线，再决定训不训。基线段已完成（2026-12-02，满 50 张）：可渲染率 0.980，线条 F1 均值（可渲染）0.8739；12 张 F1<0.8 的叠图分类出 5 类错误，目标错误类固定为 A+C（多画不存在的边/结构 4 张 + 长方体画成楔形 3 张，合计 7/50）。主指标三件套（可渲染率、固定像素容差下的线条 F1、目标错误类的件数）由 eval_render.py 实现；A+C 件数的判定标准写在 `runs/h002-baseline-full50/error-classes.md`。成功阈值 A+C ≤3/50（降一半以上）是本次修正案新固定的，冻结前已定死，跑完不改。线条 F1 提升约 5 个百分点是参考值，不是硬门槛——原版 F1 若已达 0.97，最多只能再涨 3 个点，而漏一个小孔对全图 F1 的影响很小；件数才是看得见的改进。
+用 review-50.csv 对照原版报告。已确认 A（多画无依据的边或结构）4 件、C（本应等宽的长方体画成楔形）3 件、B 4 件、D 1 件、E 1 件；其余 37 件待看。对所有能渲染的图都检查 A 和 C，同件同时命中记 AC，合计只算一件。只有完成目视复核才可记 none；B/D 与目标错误共存时优先记目标类，其他现象记在评审记录。LoRA 独立填写同一张表的第三列，记录新增及修复的 ID。E 表示模型输出确实无法渲染，缺失原始文件记 pending。
 
-## 设计变更记录
+在有 svg_raw.zip 和原版生成 SVG 的工作树，从仓库根目录执行：
 
-- 2026-12-01：初稿，单臂对照“pilot 5k LoRA vs 基线”，500 步；sample_size、inference_criteria、verdict_rules 三处未填，不可冻结。
-- 2026-12-02：改为两段式基线先行（外部评审采纳，issue #6）：基线段 50 零件先行；微调段改为 500～1,000 张，且仅当基线段找到稳定错误类时启动；F1 +5 个点改为参考值；成本分开列轮数、步数、推理费用。foreknowledge.human 仍待 Sato 填，填完才能走对抗评审与冻结。
-- 2026-12-02（本次修正案）：基线段已完成，目标错误类固定为 A+C（形状保真：多画边 + 画成楔形），基线 A+C 件数 7/50（A 类 00351870、00894924、00416466、00041959；C 类 00494164、00277525、00583441）；微调段成功阈值固定为 A+C ≤3/50，且可渲染率 ≥0.980、线条 F1（可渲染）≥0.8739 三条同时满足；uncertain 档为 A+C 在 4～6/50 之间。假设里的错误清单同步改为实测的 A+C 类（原先“孔消失、轮廓断开、相邻边粘连”是基线前的猜测，实测未出现）。foreknowledge.human 仍待 Sato 填。
+```sh
+python runs/h002-baseline-full50/make_overlays.py --all
+python scripts/prepare_h002.py data/cadvg
+```
 
-## 已知局限
+## 冻结与运行
 
-- 本地 git 只提供版本留痕，**不提供不可抵赖性**（amend / rebase / 删 ref 都能重写历史）。
-- 其余局限见 frontmatter `limitations`。
+1. 完成 37 件复核，登记最终 A/C 件数。训练清单按零件 ID 的 SHA-256 顺序从 pilot 取 500 件。抽查实际长条、盒体、台阶样例，在评审记录列出代表 ID；覆盖不足则在冻结前调整并重审清单。
+2. 记录 h002-500.jsonl 的完整 SHA-256，将同一文件上传至已有训练 PNG 的 Volume。Sato 本人填写 foreknowledge.human；按 #8 完成双谱系评审，单独提交冻结版，另一个提交保存 receipt。此 PR 是冻结准备。
+3. 冻结后从仓库根目录执行以下命令。训练按配置运行 1 epoch（有效 batch 8，约 63 个优化步；以 Trainer 实际日志为准）。训练入口逐次创建独立输出目录，并在加载模型前核对传入的清单哈希。
+
+```sh
+modal volume put unlimited-svg-cad data/cadvg/h002-500.jsonl /cadvg/h002-500.jsonl
+modal run modal/h002.py::train_h002 --manifest-sha256 <冻结的SHA256>
+modal run modal/app.py::evaluate --adapter <训练日志中的绝对adapter目录> --n 50
+```
+
+2026-12-02 的原始低分分类见 runs/h002-baseline-full50/error-classes.md；2026-12-03 本修订将全量复核与固定训练处方纳入设计。

@@ -3,11 +3,12 @@
 
 Same recipe as runs/h002-baseline-probe3/make_overlays.py (CairoSVG on white,
 grey < 200 counts as ink; overlay: overlap black, GT-only blue, gen-only red),
-but only for the renderable parts with line_f1 < 0.8 (the low tail that
+by default only for the renderable parts with line_f1 < 0.8 (the low tail that
 needs error classification). Part 00306516 (runaway, no SVG) is skipped.
 
 Sanity check: GT ink count must match the report's ink_gt.
 """
+import argparse
 import io
 import json
 import re
@@ -18,11 +19,8 @@ import cairosvg
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path("/home/hatch/workspace/unlimited-svg-cad")
-REPORT = ROOT / "runs/h002-baseline-full50/eval_report.json"
-GEN_DIR = ROOT / "runs/h002-baseline-full50/gen"
+ROOT = Path(__file__).resolve().parents[2]
 ZIP = ROOT / "data/cadvg/svg_raw.zip"
-OUT = ROOT / "runs/h002-baseline-full50/overlays"
 SIZE = 512
 INK_THRESHOLD = 200
 SVG_RE = re.compile(r"<svg\b.*?</svg>", re.DOTALL)
@@ -39,14 +37,20 @@ def svg_to_mask(svg_text: str, size: int = SIZE):
 
 
 def main():
-    report = json.loads(REPORT.read_text(encoding="utf-8"))
-    OUT.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--all', action='store_true', help='Review all renderable parts in ID order without F1 labels')
+    parser.add_argument('--run-dir', type=Path, default=Path(__file__).resolve().parent,
+                        help='Run directory containing eval_report.json and gen/')
+    args = parser.parse_args()
+    report = json.loads((args.run_dir / 'eval_report.json').read_text(encoding='utf-8'))
+    out = args.run_dir / ('overlays-all' if args.all else 'overlays')
+    out.mkdir(parents=True, exist_ok=True)
     z = zipfile.ZipFile(ZIP)
     names = z.namelist()
     rows = [r for r in report["rows"]
-            if r["renderable"] and r.get("line_f1") is not None and r["line_f1"] < F1_CUTOFF]
-    rows.sort(key=lambda r: r["line_f1"])
-    print(f"{len(rows)} renderable parts with F1 < {F1_CUTOFF}")
+            if r["renderable"] and r.get("line_f1") is not None and (args.all or r["line_f1"] < F1_CUTOFF)]
+    rows.sort(key=lambda r: r["part_id"] if args.all else r["line_f1"])
+    print(f"{len(rows)} renderable parts selected")
     summary = []
     for row in rows:
         part_id = row["part_id"]
@@ -55,7 +59,7 @@ def main():
         assert len(hits) == 1, f"{part_id}: expected 1 FrontTopRight member, got {hits}"
         raw = z.read(hits[0]).decode("utf-8")
         gt_svg = SVG_RE.search(raw).group(0)
-        gen_svg = (GEN_DIR / f"{stem}.svg").read_text(encoding="utf-8")
+        gen_svg = (args.run_dir / "gen" / f"{stem}.svg").read_text(encoding="utf-8")
 
         mask_gt, grey_gt = svg_to_mask(gt_svg)
         mask_gen, grey_gen = svg_to_mask(gen_svg)
@@ -67,6 +71,9 @@ def main():
         print(f"{part_id}: F1 {row['line_f1']:.4f} ink_gt mine={ink_gt_mine} "
               f"report={ink_gt_report} {'OK' if gt_ok else 'MISMATCH!'} | "
               f"ink_gen mine={ink_gen_mine} report={row['ink_gen']}")
+
+        if not gt_ok or ink_gen_mine != row["ink_gen"]:
+            raise ValueError(f"{part_id}: raster ink differs from the evaluation report")
 
         overlap = mask_gt & mask_gen
         gt_only = mask_gt & ~mask_gen
@@ -95,16 +102,16 @@ def main():
         except OSError:
             font = ImageFont.load_default()
         for x, img, label in ((0, gt_img, "GT"),
-                              (SIZE, gen_img, f"generated (F1 {row['line_f1']:.4f})"),
+                              (SIZE, gen_img, "generated" if args.all else f"generated (F1 {row['line_f1']:.4f})"),
                               (SIZE * 2, overlay, "overlay: black=match blue=GT-only red=gen-only")):
             sheet.paste(img, (x, label_h))
             draw.text((x + 8, 5), label, fill="black", font=font)
-        overlay.save(OUT / f"{stem}_overlay.png")
-        sheet.save(OUT / f"{stem}_compare.png")
+        overlay.save(out / f"{stem}_overlay.png")
+        sheet.save(out / f"{stem}_compare.png")
         print(f"  wrote {stem}_overlay.png and {stem}_compare.png "
               f"(overlap={n_overlap} gt_only={n_gt_only} gen_only={n_gen_only})")
 
-    (OUT / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print("\nSummary (blue = lines GT has that the model missed; red = lines the model added):")
     for s in summary:
         print(f"  {s['part_id']}: F1 {s['line_f1']:.4f}  GT-only {s['gt_only']}  "
