@@ -4,6 +4,30 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-04 · 状态补齐（未提交）
+> 补记 12-01 晚至 12-03 的欠账（以下四条），无代码/研究变更。
+> **当前接续点**：h002 微调段 prereg（20261201-pilot-5k）已按 A+C 目标修订，唯一缺口是 `foreknowledge.human`（只能 Sato 填）→ 对抗评审 → 冻结（prereg 单独 commit + receipt 另 commit）→ 跑 500–1000 张 LoRA 微调（固定 500 步约 $7–9，预算内）。成功阈值：A+C ≤3/50，且可渲染率 ≥0.980、线条 F1 ≥0.8739。
+> 待拍板：v1.c 20k（~$34）与全量 157k（~$270）超 $30/月预算，等 Sato；issue #8 跟踪冻结，#4/#6 待微调段结果结。
+> 另：`research/h002-pilot-5k/baseline-report.md` 末尾"eval_render.py 未提交"一条已过时（已随 78356e7 入库），报告本身未改。
+
+> ## 2026-12-03 · pr-ready batch（52409dd）
+> 30 文件 +1486：h001 评审留痕 17 份入库 `research/h001-pilot-smoke/review/`（muse v1–v8、step5 v1–v8、reflection-iterations）；新建 `registry/`（decisions/licenses/sources）、`papers/README.md`、`runs/README.md`、`research/README.md`、`docs/README.md` 与 `docs/changes/fix/001_smoke-verdict-instruments.md`；`brief.md` 补研究口径；CLAUDE.md 接研究记录段（§七）；MODAL_EVAL 按实测成本修订；`log/status.md` 首次入库。issue #5 的推送前评审批，已同步 origin/main。
+
+> ## 2026-12-02 · h002 基线段完成 + prereg 修订为 A+C（a7e27be → 985e64f → 94f71af(PR #7) → 78356e7）
+> 转向：5 张探路（probe3，F1 0.9252、5/5 可渲染）显示原版在简单图上已够好，Sato 12-02 定向"先找原版不足再针对性微调"（issue #6 基线先行采纳）。初版报告误写"项目已停"，已更正。
+> 满 50 张基线：可渲染率 0.980（49/50），线条 F1（可渲染）均值 0.8739、中位 0.9282，11 张满分；产物 `runs/h002-baseline-full50/`（Volume `runs/h002-baseline/base-for6faoe`）。
+> 错误五类（`error-classes.md`）：A 多画边 4、B 坐标漂移 4、C 楔形 3、D 粗填充 1、E 生成跑飞 1；微调目标锁 **A+C=7/50**，B/D/E 只记录不进结论。
+> prereg 修订：主指标 A+C ≤3/50，守卫 可渲染率 ≥0.980、F1 ≥0.8739，4–6 判 uncertain；F1 +5pp 降为参考值；微调段 500–1000 张、约 $7–9。`foreknowledge.human` 仍待 Sato。issue #8 开。
+> 工程：eval_render.py 实现可渲染率 + 线条 F1（512px/2px）+ ReJev 式 Volume 路径守卫（探路 1/2 失败教训：镜像别放项目文件、输出目录不在 Volume 上直接 loud fail）；part-level split 修复，pilot∩heldout=0；生成绕开 infer 默认 8k 截断，改 30k token 上限。
+
+> ## 2026-12-02 · h001 宣判 supported（c43b100，00:16）
+> s001 注册冒烟（单次尝试，2026-12-01 23:55）成功：loss 3.7585→2.0992 十步严格单调、全有限，VERIFY_PASS 7/7、check.sh 过、哈希一致；L4 466 秒 $0.162。记录 `studies/s001-registered-smoke/record.md`，conclusion.md supported，issue #3 关闭。
+> **成本实测 4.95 s/sample（预估 0.50 的 10 倍）**：pilot 5k ~$8.55、20k ~$34、全量 ~$270；预算拍板挂起。
+> 注：SSH 中途断开、modal exit 码未观测，不影响宣判（依 Volume 产物）。
+
+> ## 2026-12-01 晚 · h001 冻结 + receipt（d507706、6716876）
+> prereg 单次尝试冻结（单独 commit），receipt 由 Sato 签名（另 commit）；评审中修正 standard.md 与 prereg.md 三处表述一致。冻结之后跑的即上方 s001。
+
 > ## 🌱 系统开仓（2026-12-01 第一轮）
 > `aias-meta-init` 生成六组骨架：① `README.md` `CLAUDE.md` `.42cog/` `specs/` ② `vault/` `notes/` `resources/` ③ `skills/` `scripts/` `plugin.json` ④ `runs/` ⑤ `state/` `docs/` ⑥ `_build/` `_tmp/` `_archive/`（忽略）。
 > **收敛方向**（草稿，待人确认）：见 `.42cog/intent.md`——**那句话只有一份，别抄到这里来**。
