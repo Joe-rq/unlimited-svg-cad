@@ -45,3 +45,7 @@ resources/**
 # h002 fine-tune result artifacts (evidence, small json only)
 !runs/h002-finetune/
 !runs/h002-finetune/**
+
+# h003 result artifacts
+!runs/h003/
+!runs/h003/**
