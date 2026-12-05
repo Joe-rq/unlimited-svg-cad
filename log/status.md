@@ -21,7 +21,8 @@
 
 ## 阻塞与下一步
 
-- **冻结等待 Sato 签 receipt**：prereg 已按 17 轮评审修订完毕，机验通过；receipt 草稿待生成。签完后 C（prereg commit）→ R（receipt+manifest）→ tag `h002-freeze` → push → 训练（约 $7–9，Sato 已授权冻结后直接开跑）。
+- **冻结已完成（2026-12-05）**：C=cb7a6ca / R=a19ebd7 / tag h002-freeze；训练已启动（attempt 20055d77…）。原"等待签到"条目作废。
+- ~~冻结等待 Sato 签 receipt~~：prereg 已按 17 轮评审修订完毕，机验通过；receipt 草稿待生成。签完后 C（prereg commit）→ R（receipt+manifest）→ tag `h002-freeze` → push → 训练（约 $7–9，Sato 已授权冻结后直接开跑）。
 - 若 receipt 签署或 tag 校验失败：不得启动注册训练（`h002_verify_freeze.py` 会拒跑）。
 
 

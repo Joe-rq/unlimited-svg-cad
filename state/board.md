@@ -4,6 +4,11 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-05 · h002 冻结完成，注册训练已启动
+> receipt 由 Sato 签署（signed_off_by: Sato；prereg_commit cb7a6ca；prereg sha 校验一致）。冻结链：C=`cb7a6ca`（prereg 单独）→ D=`0654049`（Modal manifest_sha 透传）→ R=`a19ebd7`（receipt + manifest）→ annotated tag `h002-freeze`（message: manifest-sha256 `9a77638b…18526`）→ 已推送 origin/main 与 tag。`h002_verify_freeze.py` 本地校验通过（24 文件哈希、C/tag 祖先、tag 摘要一致）。
+> 注册训练已启动：`modal run modal/app.py::train --config configs/lora_h002_finetune.yaml --manifest-sha 9a7763…`；attempt_id `20055d77dcee4fbbbfc008903816e092`；1000 张 / 500 步 / save_steps=100 / L4；输出 `/data/runs/h002-finetune`，唯一受评 checkpoint-500。
+> 训练完成后：按冻结时序生成 base/lora 两臂盲图 → 校准 + 双谱系盲标 → commitment → RunManifest → tally 宣判。
+
 > ## 2026-12-04 晚 · h002 prereg 冻结准备（17 轮评审后，待 Sato 签 receipt）
 > 双谱系评审 16 轮（gpt-6.2-sol + step-5）；最后状态：B 方 P0=0，A 方剩 2 条 P0（公式同步、冻结绑定）已按修正案十七修复；P2/P3 逐条登记 `research/h002-pilot-5k/review/waivers-20261204.md`（Sato 已接受）。**按 CLAUDE.md 新规则停止加轮**（轮次预算 ≤5；超预算由人决定）。
 > 冻结检查单第 1 条已完成：Modal CPU `recompute_baseline_f1` 复算全 50 记 0 F1 = 0.8564653866435797，渲染率 0.98，与冻结报告**逐位一致**（报告在 Volume `runs/h002-baseline/recompute/`）。
