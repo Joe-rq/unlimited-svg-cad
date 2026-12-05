@@ -182,7 +182,8 @@ def smoke(image_path: str):
 
 @app.function(image=image, gpu="L4", volumes={"/data": volume},
               timeout=24 * 3600, cpu=4, memory=32768)
-def train(config: str = "configs/lora_pilot_modal.yaml", resume: str | None = None):
+def train(config: str = "configs/lora_pilot_modal.yaml", resume: str | None = None,
+          manifest_sha: str = ""):
     """LoRA train. GPU is overridden per run by editing the decorator
     or by passing --gpu via `modal run` env — simplest is to edit the
     gpu= line to A100-40GB for the full run (see docs/MODAL_EVAL.md).
@@ -234,7 +235,9 @@ def train(config: str = "configs/lora_pilot_modal.yaml", resume: str | None = No
     cmd = [sys.executable, "scripts/train_lora.py", "--config", config,
            "--output-dir", out, "--attempt-id", attempt_id]
     # Runtime freeze check: the registered run must use exactly the frozen files.
-    v = subprocess.run([sys.executable, "scripts/h002_verify_freeze.py"])
+    import os
+    env = dict(os.environ, H002_MANIFEST_SHA=manifest_sha)
+    v = subprocess.run([sys.executable, "scripts/h002_verify_freeze.py"], env=env)
     if v.returncode != 0:
         raise SystemExit("freeze verification failed — refusing to train")
     if resume:
@@ -248,7 +251,7 @@ def train(config: str = "configs/lora_pilot_modal.yaml", resume: str | None = No
 @app.function(image=image, gpu="L4", volumes={"/data": volume},
               timeout=4 * 3600, cpu=4, memory=32768)
 def evaluate(adapter: str, n: int = 100, allow_rerun: bool = False,
-             resume: bool = False):
+             resume: bool = False, manifest_sha: str = ""):
     """Registered evaluation gets ONE generation attempt per arm.
 
     allow_rerun is for exploration only; a registered verdict must come
@@ -283,7 +286,9 @@ def evaluate(adapter: str, n: int = 100, allow_rerun: bool = False,
             {"attempt_id": attempt_id, "registered": not allow_rerun}))
     volume.commit()  # persist the attempt marker before any work: a preemption
     # must not leave a "rerun" window (review round 6).
-    v = subprocess.run([sys.executable, "scripts/h002_verify_freeze.py"])
+    import os
+    env = dict(os.environ, H002_MANIFEST_SHA=manifest_sha)
+    v = subprocess.run([sys.executable, "scripts/h002_verify_freeze.py"], env=env)
     if v.returncode != 0:
         raise SystemExit("freeze verification failed — refusing to evaluate")
     cmd = [sys.executable, "scripts/eval_render.py",
