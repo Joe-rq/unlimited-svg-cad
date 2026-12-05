@@ -1,0 +1,85 @@
+{
+  "hypothesis_id": "h002-pilot-5k",
+  "created": "2026-12-04",
+  "note": "冻结时以冻结 commit 重算 files 全部 sha256；匿名映射封存 runs/（解盲前不打开）；锁定对象为匿名逐件标签，tally 锁数后解盲",
+  "model_revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+  "scorers": {
+    "lineage_A": "codex/gpt-6.2-sol",
+    "lineage_B": "opencode/magpie/stepfun-cn/step-5",
+    "tiebreak": "第三谱系 opencode/deepseek/deepseek-v4-pro；Sato 不参与逐件终裁（仅持口令与签署）"
+  },
+  "data": {
+    "heldout.jsonl": "45e1a29670665937582a0602435f3d50772413c19f8a3a89f1eb135ef4e35b58",
+    "pilot.jsonl": "6fdc99bf83dd88f7143b5bebabc817ef1b89a852db928b10a6ba6f0eecf280da",
+    "h002_finetune_1000.jsonl": "cbf7074c57b6bec93d70a5ad221894303f485376af5f1f3418812fb815644cf4",
+    "configs/h002_finetune_1000.parts": "5938a53e79e70bdd2618af142049b1d0b8bb2f5a3693db56ab0f40c47c7426a8"
+  },
+  "files": {
+    "configs/lora_h002_finetune.yaml": "43a4260ef3bd1e9210e7a52884e5ef5b07d53d2248928a481a3fa84427f8f3e5",
+    "modal/app.py": "60cbd4c6583a9e57b455678b1a4da18755580aa6e41ec1e418d7b06c56b7379c",
+    "prompts/h002_classify.md": "d268c3f7562051de263e83d1bf448def659c8d4c6a3876da924e4954b8ab9c5e",
+    "prompts/h002_rules.md": "e16ff907e54dbef61c8bb1965ee352132937cda1ea8908f4bfb30c238284f444",
+    "requirements.txt": "fa15b07694c5c044a37ca194aeafcdd05003ccc6d6861161a18b2871d9209193",
+    "research/h002-pilot-5k/hypothesis.md": "1ba312c81521e74b2e7272b1f72fda5880229260dfcb06cd4f6f37688415b882",
+    "research/h002-pilot-5k/prereg.md": "96a50f1ebc2e010f1aa56534f4b7505ea612790ba1a690e7c5b35968f678c4b1",
+    "research/h002-pilot-5k/review/waivers-20261204.md": "ad48f63fe87e265a19e2129c0e34f7ffba33144bba3cff338eb8eb364d7c4aed",
+    "runs/h002-baseline-full50/ac-labels.json": "297270dd7db21c6fc45141e83b049972b1d6ad2a4a183c70be27f8849983dedb",
+    "runs/h002-baseline-full50/ac-relabel-notes.md": "a6ee9babd6cd012f8538486dc5e131ece7f269790dfdfac353b69cdeeca315cb",
+    "runs/h002-baseline-full50/error-classes.md": "2fb709215c36ee5273a275d6f420718889abf2f86acf4ea387245a2fd7afd23e",
+    "scripts/eval_render.py": "739460035d5981c0336241183c2cf4416a5ef1ffd6da3a9d99a1e63aca984b08",
+    "scripts/h002_calibrate.py": "da254cd2804ae3f1936a866a954287aeb5ba064d02b754182ad13fe0541193b3",
+    "scripts/h002_commit_labels.py": "8320d90cf15e7df94cc1e28b80a059bbea9e32556cb690758771c270875dd7ee",
+    "scripts/h002_export_run_manifest.py": "35cdd9a48ab67a5ce47b75ebcc8cc1337eee031fa40a3d62552f1ff9e5c1a93c",
+    "scripts/h002_make_blind_overlays.py": "566571c8637be0737a582cd31cea97488728b2730f41ae9827770e5254385c57",
+    "scripts/h002_make_calibration_set.py": "519f283ebcd2f55cce10f2dfa1e8cb5b04301a99ec148254ec07c3cc75ea7dce",
+    "scripts/h002_merge_classifiers.py": "c5dec5361c52117b0dc8d70543b4343f5c19041238413ef7ab8d44eb5d0adf8b",
+    "scripts/h002_stitch_labels.py": "b40e3506f2f029c70d7f445a69044db5036a51fbb384987aeb17bf2dc4fc6475",
+    "scripts/h002_tally.py": "b48c8e0fb1cfaac6861ac7e8835ad55eb763114aff0c4139dca6e54e65430831",
+    "scripts/h002_verify_freeze.py": "6744bbd8e759c4b18df360e6f020d81064977b2cc4bd4fca4a516e107f20dd47",
+    "scripts/test_h002_pipeline.py": "e61f927035b95b6741120fd5c9079ad8b93505e7249724d2645c7b5e2c0c11d1",
+    "scripts/test_h002_tally.py": "b289c4b3d2ee78933c5d58855ed60e382deeb4ce9a474fa96be28777b173d25b",
+    "scripts/train_lora.py": "c326c10b810254eff40f649de5e9adfaf6f4f1909247025a181b9c9c41245e0c"
+  },
+  "review_briefs": [
+    "research/h002-pilot-5k/review/.brief-20261204-175549.md",
+    "research/h002-pilot-5k/review/.brief-20261204-175832.md",
+    "research/h002-pilot-5k/review/.brief-20261204-202010.md",
+    "research/h002-pilot-5k/review/.brief-20261204-203935.md"
+  ],
+  "baseline_eval": {
+    "path": "runs/h002-baseline-full50/eval_report.json",
+    "sha256": "226e0d4230744951abf4ea9e31fe5e45f68d4e6d550c7e79c5713c2fccc8a234"
+  },
+  "third_lineage": {
+    "model": "opencode/deepseek/deepseek-v4-pro",
+    "prompt": "prompts/h002_classify.md",
+    "role": "所有不一致/borderline 的逐件终裁；无法完成或返回 borderline → 整轮 uncertain"
+  },
+  "scoring_prompt": "prompts/h002_classify.md",
+  "blind_overlay_script": "scripts/h002_make_blind_overlays.py",
+  "environment": "modal/app.py 的 image 定义 + requirements.txt + 冻结 commit",
+  "freeze_commit": "cb7a6ca604305273d427850eae16c65276ca3958",
+  "scoring_rules_pure": "prompts/h002_rules.md",
+  "scorer_provenance": {
+    "lineage_A": {
+      "endpoint": "codex",
+      "model": "gpt-6.2-sol",
+      "raw_response_retention": "research/h002-pilot-5k/review/*-gpt-6.2-sol.md"
+    },
+    "lineage_B": {
+      "endpoint": "opencode",
+      "model": "magpie/stepfun-cn/step-5",
+      "raw_response_retention": "research/h002-pilot-5k/review/*-magpie-stepfun-cn-step-5.md (+ .raw)"
+    },
+    "params": "温度/top-p/seed 由端点默认值决定，不可冻结；复核以留存的原始响应为准"
+  },
+  "stitch_script": "scripts/h002_stitch_labels.py",
+  "calibration": {
+    "builder": "scripts/h002_make_calibration_set.py",
+    "script": "scripts/h002_calibrate.py",
+    "truth": "truth.json (held by Sato, hidden from scorers)",
+    "formula": "valid=10, sensitivity>=4/6, specificity>=3/4, agreement>=8/10"
+  },
+  "run_manifest_script": "scripts/h002_export_run_manifest.py",
+  "freeze_tag": "h002-freeze"
+}
