@@ -4,6 +4,13 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-05 · ModelScope Notebook 可行性调研（未提交）
+> 结论：免费 24GB GPU 可用于探索/复跑（单次 ≤10h、空闲 1h 关机、总额 36h、/mnt/workspace 100GB），但替代不了 Modal 的注册实验自动化。`baidu/Unlimited-SVG` 魔搭有官方镜像；数据需本地 prepare 后上传。h002 不换平台，继续 Modal。AMD 192GB/100h 有 ROCm 兼容风险，先 smoke。详见 `_tmp/modelscope-notebook-feasibility.md`。
+
+> ## 2026-12-05 · h002 微调段评测：守卫跌破，判 failure
+> 训练完成（500 步/4h21m/L4，adapter binding 与冻结一致）。两臂注册评测：base 复测与冻结基线**逐位一致**（0.980 / 0.8564653866435797）；LoRA 臂**可渲染率 0.940、全 50 记 0 F1 0.7161**，双双跌破冻结守卫（0.980 / 0.8565，判定表第 2 行守卫优先）→ **failure**。配对：21 件显著变差、7 件变好；LoRA E 件 3（00829088、00650767、00544431）。
+> A+C 盲标未执行（守卫已判决；96 图 × 两谱系视觉调用成本），记为执行偏差，待 Sato 决定是否补描述性计数。结果与报告：`runs/h002-finetune/eval-summary.md` + 两份 eval_report。
+
 > ## 2026-12-05 · h002 冻结完成，注册训练已启动
 > receipt 由 Sato 签署（signed_off_by: Sato；prereg_commit cb7a6ca；prereg sha 校验一致）。冻结链：C=`cb7a6ca`（prereg 单独）→ D=`0654049`（Modal manifest_sha 透传）→ R=`a19ebd7`（receipt + manifest）→ annotated tag `h002-freeze`（message: manifest-sha256 `9a77638b…18526`）→ 已推送 origin/main 与 tag。`h002_verify_freeze.py` 本地校验通过（24 文件哈希、C/tag 祖先、tag 摘要一致）。
 > 注册训练已启动：`modal run modal/app.py::train --config configs/lora_h002_finetune.yaml --manifest-sha 9a7763…`；attempt_id `20055d77dcee4fbbbfc008903816e092`；1000 张 / 500 步 / save_steps=100 / L4；输出 `/data/runs/h002-finetune`，唯一受评 checkpoint-500。

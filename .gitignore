@@ -41,3 +41,7 @@ __pycache__/
 # 参考区：别人的材料，可重建，不进仓
 resources/**
 !resources/README.md
+
+# h002 fine-tune result artifacts (evidence, small json only)
+!runs/h002-finetune/
+!runs/h002-finetune/**
