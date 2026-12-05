@@ -1,0 +1,54 @@
+---
+prereg_id: 20261205-h003-b-negative
+hypothesis: "在冻结的 1,000 张干净 CAD-VGDrawing 图纸上，用『同一图 + 干净 SVG（chosen）/ 人工腐蚀 SVG（rejected）』的 pairwise margin 训练（LoRA r=16，500 步，seed 42，checkpoint-500），能相对同轮 base 把 h003-A 矢量仪器的 A+C 件数从 13/50 降到 ≤6/50，且可渲染率 ≥0.980、全 50 记 0 线条 F1 ≥0.8565。结论仅声称这 50 张上的试点验收。"
+foreknowledge:
+  human: ⬜ 待定   # 只有 Sato 能填
+  ai: 7
+  cutoff: ""
+  note: "未用时间切分。AI 已读 h002 全部结果（failure）、h003-A 仪器与 D 上界；未见过本假设训练后的任何读数。"
+design: "草案（未冻结）：① 数据：pilot 5,000 中按 h002 冻结算法取 1,000 张（同一 parts 清单）；每条生成 rejected 变体——A 类：在 GT SVG 上随机加 1 条不存在的长边（端点落在既有边上，长度 ≥20 单位）；C 类：把顶面矩形一对长边远端收窄（宽比 1.25–1.5）。chosen=原 GT SVG，rejected=腐蚀 SVG；图像输入为原 GT 渲染（与评测同分布）。② 训练：LoRA r=16，lr 1e-4，bs 1 × grad_accum 8，500 步，seed 42，唯一受评 checkpoint-500；pairwise loss = -logsigmoid(beta*(logp_chosen - logp_rejected))，beta=0.1；需在 train_lora.py 增加 pair collator 与 loss（现有 SFT 路径不改）。③ 评测：与 h002 完全相同的 50 张 held-out、同一推理设置；A/C 用 h003-A 矢量仪器（阈值冻结：A_frac>0.01、C_ang>10°；仪器在 h002 基线上 41/49 一致）。④ 对照：同轮 base 重测（沿用 h002 已注册 base 产物/复测，若复用须登记）；成功阈值 A+C ≤6/50 且双守卫不降。"
+instrument:
+  needs: "Modal L4；pair 数据生成（CPU，本地可做）；train_lora.py 扩展 pair 模式；h003-A 仪器；50 张 held-out"
+  have: "h002 冻结数据清单与 held-out；h003-A 仪器与验证；Modal 训练管线（SFT）+ binding/attempt 机制"
+  swappable: "换得了——L4 可换 A100-40GB，但两臂评测须同 GPU"
+variables:
+  manipulated: ["LoRA adapter：无（base）vs pairwise 训练后的 checkpoint-500"]
+  measured: ["h003-A 矢量 A+C 件数（A_frac>0.01 或 C_ang>10°）", "可渲染率（eval_render.py）", "全 50 记 0 线条 F1"]
+sample_size: 50
+sample_size_rationale: "沿用 h002 冻结的 50 张 held-out 与试点验收口径；与 h002 可直接对比。"
+stopping_rule: "不适用：固定数据、单次注册运行、一次性 held-out 宣判。"
+blinding: "矢量仪器为确定性计算（无人工评分）；阈值在 h002 基线上选定，已登记过拟合风险；本实验不再用视觉盲标。"
+models: "h003-A 矢量 A/C 仪器；pairwise LoRA r=16；h002 同款 eval_render 守卫"
+inference_criteria: "判定顺序：完整性 → 守卫（LoRA 臂渲染率 ≥0.980 且全 50 记 0 F1 ≥0.8565，零容差）→ 件数（A+C ≤6 success；≥13 failure；7–12 uncertain；|N_blind−13|>3 → uncertain）。"
+exclusions: "训练集与 held-out 不重叠；腐蚀仅用于 rejected 目标，不进入 chosen/评测 GT；A/C 仪器只对可渲染件计数，E 件由可渲染率守卫惩罚。"
+missing_data: "沿用 h002 生成产物状态表（gen_status/svg_written/svg_present）；E 不进 A/C。"
+exploratory: ["A-only 与 C-only 腐蚀的分别效应（不进结论）", "逐件 A_frac/C_ang 变化（描述性）", "训练 loss 与 pair margin（诊断）"]
+verdict_rules:
+  success: "完整性通过，LoRA 臂可渲染率 ≥0.980、全 50 记 0 F1 ≥0.8565，且 A+C ≤6/50。"
+  failure: "可渲染率 <0.980 或 F1 <0.8565，或 A+C ≥13/50。"
+  uncertain: "评测未完成；或 A+C 7–12/50；或 |N_blind−13|>3；其余一切不落进 success/failure 的情形。"
+limitations:
+  - "矢量仪器阈值在 h002 的 50 张上选定，存在过拟合；B 的结论需在独立确认集（h004）复核"
+  - "pairwise loss 需新增代码路径，须先写复现测试；训练成本约为 SFT 的 2 倍（$5–6）"
+  - "腐蚀分布是人为设计的，可能与真实 A/C 错误不完全同分布"
+---
+
+# 草案说明（未冻结，待评审）
+
+## 与 h002 的关键差异
+
+1. 训练目标：pairwise（chosen 干净 / rejected 腐蚀）而非纯 SFT；图像输入仍是干净 GT 渲染，与评测同分布。
+2. 主指标：h003-A 矢量仪器（可复算），不再用视觉盲标；守卫沿用 h002。
+3. 腐蚀比例（A vs C）与 beta、lr 仍是开放参数；冻结前必须写死。
+
+## 开放问题（冻结前需 Sato 拍板）
+
+1. A/C 腐蚀比例：各 50%？还是按基线患病率（A 10 : C 3）？
+2. pairwise loss 的 beta 与是否加 SFT 辅助项（chosen 交叉熵）？
+3. 是否复用 h002 的 base 评测产物作同轮对照（若复用须在 manifest 登记哈希），还是重跑 base 臂？
+4. 训练步数 500 是否足够收敛 pairwise loss（需先做 20 步冒烟看 margin 是否上升）？
+
+## 风险
+
+- 自定义 pairwise loss 可能不收敛或模式塌缩（chosen/rejected 都变差）；冒烟必须先看 margin。
+- 矢量仪器与视觉标签仅 83.7% 一致，B 的件数结论有仪器误差；成功/失败边界附近（6–7 件）需谨慎解释。
