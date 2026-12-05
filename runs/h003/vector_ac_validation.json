@@ -1,0 +1,504 @@
+{
+  "n": 49,
+  "agree": 41,
+  "rate": 0.8367,
+  "threshold": 0.8,
+  "passed": true,
+  "rows": [
+    {
+      "part": "00041959",
+      "A_frac": 0.2206,
+      "C_ang": 2.88,
+      "vector": "A",
+      "truth": [
+        "A"
+      ],
+      "match": true
+    },
+    {
+      "part": "00138560",
+      "A_frac": 0.2877,
+      "C_ang": 0.0,
+      "vector": "A",
+      "truth": [
+        "A"
+      ],
+      "match": true
+    },
+    {
+      "part": "00145272",
+      "A_frac": 0.0542,
+      "C_ang": 1.9,
+      "vector": "A",
+      "truth": [
+        "A"
+      ],
+      "match": true
+    },
+    {
+      "part": "00157647",
+      "A_frac": 0.0058,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00186798",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00252139",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00260471",
+      "A_frac": 0.0,
+      "C_ang": 1.68,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00277525",
+      "A_frac": 0.678,
+      "C_ang": 6.07,
+      "vector": "A",
+      "truth": [
+        "C"
+      ],
+      "match": true
+    },
+    {
+      "part": "00285801",
+      "A_frac": 0.0,
+      "C_ang": 6.7,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00285881",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00306516",
+      "skip": "no gen svg"
+    },
+    {
+      "part": "00329618",
+      "A_frac": 0.0,
+      "C_ang": 0.08,
+      "vector": "none",
+      "truth": [
+        "A"
+      ],
+      "match": false
+    },
+    {
+      "part": "00341946",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00351870",
+      "A_frac": 0.7818,
+      "C_ang": 21.38,
+      "vector": "A",
+      "truth": [
+        "A"
+      ],
+      "match": true
+    },
+    {
+      "part": "00379581",
+      "A_frac": 0.0109,
+      "C_ang": 0.0,
+      "vector": "A",
+      "truth": [
+        "B"
+      ],
+      "match": false
+    },
+    {
+      "part": "00379809",
+      "A_frac": 0.0531,
+      "C_ang": 5.19,
+      "vector": "A",
+      "truth": [
+        "A"
+      ],
+      "match": true
+    },
+    {
+      "part": "00416466",
+      "A_frac": 0.1701,
+      "C_ang": 4.57,
+      "vector": "A",
+      "truth": [
+        "A"
+      ],
+      "match": true
+    },
+    {
+      "part": "00440356",
+      "A_frac": 0.0,
+      "C_ang": 2.05,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00444042",
+      "A_frac": 0.0033,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00494164",
+      "A_frac": 0.389,
+      "C_ang": 11.41,
+      "vector": "A",
+      "truth": [
+        "C"
+      ],
+      "match": true
+    },
+    {
+      "part": "00543397",
+      "A_frac": 0.001,
+      "C_ang": 0.18,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00544431",
+      "A_frac": 0.0054,
+      "C_ang": 7.7,
+      "vector": "none",
+      "truth": [
+        "D"
+      ],
+      "match": true
+    },
+    {
+      "part": "00569576",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00573897",
+      "A_frac": 0.0848,
+      "C_ang": 0.0,
+      "vector": "A",
+      "truth": [
+        "B"
+      ],
+      "match": false
+    },
+    {
+      "part": "00583441",
+      "A_frac": 0.3193,
+      "C_ang": 5.39,
+      "vector": "A",
+      "truth": [
+        "C"
+      ],
+      "match": true
+    },
+    {
+      "part": "00593240",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00601371",
+      "A_frac": 0.0053,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00611940",
+      "A_frac": 0.1503,
+      "C_ang": 11.63,
+      "vector": "A",
+      "truth": [
+        "A"
+      ],
+      "match": true
+    },
+    {
+      "part": "00650767",
+      "A_frac": 0.0351,
+      "C_ang": 0.23,
+      "vector": "A",
+      "truth": [
+        "none"
+      ],
+      "match": false
+    },
+    {
+      "part": "00651311",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00657618",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00668897",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00674538",
+      "A_frac": 0.0508,
+      "C_ang": 0.57,
+      "vector": "A",
+      "truth": [
+        "B"
+      ],
+      "match": false
+    },
+    {
+      "part": "00695096",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00737358",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00754330",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00779314",
+      "A_frac": 0.0069,
+      "C_ang": 4.54,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00788445",
+      "A_frac": 0.0719,
+      "C_ang": 2.27,
+      "vector": "A",
+      "truth": [
+        "B"
+      ],
+      "match": false
+    },
+    {
+      "part": "00816764",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00820739",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00822945",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00829088",
+      "A_frac": 0.0594,
+      "C_ang": 7.26,
+      "vector": "A",
+      "truth": [
+        "B",
+        "F"
+      ],
+      "match": false
+    },
+    {
+      "part": "00829692",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00894924",
+      "A_frac": 0.0196,
+      "C_ang": 0.06,
+      "vector": "A",
+      "truth": [
+        "A"
+      ],
+      "match": true
+    },
+    {
+      "part": "00918629",
+      "A_frac": 0.0,
+      "C_ang": 1.44,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00937274",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00938699",
+      "A_frac": 0.0,
+      "C_ang": 1.29,
+      "vector": "none",
+      "truth": [
+        "B"
+      ],
+      "match": true
+    },
+    {
+      "part": "00955664",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "A"
+      ],
+      "match": false
+    },
+    {
+      "part": "00980293",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    },
+    {
+      "part": "00986039",
+      "A_frac": 0.0,
+      "C_ang": 0.0,
+      "vector": "none",
+      "truth": [
+        "none"
+      ],
+      "match": true
+    }
+  ]
+}
