@@ -98,7 +98,7 @@ def main():
     out = []
     for part, kind in zip(order, kinds):
         r = by_part[part]
-        chosen = r["target"]
+        chosen = flatten_svg(r["target"])  # symmetric style: both arms flattened
         if kind == "A":
             rejected = None
             for _ in range(8):

@@ -25,11 +25,11 @@ status: open
 
 ## 三档判据
 
-见 `prereg.md` 的 `verdict_rules`（success ≤8/50（N=17） 且双守卫；failure ≥17 或守卫破；uncertain 9–16、未完成、|N−17|>3）。主指标用 `scripts/h003_vector_ac.py`（A_frac>0.01 或 C_ang>10°）；base 对照复用 h002 已注册复测报告（`runs/h002-finetune/base_retest_eval_report.json`，哈希登记）。
+见 `prereg.md` 的 `verdict_rules`（success ≤8/50（N 固定 17）且双守卫；failure ≥17 或守卫破；uncertain 9–16、未完成、N≠17）。主指标用 `scripts/h003_vector_ac.py`（A_frac>0.01 或 C_ang>10°）；base 对照复用 h002 已注册复测报告（`runs/h002-finetune/base_retest_eval_report.json`，哈希登记）。
 
 ## 边界
 
 - 单视图 FrontTopRight；无标注几何图；r=16；1,000 对（A:C=50:50）、500 步、seed 42。
 - 结论不外推到真实机加工图纸；不做统计确认；同一 50 张既选靶又复测。
 - 矢量仪器阈值在 h002 50 张上选定，存在过拟合；需 h004 独立确认集复核。
-- 设计变更：2026-12-05 初稿；Sato 当日拍板 A:C=50:50、beta=0.1+0.1 CE、复用 h002 base、20 步冒烟；冒烟通过（margin −1.62→+29.58，chosen CE 2.1–2.4）。
+- 设计变更：2026-12-05 初稿；Sato 当日拍板 A:C=50:50、beta=0.1+0.1 CE、复用 h002 base、20 步冒烟；冒烟通过（margin −1.62→+29.58，chosen CE 3.32→2.36，满足预设停止规则）。评审第一轮后：固定阈值 N=17/≤8；三档互斥；chosen 与 rejected 均 flatten 以消除格式混淆；冒烟读数已披露。

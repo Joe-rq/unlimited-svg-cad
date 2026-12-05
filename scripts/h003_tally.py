@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""h003-B verdict tally: vector A/C counts + guards + frozen decision table.
+"""h003-B verdict tally (fixed thresholds; no dynamic baseline).
 
-Vector instrument: scripts/h003_vector_ac.py (A_frac > 0.01 or C_ang > 10 deg).
-A/C union over renderable parts; E parts excluded from counts (guard punishes).
+Frozen: N (vector A/C on h002 base) must equal 17 -> otherwise uncertain.
+success: L <= 8; failure: L >= 17; 9-16: uncertain. Guards first.
+Vector instrument: scripts/h003_vector_ac.py (A_frac>0.01 or C_ang>10 deg).
 
 Usage:
-  python3 scripts/h003_tally.py --lora-eval LORA.json --base-eval BASE_RETEST.json \
-      --lora-gen-dir GEN --base-gen-dir BASE_GEN --heldout HELDOUT.jsonl \
-      --labels runs/h002-baseline-full50/ac-labels.json \
-      --manifest research/h003-structural/freeze-manifest.json --out runs/h003/tally.json
+  python3 scripts/h003_tally.py --lora-eval L --base-eval B \
+      --lora-gen-dir GEN --base-gen-dir BGEN --heldout H \
+      --manifest research/h003-structural/freeze-manifest.json --out OUT
 """
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -20,6 +21,12 @@ import h003_vector_ac as v  # noqa: E402
 
 F1_MIN = 0.8564653866435797
 RENDER_MIN = 0.980
+N_FROZEN = 17
+SUCCESS_MAX = 8
+
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
 def vector_flags(gt, gen_dir, renderable_ids):
@@ -41,15 +48,43 @@ def ac_count(flags):
     return sum(1 for t in flags.values() if t in ("A", "C"))
 
 
+def check_report(rep, man, arm, lora):
+    assert len(rep["rows"]) == 50, f"{arm}: n != 50"
+    assert rep.get("base_model_revision") == man["model_revision"], f"{arm}: revision"
+    assert "L4" in str(rep.get("device_name")), f"{arm}: device"
+    assert rep.get("model_dtype") == "torch.bfloat16", f"{arm}: dtype"
+    if lora:
+        assert rep.get("adapter") not in (None, "base"), f"{arm}: adapter"
+        assert rep.get("registered") is True and rep.get("attempt_id"), f"{arm}: attempt"
+        b = rep.get("adapter_binding") or {}
+        assert b.get("checkpoint") == "checkpoint-500", f"{arm}: checkpoint"
+        assert b.get("config_sha256") == man["files"]["configs/lora_h003_pair.yaml"], f"{arm}: config"
+        assert b.get("data_sha256") == man["data"]["pairs_sha256"], f"{arm}: data"
+    for r in rep["rows"]:
+        assert r.get("gen_status") in ("ok", "empty"), f"{arm}/{r.get('part_id')}: status"
+        assert "svg_present" in r, f"{arm}/{r.get('part_id')}: svg_present"
+
+
 def main():
     ap = argparse.ArgumentParser()
     for name in ("lora-eval", "base-eval", "lora-gen-dir", "base-gen-dir",
-                 "heldout", "labels", "manifest", "out"):
+                 "heldout", "manifest", "out"):
         ap.add_argument(f"--{name}", required=True)
     a = ap.parse_args()
     man = json.loads(Path(a.manifest).read_text())
-    le = json.loads(Path(a.lora_eval).read_text())
-    be = json.loads(Path(a.base_eval).read_text())
+    errors = []
+    try:
+        assert sha(a.base_eval) == man["base_eval"]["sha256"], "base eval hash"
+        le = json.loads(Path(a.lora_eval).read_text())
+        be = json.loads(Path(a.base_eval).read_text())
+        check_report(be, man, "base", lora=False)
+        check_report(le, man, "lora", lora=True)
+    except AssertionError as e:
+        errors.append(str(e))
+    if errors:
+        print(json.dumps({"verdict": "uncertain", "reason": "completeness",
+                          "errors": errors}, ensure_ascii=False))
+        return
     gt = {}
     for line in Path(a.heldout).read_text().splitlines():
         if line.strip():
@@ -60,28 +95,24 @@ def main():
     lf = vector_flags(gt, a.lora_gen_dir, l_rend)
     bf = vector_flags(gt, a.base_gen_dir, b_rend)
     N, L = ac_count(bf), ac_count(lf)
-    out = {"N_blind_vector": N, "L_vector": L,
-           "base_flags": bf, "lora_flags": lf,
+    out = {"N_vector": N, "L_vector": L, "base_flags": bf, "lora_flags": lf,
            "guards": {"renderable": le["renderable_rate"],
-                      "f1_all": le["line_f1_mean_all"]}}
-    import math
-    thr = math.ceil(N / 2) - 1
-    out["success_threshold"] = thr
-    if le["renderable_rate"] < RENDER_MIN or le["line_f1_mean_all"] < F1_MIN:
+                      "f1_all": le["line_f1_mean_all"]},
+           "thresholds": {"N_frozen": N_FROZEN, "success_max": SUCCESS_MAX}}
+    if N != N_FROZEN:
+        out.update(verdict="uncertain", reason=f"N_vector={N} != frozen 17")
+    elif le["renderable_rate"] < RENDER_MIN or le["line_f1_mean_all"] < F1_MIN:
         out.update(verdict="failure", reason="guard breached")
-    elif abs(N - 17) > 3:
-        out.update(verdict="uncertain", reason="N far from vector baseline 17")
-    elif L <= thr:
+    elif L <= SUCCESS_MAX:
         out.update(verdict="success")
-    elif L >= N:
+    elif L >= N_FROZEN:
         out.update(verdict="failure", reason="A+C not reduced")
     else:
         out.update(verdict="uncertain")
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, indent=2, ensure_ascii=False))
-    print(json.dumps({k: out[k] for k in (
-        "N_blind_vector", "L_vector", "verdict", "reason") if k in out},
-        ensure_ascii=False))
+    print(json.dumps({k: out[k] for k in ("N_vector", "L_vector", "verdict", "reason")
+                      if k in out}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

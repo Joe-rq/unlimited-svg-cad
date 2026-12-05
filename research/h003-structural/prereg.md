@@ -5,8 +5,8 @@ foreknowledge:
   human: 7  # Sato 2026-12-05 填写
   ai: 7
   cutoff: ""
-  note: "未用时间切分。AI 已读 h002 全部结果（failure）、h003-A 仪器与 D 上界；未见过本假设训练后的任何读数。"
-design: "草案（未冻结；Sato 2026-12-05 拍板四项）：① 数据：pilot 5,000 中按 h002 冻结算法取 1,000 张；**A:C = 50:50**（各 500 对）——A 腐蚀=在 GT 上随机加 1 条不存在的边（长度 ≥20 单位）；C 腐蚀=按 y 方向线性收窄的楔形变形（顶面宽比 1.25–1.5）。chosen=原 GT SVG，rejected=腐蚀 SVG；图像输入=原 GT 渲染（与评测同分布）。② 训练：LoRA r=16，lr 1e-4，bs 1 × grad_accum 8，500 步，seed 42，唯一受评 checkpoint-500；**loss = -logsigmoid(0.1*(logp_chosen − logp_rejected)) + 0.1×CE(chosen)**。训练器为**新文件** scripts/train_pair_lora.py（不修改 h002 冻结文件）。③ 评测：与 h002 相同的 50 张 held-out、同一推理设置；A/C 用 h003-A 矢量仪器（A_frac>0.01、C_ang>10°）。④ **base 对照复用 h002 已注册 base 复测报告**（`runs/h002-finetune/base_retest_eval_report.json`，哈希登记）；成功阈值 A+C ≤8/50（矢量基线 17 的一半取整减一）且双守卫不降。⑤ **先跑 20 步 pair 冒烟**（约 $0.1–0.2）：要求 pair margin 上升、chosen CE 不爆；未过不烧 500 步。"
+  note: "未用时间切分。Sato 与 AI 均已读：h002 结果（failure）、h003-A 仪器与 D 上界、**20 步 pairwise 冒烟读数（margin/CE）**；尚未见任何 500 步正式训练后的评测读数。冒烟为探索性，不进入三档宣判。"
+design: "草案（未冻结；Sato 2026-12-05 拍板四项）：① 数据：pilot 5,000 中按 h002 冻结算法取 1,000 张；**A:C = 50:50**（各 500 对）——A 腐蚀=在 GT 上随机加 1 条不存在的边（长度 ≥20 单位）；C 腐蚀=按 y 方向线性收窄的楔形变形（顶面宽比 1.25–1.5）。chosen=原 GT SVG，rejected=腐蚀 SVG；图像输入=原 GT 渲染（与评测同分布）。② 训练：LoRA r=16，lr 1e-4，bs 1 × grad_accum 8，500 步，seed 42，唯一受评 checkpoint-500；**loss = -logsigmoid(0.1*(logp_chosen − logp_rejected)) + 0.1×CE(chosen)**。训练器为**新文件** scripts/train_pair_lora.py（不修改 h002 冻结文件）。③ 评测：与 h002 相同的 50 张 held-out、同一推理设置；A/C 用 h003-A 矢量仪器（A_frac>0.01、C_ang>10°）。④ **base 对照复用 h002 已注册 base 复测报告**（`runs/h002-finetune/base_retest_eval_report.json`，哈希登记）；成功阈值 A+C ≤8/50（矢量基线 17 的一半取整减一）且双守卫不降。⑤ **先跑 20 步 pair 冒烟**（已完成，探索性）：停止规则固定为——step20 的 margin 比 step1 大 ≥5，且 step20 的 chosen CE ≤ step1 的 chosen CE +0.5（只比较日志中 step1 与 step20 两个点，不挑选中间点）；未过不烧 500 步。冒烟读数已披露（见 foreknowledge.note），不进入宣判。⑥ **格式对称**：chosen 与 rejected 都先 flatten 为同风格 SVG（仅几何差异），避免 pairwise 学到格式偏好；评测仍用原始 GT 渲染与原始目标。"
 instrument:
   needs: "Modal L4；pair 数据生成（CPU，本地可做）；train_lora.py 扩展 pair 模式；h003-A 仪器；50 张 held-out"
   have: "h002 冻结数据清单与 held-out；h003-A 仪器与验证；Modal 训练管线（SFT）+ binding/attempt 机制"
@@ -19,14 +19,14 @@ sample_size_rationale: "沿用 h002 冻结的 50 张 held-out 与试点验收口
 stopping_rule: "不适用：固定数据、单次注册运行、一次性 held-out 宣判。"
 blinding: "矢量仪器为确定性计算（无人工评分）；阈值在 h002 基线上选定，已登记过拟合风险；本实验不再用视觉盲标。"
 models: "h003-A 矢量 A/C 仪器；pairwise LoRA r=16；h002 同款 eval_render 守卫"
-inference_criteria: "判定顺序：完整性 → 守卫（LoRA 臂渲染率 ≥0.980 且全 50 记 0 F1 ≥0.8564653866435797，零容差）→ 件数（A+C ≤⌈N/2⌉−1 success；≥N failure；其余 uncertain；|N−17|>3 → uncertain）。"
+inference_criteria: "判定顺序：完整性 → 守卫（LoRA 臂渲染率 ≥0.980 且全 50 记 0 F1 ≥0.8564653866435797，零容差）→ 件数（**固定阈值**：N_vector 必须等于 17，否则 completeness→uncertain；L≤8 success；L≥17 failure；9–16 uncertain）。"
 exclusions: "训练集与 held-out 不重叠；腐蚀仅用于 rejected 目标，不进入 chosen/评测 GT；A/C 仪器只对可渲染件计数，E 件由可渲染率守卫惩罚。"
 missing_data: "沿用 h002 生成产物状态表（gen_status/svg_written/svg_present）；E 不进 A/C。"
 exploratory: ["A-only 与 C-only 腐蚀的分别效应（不进结论）", "逐件 A_frac/C_ang 变化（描述性）", "训练 loss 与 pair margin（诊断）"]
 verdict_rules:
-  success: "完整性通过，LoRA 臂可渲染率 ≥0.980、全 50 记 0 F1 ≥0.8564653866435797，且 A+C ≤⌈N/2⌉−1（N=17 时 ≤8/50）。"
-  failure: "可渲染率 <0.980 或 F1 <0.8564653866435797，或 A+C ≥N（N=17 时 ≥17/50）。"
-  uncertain: "评测未完成；或 A+C 在 ⌈N/2⌉ 到 N−1 之间；或 |N−17|>3；其余一切不落进 success/failure 的情形。"
+  success: "完整性通过（含 N_vector==17），LoRA 臂可渲染率 ≥0.980、全 50 记 0 F1 ≥0.8564653866435797，且 L≤8/50。"
+  failure: "完整性通过后，可渲染率 <0.980 或 F1 <0.8564653866435797，或 L≥17/50。"
+  uncertain: "评测未完成；或 N_vector≠17（completeness）；或 L 在 9–16 之间；其余一切不落进 success/failure 的情形。"
 limitations:
   - "矢量仪器阈值在 h002 的 50 张上选定，存在过拟合；B 的结论需在独立确认集（h004）复核"
   - "pairwise 训练器为新文件 scripts/train_pair_lora.py；训练成本约为 SFT 的 2 倍（$5–6）"

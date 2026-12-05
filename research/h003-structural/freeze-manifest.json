@@ -5,7 +5,8 @@
   "model_revision": "b639846504cd82058351bd2db65da17c4a848b6c",
   "data": {
     "pairs": "cadvg/h003_pairs_1000.jsonl (sha256 e686993a2ad47fb306264b320dfead8345a69df3d7aefe59f22e5359267e622c)",
-    "heldout": "45e1a29670665937582a0602435f3d50772413c19f8a3a89f1eb135ef4e35b58"
+    "heldout": "45e1a29670665937582a0602435f3d50772413c19f8a3a89f1eb135ef4e35b58",
+    "pairs_sha256": "e9ba4b8aa50b470cf511ec493b9abacea795076adcee38eb3cc3aeb316a06401"
   },
   "base_eval": {
     "path": "runs/h002-finetune/base_retest_eval_report.json",
@@ -14,14 +15,14 @@
   "files": {
     "configs/lora_h003_pair.yaml": "068cdb7561ff8f5580b0a2cffa7e87b8551ee3602bd895defecee4ca7a4df6c8",
     "research/h003-structural/design-proposal.md": "50d1c2ce7cdff794a25d5e29486b28acdf877363b614179409e9c070436abe80",
-    "research/h003-structural/hypothesis.md": "3a60f48d6d7821b9efb594394ccc7db3e05844679e841597322b7335fbdf8d3e",
-    "research/h003-structural/prereg.md": "d9c0839f16fea9cc6a1f8b12f8e0c4277654cf2c68bc7f596a1d8a91332f700a",
-    "runs/h003/pairs-stats.json": "5b47ca44bcb2d5705a90e84e135bd93e053f6e9f574166c011bf07a6ca40e87e",
+    "research/h003-structural/hypothesis.md": "6e736ac393cc31a87654ad1be1f3b36a9e77890a7681d0719b00a774fa73dbea",
+    "research/h003-structural/prereg.md": "3af1fe702954813743efed8702d798e699c32b613dc8904c134d61849534b167",
+    "runs/h003/pairs-stats.json": "f98315bde9ec965192dbf7d4ba720770e214bc8203358a37dd1023da694bd59e",
     "runs/h003/repair_bound.json": "238e2cca5fe79698c51990a1b28ea038a99e9946da595760a139e38bf7caa76c",
     "runs/h003/smoke-20261205.md": "aff7300b52df5e21f4b717b13fdce2e0cdf5a3575ca69311abe32c161ac0fae5",
     "runs/h003/vector_ac_validation.json": "28beac96207dbc99cfd0b1e66bb87578658934cfeedd4dc873dcbda24b7763f8",
-    "scripts/h003_make_pairs.py": "35087b65180cf58331031e4c596c759d1ecc9b93f6d5261a9b37de1d435ac59b",
-    "scripts/h003_tally.py": "c180ceb641e47b3184aecd5366dc21b537e5650b1b66a4943427f37f0aab7c35",
+    "scripts/h003_make_pairs.py": "dbe8a1e2b0f2672b66ae1b376611e2d61278a3a24ae774d54b85912a7dbc051f",
+    "scripts/h003_tally.py": "8dca6d2f3760e8dbf69f551b63cf573ef29eb5ae1d3236a859fb134d73182218",
     "scripts/h003_vector_ac.py": "5106638e69af63fec0c2b68c9002fe9d8c46a70043e0f2a273d37d007c51c45d",
     "scripts/h003_verify_freeze.py": "f47e9563a5bd151e0b3e41727451a4db73c9a25774b3aff8a105fa2f79937198",
     "scripts/train_pair_lora.py": "139a418a6444cfd486b835483e0b9ede405147df80ae5c2fc1a087c52f13f922"
