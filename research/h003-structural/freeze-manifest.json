@@ -15,16 +15,17 @@
   "files": {
     "configs/lora_h003_pair.yaml": "068cdb7561ff8f5580b0a2cffa7e87b8551ee3602bd895defecee4ca7a4df6c8",
     "research/h003-structural/design-proposal.md": "50d1c2ce7cdff794a25d5e29486b28acdf877363b614179409e9c070436abe80",
-    "research/h003-structural/hypothesis.md": "6e736ac393cc31a87654ad1be1f3b36a9e77890a7681d0719b00a774fa73dbea",
-    "research/h003-structural/prereg.md": "3af1fe702954813743efed8702d798e699c32b613dc8904c134d61849534b167",
+    "research/h003-structural/hypothesis.md": "5b1b41fbbdb23ba37ceab7920fbe346d0f5e13a8fa2fb04d72877826384190d0",
+    "research/h003-structural/prereg.md": "0512be50b5e27ff197e849cc01d401e1ca1480033555ff08ea33b80ac562cc72",
     "runs/h003/pairs-stats.json": "f98315bde9ec965192dbf7d4ba720770e214bc8203358a37dd1023da694bd59e",
     "runs/h003/repair_bound.json": "238e2cca5fe79698c51990a1b28ea038a99e9946da595760a139e38bf7caa76c",
     "runs/h003/smoke-20261205.md": "aff7300b52df5e21f4b717b13fdce2e0cdf5a3575ca69311abe32c161ac0fae5",
     "runs/h003/vector_ac_validation.json": "28beac96207dbc99cfd0b1e66bb87578658934cfeedd4dc873dcbda24b7763f8",
+    "scripts/h003_bind_gen.py": "ae321e48001b6f163a2d47d39529f4dd0d0810e4ad573fa7ec9d1d9d9bf3ce28",
     "scripts/h003_make_pairs.py": "dbe8a1e2b0f2672b66ae1b376611e2d61278a3a24ae774d54b85912a7dbc051f",
-    "scripts/h003_tally.py": "8dca6d2f3760e8dbf69f551b63cf573ef29eb5ae1d3236a859fb134d73182218",
+    "scripts/h003_tally.py": "1ca8eb38b29268984042c72173595507b808618d11c145e998840174f1c324ca",
     "scripts/h003_vector_ac.py": "5106638e69af63fec0c2b68c9002fe9d8c46a70043e0f2a273d37d007c51c45d",
     "scripts/h003_verify_freeze.py": "f47e9563a5bd151e0b3e41727451a4db73c9a25774b3aff8a105fa2f79937198",
-    "scripts/train_pair_lora.py": "139a418a6444cfd486b835483e0b9ede405147df80ae5c2fc1a087c52f13f922"
+    "scripts/train_pair_lora.py": "2139cf5603a3a9302e2aa1fce020aff5ece6847f2cd8812e662d24976659b8c0"
   }
 }

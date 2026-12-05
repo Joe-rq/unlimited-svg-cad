@@ -26,7 +26,7 @@ exploratory: ["A-only 与 C-only 腐蚀的分别效应（不进结论）", "逐�
 verdict_rules:
   success: "完整性通过（含 N_vector==17），LoRA 臂可渲染率 ≥0.980、全 50 记 0 F1 ≥0.8564653866435797，且 L≤8/50。"
   failure: "完整性通过后，可渲染率 <0.980 或 F1 <0.8564653866435797，或 L≥17/50。"
-  uncertain: "评测未完成；或 N_vector≠17（completeness）；或 L 在 9–16 之间；其余一切不落进 success/failure 的情形。"
+  uncertain: "**仅当完整性与双守卫均通过时**：评测未完成；或 N_vector≠17（completeness）；或 L 在 9–16 之间；其余一切不落进 success/failure 的情形。"
 limitations:
   - "矢量仪器阈值在 h002 的 50 张上选定，存在过拟合；B 的结论需在独立确认集（h004）复核"
   - "pairwise 训练器为新文件 scripts/train_pair_lora.py；训练成本约为 SFT 的 2 倍（$5–6）"

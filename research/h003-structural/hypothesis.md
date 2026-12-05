@@ -6,7 +6,7 @@ status: open
 
 ## 假设
 
-在冻结的 1,000 张干净 CAD-VGDrawing 图纸上，用「同一图 + 干净 SVG（chosen）/ 腐蚀 SVG（rejected）」的 pairwise 训练（LoRA r=16、500 步、seed 42、checkpoint-500，loss = −logsigmoid(0.1·(CE_rej−CE_cho)) + 0.1·CE_cho），能相对同轮 base 把 h003-A 矢量仪器的 A+C 件数从矢量基线 17/50 降到 ≤8/50，且可渲染率 ≥0.980、全 50 记 0 线条 F1 ≥0.8564653866435797。结论仅声称这 50 张上的试点验收，不证明逐件几何修复。
+在冻结的 1,000 张干净 CAD-VGDrawing 图纸上，用「同一图 + 干净 SVG（chosen）/ 腐蚀 SVG（rejected）」的 pairwise 训练（LoRA r=16、500 步、seed 42、checkpoint-500，loss = −logsigmoid(0.1·(meanCE_rej−meanCE_cho)) + 0.1·meanCE_cho），能相对同轮 base 把 h003-A 矢量仪器的 A+C 件数从矢量基线 17/50 降到 ≤8/50，且可渲染率 ≥0.980、全 50 记 0 线条 F1 ≥0.8564653866435797。结论仅声称这 50 张上的试点验收，不证明逐件几何修复。
 
 ## 对立解释
 

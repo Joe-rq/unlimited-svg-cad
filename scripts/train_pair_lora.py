@@ -98,6 +98,12 @@ def main():
     ap.add_argument("--output-dir", default=None)
     a = ap.parse_args()
     cfg = yaml.safe_load(Path(a.config).read_text())
+    import random
+    import numpy as np
+    seed = int(cfg.get("seed", 42))
+    random.seed(seed); np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
     data = Path(cfg["data"])
     if not data.exists() and Path("/data").exists() and str(cfg["data"]).startswith("data/"):
         data = Path("/data") / str(cfg["data"])[len("data/"):]
@@ -113,8 +119,11 @@ def main():
     beta, aux = cfg.get("beta", 0.1), cfg.get("aux_ce", 0.1)
     accum = cfg.get("gradient_accumulation_steps", 8)
     model.train()
+    torch.manual_seed(seed)
     t0 = time.time()
+    g = torch.Generator(); g.manual_seed(seed)
     it = iter(torch.utils.data.DataLoader(ds, batch_size=1, shuffle=True,
+                                          generator=g,
                                           collate_fn=lambda x: x[0]))
     for step in range(1, steps + 1):
         loss_sum = 0.0
@@ -124,7 +133,8 @@ def main():
                 item = next(it)
             except StopIteration:
                 it = iter(torch.utils.data.DataLoader(
-                    ds, batch_size=1, shuffle=True, collate_fn=lambda x: x[0]))
+                    ds, batch_size=1, shuffle=True, generator=g,
+                    collate_fn=lambda x: x[0]))
                 item = next(it)
             chosen = coll([{"image": item["image"], "prompt": item["prompt"],
                             "target": item["r"]["chosen"]}])

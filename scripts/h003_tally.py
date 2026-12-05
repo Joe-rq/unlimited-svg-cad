@@ -70,6 +70,8 @@ def main():
     for name in ("lora-eval", "base-eval", "lora-gen-dir", "base-gen-dir",
                  "heldout", "manifest", "out"):
         ap.add_argument(f"--{name}", required=True)
+    ap.add_argument("--lora-gen-hashes", required=True)
+    ap.add_argument("--base-gen-hashes", required=True)
     a = ap.parse_args()
     man = json.loads(Path(a.manifest).read_text())
     errors = []
@@ -90,6 +92,30 @@ def main():
         if line.strip():
             r = json.loads(line)
             gt[Path(r["image"]).stem.split("_")[0]] = r["target"]
+    if errors:
+        print(json.dumps({"verdict": "uncertain", "reason": "completeness",
+                          "errors": errors}, ensure_ascii=False))
+        return
+    errs2 = []
+    for arm, rep, hpath, gdir in (("lora", le, a.lora_gen_hashes, a.lora_gen_dir),
+                                  ("base", be, a.base_gen_hashes, a.base_gen_dir)):
+        hashes = json.loads(Path(hpath).read_text())
+        if set(hashes) != set(gt) or len(hashes) != 50:
+            errs2.append(f"{arm}: hash file ids != heldout 50")
+        if {r["part_id"] for r in rep["rows"]} != set(gt):
+            errs2.append(f"{arm}: report ids != heldout 50")
+        for r in rep["rows"]:
+            pth = Path(gdir) / f'{r["part_id"]}_FrontTopRight.svg'
+            want = hashes.get(r["part_id"])
+            got = sha(pth) if pth.is_file() else None
+            if got != want:
+                errs2.append(f"{arm}/{r['part_id']}: svg hash mismatch")
+            if (want is None) != (not r["renderable"]):
+                errs2.append(f"{arm}/{r['part_id']}: E/renderable mismatch")
+    if errs2:
+        print(json.dumps({"verdict": "uncertain", "reason": "completeness",
+                          "errors": errs2}, ensure_ascii=False))
+        return
     l_rend = {r["part_id"] for r in le["rows"] if r["renderable"]}
     b_rend = {r["part_id"] for r in be["rows"] if r["renderable"]}
     lf = vector_flags(gt, a.lora_gen_dir, l_rend)
