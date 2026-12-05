@@ -9,7 +9,8 @@
 
 > ## 2026-12-05 · h002 微调段评测：守卫跌破，判 failure
 > 训练完成（500 步/4h21m/L4，adapter binding 与冻结一致）。两臂注册评测：base 复测与冻结基线**逐位一致**（0.980 / 0.8564653866435797）；LoRA 臂**可渲染率 0.940、全 50 记 0 F1 0.7161**，双双跌破冻结守卫（0.980 / 0.8565，判定表第 2 行守卫优先）→ **failure**。配对：21 件显著变差、7 件变好；LoRA E 件 3（00829088、00650767、00544431）。
-> A+C 盲标未执行（守卫已判决；96 图 × 两谱系视觉调用成本），记为执行偏差，待 Sato 决定是否补描述性计数。结果与报告：`runs/h002-finetune/eval-summary.md` + 两份 eval_report。
+> A+C 盲标未执行（守卫已判决；96 图 × 两谱系视觉调用成本），Sato 2026-12-05 决定不补，结论按守卫失败收口。结果与报告：`runs/h002-finetune/eval-summary.md` + 两份 eval_report；conclusion.md 已落，hypothesis 状态 refuted。
+> **h002 已收口。** 花费合计约 $6.5–7（训练 4h21m + 评测 ~4h，L4）。下一步建议：另立 h003（改数据表示/专项监督），不再重复同类 LoRA；issue #4/#6/#8 待 Sato 确认后关闭。
 
 > ## 2026-12-05 · h002 冻结完成，注册训练已启动
 > receipt 由 Sato 签署（signed_off_by: Sato；prereg_commit cb7a6ca；prereg sha 校验一致）。冻结链：C=`cb7a6ca`（prereg 单独）→ D=`0654049`（Modal manifest_sha 透传）→ R=`a19ebd7`（receipt + manifest）→ annotated tag `h002-freeze`（message: manifest-sha256 `9a77638b…18526`）→ 已推送 origin/main 与 tag。`h002_verify_freeze.py` 本地校验通过（24 文件哈希、C/tag 祖先、tag 摘要一致）。

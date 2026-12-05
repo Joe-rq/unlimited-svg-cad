@@ -23,7 +23,7 @@
 
 - **冻结已完成（2026-12-05）**：C=cb7a6ca / R=a19ebd7 / tag h002-freeze；训练已启动（attempt 20055d77…）。原"等待签到"条目作废。
 - ~~冻结等待 Sato 签 receipt~~：prereg 已按 17 轮评审修订完毕，机验通过；receipt 草稿待生成。签完后 C（prereg commit）→ R（receipt+manifest）→ tag `h002-freeze` → push → 训练（约 $7–9，Sato 已授权冻结后直接开跑）。
-- **h002 微调段已完成：failure**（守卫跌破：可渲染率 0.940<0.980，F1 0.7161<0.8565；base 复测与基线逐位一致）。A+C 盲标未做（守卫已判决），待 Sato 决定是否补。
+- **h002 已收口：failure**（守卫跌破：可渲染率 0.940<0.980，F1 0.7161<0.8565；base 复测与基线逐位一致）。A+C 盲标不做（Sato 2026-12-05 决定）。
 - 后续：conclusion.md、issue #4/#6/#8 收口；全量/20k 预算另议。
 
 
