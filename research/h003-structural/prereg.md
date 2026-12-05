@@ -6,7 +6,7 @@ foreknowledge:
   ai: 7
   cutoff: ""
   note: "未用时间切分。AI 已读 h002 全部结果（failure）、h003-A 仪器与 D 上界；未见过本假设训练后的任何读数。"
-design: "草案（未冻结）：① 数据：pilot 5,000 中按 h002 冻结算法取 1,000 张（同一 parts 清单）；每条生成 rejected 变体——A 类：在 GT SVG 上随机加 1 条不存在的长边（端点落在既有边上，长度 ≥20 单位）；C 类：把顶面矩形一对长边远端收窄（宽比 1.25–1.5）。chosen=原 GT SVG，rejected=腐蚀 SVG；图像输入为原 GT 渲染（与评测同分布）。② 训练：LoRA r=16，lr 1e-4，bs 1 × grad_accum 8，500 步，seed 42，唯一受评 checkpoint-500；pairwise loss = -logsigmoid(beta*(logp_chosen - logp_rejected))，beta=0.1；需在 train_lora.py 增加 pair collator 与 loss（现有 SFT 路径不改）。③ 评测：与 h002 完全相同的 50 张 held-out、同一推理设置；A/C 用 h003-A 矢量仪器（阈值冻结：A_frac>0.01、C_ang>10°；仪器在 h002 基线上 41/49 一致）。④ 对照：同轮 base 重测（沿用 h002 已注册 base 产物/复测，若复用须登记）；成功阈值 A+C ≤6/50 且双守卫不降。"
+design: "草案（未冻结；Sato 2026-12-05 拍板四项）：① 数据：pilot 5,000 中按 h002 冻结算法取 1,000 张；**A:C = 50:50**（各 500 对）——A 腐蚀=在 GT 上随机加 1 条不存在的边（长度 ≥20 单位）；C 腐蚀=按 y 方向线性收窄的楔形变形（顶面宽比 1.25–1.5）。chosen=原 GT SVG，rejected=腐蚀 SVG；图像输入=原 GT 渲染（与评测同分布）。② 训练：LoRA r=16，lr 1e-4，bs 1 × grad_accum 8，500 步，seed 42，唯一受评 checkpoint-500；**loss = -logsigmoid(0.1*(logp_chosen − logp_rejected)) + 0.1×CE(chosen)**。训练器为**新文件** scripts/train_pair_lora.py（不修改 h002 冻结文件）。③ 评测：与 h002 相同的 50 张 held-out、同一推理设置；A/C 用 h003-A 矢量仪器（A_frac>0.01、C_ang>10°）。④ **base 对照复用 h002 已注册 base 复测报告**（`runs/h002-finetune/base_retest_eval_report.json`，哈希登记）；成功阈值 A+C ≤6/50 且双守卫不降。⑤ **先跑 20 步 pair 冒烟**（约 $0.1–0.2）：要求 pair margin 上升、chosen CE 不爆；未过不烧 500 步。"
 instrument:
   needs: "Modal L4；pair 数据生成（CPU，本地可做）；train_lora.py 扩展 pair 模式；h003-A 仪器；50 张 held-out"
   have: "h002 冻结数据清单与 held-out；h003-A 仪器与验证；Modal 训练管线（SFT）+ binding/attempt 机制"
@@ -29,7 +29,7 @@ verdict_rules:
   uncertain: "评测未完成；或 A+C 7–12/50；或 |N_blind−13|>3；其余一切不落进 success/failure 的情形。"
 limitations:
   - "矢量仪器阈值在 h002 的 50 张上选定，存在过拟合；B 的结论需在独立确认集（h004）复核"
-  - "pairwise loss 需新增代码路径，须先写复现测试；训练成本约为 SFT 的 2 倍（$5–6）"
+  - "pairwise 训练器为新文件 scripts/train_pair_lora.py；训练成本约为 SFT 的 2 倍（$5–6）"
   - "腐蚀分布是人为设计的，可能与真实 A/C 错误不完全同分布"
 ---
 
@@ -43,10 +43,10 @@ limitations:
 
 ## 开放问题（冻结前需 Sato 拍板）
 
-1. A/C 腐蚀比例：各 50%？还是按基线患病率（A 10 : C 3）？
-2. pairwise loss 的 beta 与是否加 SFT 辅助项（chosen 交叉熵）？
-3. 是否复用 h002 的 base 评测产物作同轮对照（若复用须在 manifest 登记哈希），还是重跑 base 臂？
-4. 训练步数 500 是否足够收敛 pairwise loss（需先做 20 步冒烟看 margin 是否上升）？
+1. ~~A/C 腐蚀比例~~：已定 50:50（Sato 2026-12-05）。
+2. ~~损失~~：已定 beta=0.1 + 0.1×CE(chosen)（Sato 2026-12-05）。
+3. ~~base 对照~~：已定复用 h002 base 复测报告并登记哈希（Sato 2026-12-05）。
+4. ~~冒烟~~：已定先跑 20 步，margin 上升且 chosen CE 不爆才继续（Sato 2026-12-05）。
 
 ## 风险
 
