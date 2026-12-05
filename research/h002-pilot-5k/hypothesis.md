@@ -1,5 +1,5 @@
 ---
-status: open
+status: refuted
 ---
 
 # h002 · 形状保真：原版多画边、画成楔形，小微调能不能修
