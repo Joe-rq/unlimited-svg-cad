@@ -7,6 +7,8 @@
 > ## 2026-12-05 · ModelScope Notebook 可行性调研（未提交）
 > 结论：免费 24GB GPU 可用于探索/复跑（单次 ≤10h、空闲 1h 关机、总额 36h、/mnt/workspace 100GB），但替代不了 Modal 的注册实验自动化。`baidu/Unlimited-SVG` 魔搭有官方镜像；数据需本地 prepare 后上传。h002 不换平台，继续 Modal。AMD 192GB/100h 有 ROCm 兼容风险，先 smoke。详见 `_tmp/modelscope-notebook-feasibility.md`。
 
+> ## 2026-12-05 · h003 方案草案（待 Sato 拍板）
+> `research/h003-structural/design-proposal.md`：A 矢量级 A/C 仪器（CPU，先做）→ D 推理侧几何修复（CPU）→ B 腐蚀对专项微调（$3–6）。明确不做同类随机 1000 张 LoRA 与全量放大。四个决策点见文末。
 > ## 2026-12-05 · h002 微调段评测：守卫跌破，判 failure
 > 训练完成（500 步/4h21m/L4，adapter binding 与冻结一致）。两臂注册评测：base 复测与冻结基线**逐位一致**（0.980 / 0.8564653866435797）；LoRA 臂**可渲染率 0.940、全 50 记 0 F1 0.7161**，双双跌破冻结守卫（0.980 / 0.8565，判定表第 2 行守卫优先）→ **failure**。配对：21 件显著变差、7 件变好；LoRA E 件 3（00829088、00650767、00544431）。
 > A+C 盲标未执行（守卫已判决；96 图 × 两谱系视觉调用成本），Sato 2026-12-05 决定不补，结论按守卫失败收口。结果与报告：`runs/h002-finetune/eval-summary.md` + 两份 eval_report；conclusion.md 已落，hypothesis 状态 refuted。
