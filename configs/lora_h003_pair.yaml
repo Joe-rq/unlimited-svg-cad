@@ -1,0 +1,24 @@
+# h003-B pairwise LoRA: chosen=clean, rejected=corrupted (500 A + 500 C).
+# Draft config; exploratory smoke first (20 steps).
+base_model: baidu/Unlimited-SVG
+base_model_revision: b639846504cd82058351bd2db65da17c4a848b6c
+data: data/cadvg/h003_pairs_1000.jsonl
+max_seq_len: 3072
+freeze_vision: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+learning_rate: 0.0001
+max_steps: 500
+seed: 42
+beta: 0.1
+aux_ce: 0.1
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+bf16: true
+optim: adamw_torch_fused
+logging_steps: 5
+save_steps: 100
+output_dir: runs/h003-pair
+gpu: L4
