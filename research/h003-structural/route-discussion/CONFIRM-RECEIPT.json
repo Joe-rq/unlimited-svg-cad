@@ -1,0 +1,22 @@
+{
+  "frozen_at": "2026-12-06T22:59:56",
+  "protocol_sha256": "c56029c46834d2668a0dca55e9da852a366d885fec1fdf6fff6e534dfd2eaf59",
+  "sampler_sha256": "60045d41d295edce5ecbfac93323e4ced22bc13ac01656f9902e793c0eefb984",
+  "scorer_sha256": "a4e67a0340a045f7e0179163b38a08b9a177c921da3f8a6f3d39de759725400a",
+  "eval_render_sha256": "739460035d5981c0336241183c2cf4416a5ef1ffd6da3a9d99a1e63aca984b08",
+  "ids_sha256": "81ece25f1e0e4cd49f35da275c96b6fe6b57c25776e16b7592395eb62b48ffe5",
+  "confirm_jsonl_sha256": "163e8064ae4bede31d514b41eddaf2f1945eb981741ec3b39525dcb27dcd97f8",
+  "n_parts": 36,
+  "n_images": 36,
+  "images_list_sha256": "df4af0481274ba51b866cbb69dae3b8ae70af5a414838d95f7e9436790a78309",
+  "inference": {
+    "N": 8,
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_new_tokens": 12288,
+    "max_seconds": 90,
+    "base": "greedy"
+  },
+  "model": "baidu/Unlimited-SVG (ModelScope master)",
+  "platform": "ModelScope Notebook free 24GB GPU"
+}
