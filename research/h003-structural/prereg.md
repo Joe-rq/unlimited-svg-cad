@@ -1,4 +1,5 @@
 ---
+# 状态：终止（2026-12-06），未冻结；见 hypothesis.md 终止记录
 prereg_id: 20261205-h003-b-negative
 hypothesis: "在冻结的 1,000 张干净 CAD-VGDrawing 图纸上，用『同一图 + 干净 SVG（chosen）/ 人工腐蚀 SVG（rejected）』的 pairwise margin 训练（LoRA r=16，500 步，seed 42，checkpoint-500），能相对同轮 base 把 h003-A 矢量仪器的 A+C 件数从矢量基线 17/50 降到 ≤8/50，且可渲染率 ≥0.980、全 50 记 0 线条 F1 ≥0.8564653866435797。结论仅声称这 50 张上的试点验收。"
 foreknowledge:
