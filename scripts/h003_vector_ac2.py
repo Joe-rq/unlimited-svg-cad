@@ -328,9 +328,44 @@ def _dist_to_line(p, line):
     return abs((p[0]-a[0])*dy - (p[1]-a[1])*dx)/L
 
 
+def _align_translation(gt, gen):
+    """Estimate a global translation (median nearest-point offset) and apply it.
+    Absorbs B-class drift without tuning thresholds."""
+    import statistics
+    offs = []
+    for a, b in gen:
+        mid = mix(a, b)
+        best = None
+        for t in gt:
+            d, _ = point_line_dist(mid, *t)
+            if best is None or d < best[0]:
+                best = (d, t)
+        if best is None:
+            continue
+        d, t = best
+        # nearest point on t
+        dx, dy = t[1][0]-t[0][0], t[1][1]-t[0][1]
+        L2 = dx*dx + dy*dy or 1e-9
+        u = max(0.0, min(1.0, ((mid[0]-t[0][0])*dx + (mid[1]-t[0][1])*dy)/L2))
+        q = (t[0][0]+u*dx, t[0][1]+u*dy)
+        if d <= 15.0:
+            offs.append((q[0]-mid[0], q[1]-mid[1]))
+    if len(offs) < 3:
+        return 0.0, 0.0
+    return (statistics.median(o[0] for o in offs),
+            statistics.median(o[1] for o in offs))
+
+
 def ac_flags(gt_svg, gen_svg):
     gt, _ = parse_svg(gt_svg)
     gen, gpaths = parse_svg(gen_svg)
+    dx, dy = _align_translation(gt, gen)
+
+    def shift(seg):
+        return ((seg[0][0]+dx, seg[0][1]+dy), (seg[1][0]+dx, seg[1][1]+dy))
+    gen = [shift(g) for g in gen]
+    gpaths = [[shift(g) for g in path] for path in gpaths]
+
     gt_runs = _runs(gt)
     gen_runs = _runs(gen)
     # ---- C: any long near-parallel GT run pair; two distinct gen runs ----
