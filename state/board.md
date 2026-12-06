@@ -7,6 +7,8 @@
 > ## 2026-12-05 · ModelScope Notebook 可行性调研（未提交）
 > 结论：免费 24GB GPU 可用于探索/复跑（单次 ≤10h、空闲 1h 关机、总额 36h、/mnt/workspace 100GB），但替代不了 Modal 的注册实验自动化。`baidu/Unlimited-SVG` 魔搭有官方镜像；数据需本地 prepare 后上传。h002 不换平台，继续 Modal。AMD 192GB/100h 有 ROCm 兼容风险，先 smoke。详见 `_tmp/modelscope-notebook-feasibility.md`。
 
+> ## 2026-12-06 · h003-A2 仪器：设计与 WIP 存档（暂停）
+> 两家攻关 memo（gpt-6.2-sol / step-5）+ 综合方案 `research/h003-structural/instrument-design/DESIGN.md`；实现 `scripts/h003_vector_ac2.py`（WIP）：全要素规范化、A 采样管距、C 链式长边对/互斥近平行/端宽比、全局平移对齐。当前：**C 召回 3/3**（旧仪器 0/3），但并集一致率 28/49=57%，剩余为 B 局部漂移与 C 长边对错配的假阳。Sato 决定暂停存档；重启时先建合成开发集（A/C/B/D/E/F + 表示变换），49 张只做最终验收。
 > ## 2026-12-06 · h003-B 终止（Sato 决定）；h003 以 A+D 收尾
 > B 经 3 轮双谱系评审（预算用尽）仍 FAIL，剩余 P0：uncertain 定义矛盾、tally 两套 SVG 路径、产物绑定不足、矢量仪器对 SVG 写法敏感。Sato 决定**不冻结、不训练**；B 花费仅冒烟 $0.3。原型保留：`scripts/train_pair_lora.py`、`scripts/h003_make_pairs.py`、冒烟曲线、3 轮评审留痕。重启条件见 `research/h003-structural/hypothesis.md` 终止记录（重写矢量仪器并重新走预注册）。
 > ## 2026-12-05 · h003-A/D 完成（issue #10/#11）
