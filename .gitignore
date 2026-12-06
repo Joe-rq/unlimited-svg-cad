@@ -50,6 +50,10 @@ resources/**
 !runs/h003/
 !runs/h003/**
 
+# h004 best-of-n result artifacts
+!runs/h004-bestofn/
+!runs/h004-bestofn/**
+
 # 评审 harness 临时产物：提示词快照（.brief-*）与 stderr 日志（*.err）不进仓；
 # 评审输出 .md 与 evidence.txt 入仓（与 h002 惯例一致）
 research/**/.brief-*
