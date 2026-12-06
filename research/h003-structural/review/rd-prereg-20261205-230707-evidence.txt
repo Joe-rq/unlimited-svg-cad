@@ -1,0 +1,12 @@
+3af1fe702954813743efed8702d798e699c32b613dc8904c134d61849534b167  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h003-structural/prereg.md
+6e736ac393cc31a87654ad1be1f3b36a9e77890a7681d0719b00a774fa73dbea  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h003-structural/hypothesis.md
+50d1c2ce7cdff794a25d5e29486b28acdf877363b614179409e9c070436abe80  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h003-structural/design-proposal.md
+28beac96207dbc99cfd0b1e66bb87578658934cfeedd4dc873dcbda24b7763f8  /Users/qrq/AI/code/02-work/unlimited-svg-cad/runs/h003/vector_ac_validation.json
+238e2cca5fe79698c51990a1b28ea038a99e9946da595760a139e38bf7caa76c  /Users/qrq/AI/code/02-work/unlimited-svg-cad/runs/h003/repair_bound.json
+f98315bde9ec965192dbf7d4ba720770e214bc8203358a37dd1023da694bd59e  /Users/qrq/AI/code/02-work/unlimited-svg-cad/runs/h003/pairs-stats.json
+aff7300b52df5e21f4b717b13fdce2e0cdf5a3575ca69311abe32c161ac0fae5  /Users/qrq/AI/code/02-work/unlimited-svg-cad/runs/h003/smoke-20261205.md
+068cdb7561ff8f5580b0a2cffa7e87b8551ee3602bd895defecee4ca7a4df6c8  /Users/qrq/AI/code/02-work/unlimited-svg-cad/configs/lora_h003_pair.yaml
+139a418a6444cfd486b835483e0b9ede405147df80ae5c2fc1a087c52f13f922  /Users/qrq/AI/code/02-work/unlimited-svg-cad/scripts/train_pair_lora.py
+8dca6d2f3760e8dbf69f551b63cf573ef29eb5ae1d3236a859fb134d73182218  /Users/qrq/AI/code/02-work/unlimited-svg-cad/scripts/h003_tally.py
+5106638e69af63fec0c2b68c9002fe9d8c46a70043e0f2a273d37d007c51c45d  /Users/qrq/AI/code/02-work/unlimited-svg-cad/scripts/h003_vector_ac.py
+512a58c6a31702d62b02c75960fe7d213be0fbe66014c30a1aecadd0adad7adc  /Users/qrq/AI/code/02-work/unlimited-svg-cad/research/h003-structural/freeze-manifest.json

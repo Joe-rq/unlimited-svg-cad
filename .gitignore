@@ -49,3 +49,11 @@ resources/**
 # h003 result artifacts
 !runs/h003/
 !runs/h003/**
+
+# 评审 harness 临时产物：提示词快照（.brief-*）与 stderr 日志（*.err）不进仓；
+# 评审输出 .md 与 evidence.txt 入仓（与 h002 惯例一致）
+research/**/.brief-*
+research/**/*.err
+
+# 一次性工作区（铁律 6：一次性材料进 _tmp/，不入库）
+_tmp/

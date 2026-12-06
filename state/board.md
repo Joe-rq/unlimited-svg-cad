@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-06 · 收口：status 重写 · issue 清理 · 评审产物归位（未提交）
+> 对账 issue：准备关闭 #1/#2/#5（h001 修复与冻结、pr-ready 批次均已完成，评论已备 `_tmp/20261206-issue-close/`）；#13 保留为 h003-A2 重启钩子；#4/#6/#8 已于 12-05 关闭。GitHub 写入待 Sato 授权。`log/status.md` 重写为当前状态（此前停留在 12-04，误报 h002 未冻结）。评审产物统一按 h002 惯例：`.brief-*` 与 `*.err` 进 `.gitignore`（h003 第一轮误入库的 3 个文件已移出索引、本地留存），3 轮评审输出 `.md` + `evidence.txt` 全部入库；`_tmp/` 一并忽略。
+
 > ## 2026-12-05 · ModelScope Notebook 可行性调研（未提交）
 > 结论：免费 24GB GPU 可用于探索/复跑（单次 ≤10h、空闲 1h 关机、总额 36h、/mnt/workspace 100GB），但替代不了 Modal 的注册实验自动化。`baidu/Unlimited-SVG` 魔搭有官方镜像；数据需本地 prepare 后上传。h002 不换平台，继续 Modal。AMD 192GB/100h 有 ROCm 兼容风险，先 smoke。详见 `_tmp/modelscope-notebook-feasibility.md`。
 
