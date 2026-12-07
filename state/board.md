@@ -4,7 +4,10 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
-> ## 2026-12-06 · 步 0 完成 + 步 1 完成（promising；实例已关）（未提交）
+> ## 2026-12-07 · 确认集通过：Best-of-N 在 36 张 fresh 图上确认（未提交）
+> 冻结协议 + receipt 先于输出（3c0867a）。36 张（与 50 heldout / 1,000 训练集 / 24 pilot 去重）；base 0.8499 → oracle 0.9679 / selection 0.9669；Δ +0.1170，配对 bootstrap 95% CI [+0.0763, +0.1625]；捕获 99.1%；严重退化 0/36；base/selection 可渲染 36/36；324/324 采样 ok。四条门槛全过。Best-of-N 作为推理期候选成立；训练仍冻结；A2 不是当前瓶颈。魔搭实例 `dsw-g5xtuwfgekyahg89kg` 已关闭。结果：`CONFIRM-RESULT.md`、`runs/h004-bestofn/confirm_score_report.json`。
+
+> ## 2026-12-06 · 步 0 完成 + 步 1 完成（promising；实例已关）（92d92dd）
 > 步 0：B 未过继续门——A/C 缺口 3.526（49%）> B 2.191（31%）；B 全局对齐仅 5/17 件 +0.05（门槛 6/17），平均 +0.031。结论：B 件数最多但伤得轻，A/C 仍是最大损失池；不做 B 后处理主线，按计划走 Best-of-N。fresh 24 已确定性选出（与 50 heldout / 1,000 训练集去重），输入图从 Modal Volume 取回。魔搭免费 24GB 实例已启动，环境装好（torch 2.13 / transformers 4.46.3 / modelscope 1.40.1 / cairosvg 2.9.1），smoke 通过（base 7.6s、两张 5.1s/4.8s，全 ok），全量 24×8 完成。评分：全 24 base 0.8035 → oracle 0.9602 / selection 0.9582（Δ +0.157，捕获 98.7%）；剔除 2 个 base 贪心 90s 超时件（00021526、00038797）后 22 件 base 0.8766 → oracle 0.9600 / selection 0.9578（Δ +0.083，捕获 97.4%）；192/192 采样 ok。门槛 **promising**：候选池有明显 headroom，选择器可部署。下一步：fresh 32–50 确认集；训练仍冻结；A2 仍条件触发（#13）。魔搭 GPU 已关闭（剩余 ~34h）。结果：`research/h003-structural/route-discussion/STEP1-RESULT.md`、`runs/h004-bestofn/score_report.json`。
 
 > ## 2026-12-06 · 多谱系策略讨论：A2 降为条件触发，先测 B 与 Best-of-N（92c682e）
