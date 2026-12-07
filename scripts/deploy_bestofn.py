@@ -121,8 +121,13 @@ def load_model(model: str, revision: str | None):
 
     model_path = model
     if not Path(model).is_dir():
-        from modelscope import snapshot_download
-        model_path = snapshot_download(model, revision=revision)
+        try:
+            from modelscope import snapshot_download
+            model_path = snapshot_download(model, revision=revision)
+        except Exception:
+            # Modal / non-ModelScope hosts: same repo id on Hugging Face.
+            from huggingface_hub import snapshot_download
+            model_path = snapshot_download(model, revision=revision)
     tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
     options = {"low_cpu_mem_usage": True}
     weights = sorted(Path(model_path).glob("model*.safetensors"))

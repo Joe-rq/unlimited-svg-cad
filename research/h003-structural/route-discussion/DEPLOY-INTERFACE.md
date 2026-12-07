@@ -1,7 +1,7 @@
 # Best-of-N 部署接口（N=8）
 
 > 脚本：`scripts/deploy_bestofn.py` ｜ 评估：`DEPLOY-EVAL.md` ｜ 确认：`CONFIRM-RESULT.md`
-> 状态：接口已写好并通过语法/CLI 检查；**GPU 上尚未 smoke**（需重开魔搭实例过一次滑块）。
+> 状态：接口已通过 **Modal L4 smoke**（N=2 + N=8，2026-12-07）；ModelScope 免费 GPU 池满未能启动，非代码问题。
 
 ## 用法
 
@@ -52,25 +52,30 @@ python scripts/deploy_bestofn.py \
 
 `torch`、`transformers==4.46.3`、`tokenizers==0.20.3`、`safetensors==0.8.0`、`modelscope`、`cairosvg`（需系统 libcairo）、`numpy`、`scipy`、`pillow`。
 
-## Smoke 计划（待执行）
+## Smoke 结果（2026-12-07，Modal L4）
 
-在魔搭免费 24GB 上：
+样本：确认集 `00001014`（输入图来自 Volume `/cadvg/images`）。
 
-```bash
-python scripts/deploy_bestofn.py --image images/<part>_FrontTopRight.png --out smoke/ \
-  --n 2 --max-seconds 90 --keep-candidates
-```
+**N=2**
 
-检查：
+- base：13.8s / 422 tokens / selector 0.724 / SVG 有效。
+- s0：12.4s / 408 tokens / selector **0.797**（选中）。
+- s1：11.6s / 374 tokens / selector 0.736。
+- `fallback_to_base=false`；`result.svg`、`result.json`、`candidates/` 均生成。
 
-1. `result.svg` 可渲染、与输入图结构一致；
-2. `result.json` 里 3 条（base + 2 候选）都有 `seconds/tokens`，`fallback_to_base` 合理；
-3. 再跑 `--n 8` 一次，确认单图约 100s、输出稳定。
+**N=8**
+
+- base：19.6s / 422 tokens / selector 0.724。
+- 8 个候选：16.2–19.4s/个，合计 **146.2s**；全部 `has_svg=true`，无 `hit_limit`、无 `timeout`。
+- 选中 s7（selector **0.978**）；`fallback_to_base=false`。
+- 总生成时间 base + 8 候选 ≈ **165.8s**；L4 口径约 **$0.037/图**。
+
+说明：N=2 第一次 `modal run` 的本地日志流被网络重置（`ConnectionResetError`），但远端函数已完成，Volume 产物可核对；N=8 重跑退出码 0。选择器分数是**输入图一致性**，不是 GT F1。
 
 ## 部署前检查单
 
-- [ ] pin 模型 revision（`7afd4592…` 或新快照）并记录哈希；
-- [ ] 跑 1 张 N=2 smoke + 1 张 N=8 timing；
+- [ ] pin 模型 revision（ModelScope `7afd4592…` 或新快照）并记录哈希；本次 smoke 用的是 HF revision `b639846…`。
+- [x] 跑 1 张 N=2 smoke + 1 张 N=8 timing（Modal L4，通过）。
 - [ ] 确定 `--min-selector` 阈值（或明确不启用）；
 - [ ] 确认失败回退（全候选失败 → base → 错误）在服务层有超时/重试；
 - [ ] A/C 叙事另行补测（本接口只保证线条 F1 口径）。
