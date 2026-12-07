@@ -72,10 +72,17 @@ python scripts/deploy_bestofn.py \
 
 说明：N=2 第一次 `modal run` 的本地日志流被网络重置（`ConnectionResetError`），但远端函数已完成，Volume 产物可核对；N=8 重跑退出码 0。选择器分数是**输入图一致性**，不是 GT F1。
 
+## 决策记录（2026-12-07）
+
+- **主线：部署优先**；训练线（h002/h003）收口。
+- **模型 revision：暂不 pin**（用户决定）。按 ModelScope/HF 的 master 运行；`result.json` 会记 `revision=null`。**不可复现**：模型仓一变，F1 读数可能漂移；这是已知风险，不是遗漏。
+- **A/C：F1-only**。不得声称结构准确率或 A/C 结论；只声称线条 F1。
+- **预算：冻结**。不再主动跑新实验；部署按需使用魔搭免费额度/现有环境。
+
 ## 部署前检查单
 
-- [ ] pin 模型 revision（ModelScope `7afd4592…` 或新快照）并记录哈希；本次 smoke 用的是 HF revision `b639846…`。
+- [ ] pin 模型 revision：**用户决定暂不 pin**；风险见上。
 - [x] 跑 1 张 N=2 smoke + 1 张 N=8 timing（Modal L4，通过）。
-- [ ] 确定 `--min-selector` 阈值（或明确不启用）；
-- [ ] 确认失败回退（全候选失败 → base → 错误）在服务层有超时/重试；
-- [ ] A/C 叙事另行补测（本接口只保证线条 F1 口径）。
+- [ ] 确定 `--min-selector` 阈值：未校准；默认不启用（仅全候选失败时回退 base）。
+- [x] 接口内回退（全候选失败 → base → 错误）已实现；服务层接入仍待做。
+- [x] A/C 叙事：用户决定 F1-only；不声称结构准确率。

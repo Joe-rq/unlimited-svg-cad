@@ -4,7 +4,13 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
-> ## 2026-12-07 · N=8 部署接口 smoke 通过（Modal L4）（接口 3d788e0）
+> ## 2026-12-07 · Roadmap 登记：h004/h005/h006（#16/#17/#18；规划，预算冻结）
+> 用户 Roadmap 已拆成 issue #16（自适应 Best-of-N 降本 ≥40%）、#17（RFT/DPO 自蒸馏把 N=8 压回 N=1）、#18（矢量评估/真实 CAD OOD）。均为**规划，未开工**；当前预算冻结、部署优先，开工前需 Sato 解冻/拍板。成本口径已修正：N=8 实测 ~166s/图、$0.037（Modal L4 smoke），不是 100s/$0.022。
+
+> ## 2026-12-07 · 部署决策：部署优先；暂不 pin；F1-only；预算冻结（未提交）
+> 用户拍板：Best-of-N 作为主线，训练线（h002/h003）收口；部署接口按 master 运行、**暂不 pin revision**（不可复现风险已知，`result.json` 记 revision=null）；A/C 只做 F1 口径，不声称结构准确率；预算冻结，不再主动跑新实验。接口 smoke 已过（N=2/N=8，Modal L4 ~166s/图，约 $0.037）；文档 `DEPLOY-INTERFACE.md`。
+
+> ## 2026-12-07 · N=8 部署接口 smoke 通过（Modal L4）（53a4c4b）
 > `scripts/deploy_bestofn.py` + `modal/deploy_smoke.py`。Modal L4 单图 00001014：N=2 全部有效、选中 s0（selector 0.797）；N=8 base 19.6s + 8 候选 146.2s ≈ **165.8s/图**（约 $0.037），选中 s7（selector 0.978），无回退/超时。魔搭免费 GPU 池满启动失败（「当前免费资源池使用人数较多」），非代码问题。smoke 细节：`DEPLOY-INTERFACE.md`；成本区间已更新 `DEPLOY-EVAL.md`。
 
 > ## 2026-12-07 · 部署评估：N=8 默认，N=6 成本备选，N≤4 不推荐（f99e67a）
