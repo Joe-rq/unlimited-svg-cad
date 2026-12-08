@@ -12,6 +12,13 @@ Pipeline:
 Usage (GPU machine with the model deps):
   python scripts/deploy_bestofn.py --image input.png --out out/ --n 8
   python scripts/deploy_bestofn.py --image input.png --out out/ --min-selector 0.5
+  python scripts/deploy_bestofn.py --image input.png --out out/ \
+      --early-stop --tau 0.93
+
+Early stop (h004 policy): sample 4 candidates first; if the best selector is
+at least --tau, stop and use it; otherwise sample the remaining candidates.
+The greedy base is only generated lazily when no candidate is usable (or when
+--min-selector sends the choice back to base).
 
 Outputs:
   out/result.svg       selected SVG (or base fallback)
@@ -193,17 +200,18 @@ def run_one(model, tokenizer, image_path: Path, n_tokens: int, max_seconds: floa
             GEN.update(do_sample=False, temperature=None, top_p=None)
         else:
             GEN.update(do_sample=True, temperature=temperature, top_p=top_p)
-        t0 = time.time()
+        t0 = time.monotonic()
         raw = model.infer(
             tokenizer, prompt=PROMPT, image_file=str(prepared),
             output_path=directory, base_size=2048, image_size=2048,
             crop_mode=False, eval_mode=True)
-        seconds = time.time() - t0
+        seconds = time.monotonic() - t0
     raw = raw or ""
     match = SVG_RE.search(raw)
     return {
         "svg": match.group(0) if match else None,
         "seconds": round(seconds, 1),
+        "seconds_raw": seconds,
         "tokens": int(counter.count),
         "hit_limit": bool(counter.count >= n_tokens),
         "timeout": bool(seconds >= max_seconds * 0.98),
@@ -225,6 +233,10 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--min-selector", type=float, default=None,
                     help="fallback to base below this selector score")
+    ap.add_argument("--early-stop", action="store_true",
+                    help="stop after 4 candidates when the best selector >= --tau")
+    ap.add_argument("--tau", type=float, default=None,
+                    help="early-stop selector threshold (required with --early-stop)")
     ap.add_argument("--keep-candidates", action="store_true")
     args = ap.parse_args()
 
@@ -238,42 +250,70 @@ def main():
     wrap_generate(model)
     inp = input_mask(image_path)
 
-    base = run_one(model, tokenizer, image_path, args.max_new_tokens,
-                   args.max_seconds, "base", args.seed,
-                   args.temperature, args.top_p)
+    if args.early_stop and args.tau is None:
+        raise SystemExit("--early-stop requires --tau")
+
+    base = None
     base_score = None
-    if base["svg"]:
-        try:
-            base_score = selector_score(render_mask(base["svg"]), inp)
-        except Exception:
-            base_score = None
+
+    def gen_base():
+        nonlocal base, base_score
+        if base is not None:
+            return
+        base = run_one(model, tokenizer, image_path, args.max_new_tokens,
+                       args.max_seconds, "base", args.seed,
+                       args.temperature, args.top_p)
+        if base["svg"]:
+            try:
+                base_score = selector_score(render_mask(base["svg"]), inp)
+            except Exception:
+                base_score = None
 
     cands = []
-    for i in range(args.n):
-        rec = run_one(model, tokenizer, image_path, args.max_new_tokens,
-                      args.max_seconds, "sample", args.seed + 1 + i,
-                      args.temperature, args.top_p)
-        score = None
-        if rec["svg"]:
-            try:
-                score = selector_score(render_mask(rec["svg"]), inp)
-            except Exception:
-                score = None
-        rec.update({"sample": i, "selector": score})
-        cands.append(rec)
 
+    def gen_range(start, end):
+        for i in range(start, end):
+            rec = run_one(model, tokenizer, image_path, args.max_new_tokens,
+                          args.max_seconds, "sample", args.seed + 1 + i,
+                          args.temperature, args.top_p)
+            score = None
+            if rec["svg"]:
+                try:
+                    score = selector_score(render_mask(rec["svg"]), inp)
+                except Exception:
+                    score = None
+            rec.update({"sample": i, "selector": score})
+            cands.append(rec)
+
+    if not args.early_stop:
+        gen_base()
+
+    first = min(4, args.n) if args.early_stop else args.n
+    stop_tau = args.tau
+    if args.early_stop and args.min_selector is not None:
+        stop_tau = max(args.tau, args.min_selector)
+    gen_range(0, first)
     valid = [c for c in cands if c["svg"] and c["selector"] is not None]
     best = max(valid, key=lambda c: c["selector"]) if valid else None
+    stopped = bool(args.early_stop and best is not None
+                   and best["selector"] >= stop_tau)
+    if args.early_stop and not stopped and first < args.n:
+        gen_range(first, args.n)
+        valid = [c for c in cands if c["svg"] and c["selector"] is not None]
+        best = max(valid, key=lambda c: c["selector"]) if valid else None
+
     fallback = False
     selected = best
     if selected is None:
         fallback = True
+        gen_base()
         selected = {"svg": base["svg"], "sample": None,
                     "selector": base_score, "seconds": base["seconds"],
                     "tokens": base["tokens"], "hit_limit": base["hit_limit"],
                     "timeout": base["timeout"]}
     elif args.min_selector is not None and selected["selector"] < args.min_selector:
-        if base["svg"]:
+        gen_base()
+        if base["svg"] and base_score is not None:
             fallback = True
             selected = {"svg": base["svg"], "sample": None,
                         "selector": base_score, "seconds": base["seconds"],
@@ -282,12 +322,14 @@ def main():
 
     if not selected.get("svg"):
         raise SystemExit("no usable SVG from samples or base")
+    if selected.get("sample") is None and base_score is None:
+        raise SystemExit("base SVG is not renderable")
 
     (out / "result.svg").write_text(selected["svg"] + "\n")
     if args.keep_candidates:
         cdir = out / "candidates"
         cdir.mkdir(exist_ok=True)
-        if base["svg"]:
+        if base and base["svg"]:
             (cdir / "base.svg").write_text(base["svg"] + "\n")
         for c in cands:
             if c["svg"]:
@@ -301,10 +343,17 @@ def main():
         "selected_sample": selected.get("sample"),
         "selected_selector": selected.get("selector"),
         "fallback_to_base": fallback,
+        "early_stop": {
+            "enabled": bool(args.early_stop), "tau": args.tau,
+            "stop_tau": stop_tau,
+            "stopped": stopped, "generated_candidates": len(cands)},
         "base": {
-            "selector": base_score, "seconds": base["seconds"],
-            "tokens": base["tokens"], "hit_limit": base["hit_limit"],
-            "timeout": base["timeout"], "has_svg": base["svg"] is not None},
+            "selector": base_score,
+            "seconds": base["seconds"] if base else None,
+            "tokens": base["tokens"] if base else None,
+            "hit_limit": base["hit_limit"] if base else None,
+            "timeout": base["timeout"] if base else None,
+            "has_svg": bool(base and base["svg"] is not None)},
         "candidates": [
             {"sample": c["sample"], "selector": c["selector"],
              "seconds": c["seconds"], "tokens": c["tokens"],

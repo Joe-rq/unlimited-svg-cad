@@ -1,0 +1,216 @@
+{
+  "mode": "on",
+  "part": "00001014",
+  "model": "baidu/Unlimited-SVG",
+  "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+  "prefix_caching_enabled": true,
+  "hf_serial_baseline_seconds": 166.0,
+  "requests": [
+    {
+      "n": 4,
+      "seed": 42,
+      "seconds": 5.321908712387085,
+      "prompt_tokens": 1060,
+      "completion_tokens": 1608,
+      "cached_tokens": null,
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "has_svg": true,
+          "svg_sha256": "0c1d23dd4074a2de974c442fb5e24edbbab6b08c55fe3a46e6c872a5590582b2",
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 1,
+          "has_svg": true,
+          "svg_sha256": "ad02945ab973763790b69fda93ecb68127c3a590f31709c0fa35ce77b9749c20",
+          "selector": 0.9996435182226563
+        },
+        {
+          "finish_reason": "stop",
+          "index": 2,
+          "has_svg": true,
+          "svg_sha256": "5bd21980668c334ccce248f7bde18eb2331dd5799aec1a3f29ae2db46228a493",
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 3,
+          "has_svg": true,
+          "svg_sha256": "dc7bfdadd978a09f69e4eae4f6d1c180e7845fd90e09aa0658369846b4e038a6",
+          "selector": 0.995562468548424
+        }
+      ],
+      "valid": 4,
+      "max_selector": 1.0,
+      "name": "n4_a"
+    },
+    {
+      "n": 4,
+      "seed": 47,
+      "seconds": 4.039991617202759,
+      "prompt_tokens": 1060,
+      "completion_tokens": 1627,
+      "cached_tokens": null,
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "has_svg": true,
+          "svg_sha256": "38fd526238d8c4c697f665ab928e96000fc054135152668ae8f92f51edd66bd1",
+          "selector": 0.9962625408050683
+        },
+        {
+          "finish_reason": "stop",
+          "index": 1,
+          "has_svg": true,
+          "svg_sha256": "4653bff43dbcc9528d4042a20492be6f3793127eaf2c48f5ba1a41c7e3655622",
+          "selector": 0.9996383363471971
+        },
+        {
+          "finish_reason": "stop",
+          "index": 2,
+          "has_svg": true,
+          "svg_sha256": "2dceacd53134885759571e86496a8036de119aa4a20431f6d5205cd9945fd3e4",
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 3,
+          "has_svg": true,
+          "svg_sha256": "adc0e5ae0adfca4d1e9a7264abb9b7d2552c0b2440180994f16c2dab79033286",
+          "selector": 0.9753156929034459
+        }
+      ],
+      "valid": 4,
+      "max_selector": 1.0,
+      "name": "n4_b"
+    },
+    {
+      "n": 8,
+      "seed": 42,
+      "seconds": 5.357659816741943,
+      "prompt_tokens": 1060,
+      "completion_tokens": 3249,
+      "cached_tokens": null,
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "has_svg": true,
+          "svg_sha256": "e4dc47526b29f69c9d02bd5049f90c2289390d216d32af9876983cde026b10d4",
+          "selector": 0.9761644078516746
+        },
+        {
+          "finish_reason": "stop",
+          "index": 1,
+          "has_svg": true,
+          "svg_sha256": "ad02945ab973763790b69fda93ecb68127c3a590f31709c0fa35ce77b9749c20",
+          "selector": 0.9996435182226563
+        },
+        {
+          "finish_reason": "stop",
+          "index": 2,
+          "has_svg": true,
+          "svg_sha256": "5bd21980668c334ccce248f7bde18eb2331dd5799aec1a3f29ae2db46228a493",
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 3,
+          "has_svg": true,
+          "svg_sha256": "dc7bfdadd978a09f69e4eae4f6d1c180e7845fd90e09aa0658369846b4e038a6",
+          "selector": 0.995562468548424
+        },
+        {
+          "finish_reason": "stop",
+          "index": 4,
+          "has_svg": true,
+          "svg_sha256": "1741528d3623c15242d812a450445941124861f8123f96163269ef26001e1d70",
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 5,
+          "has_svg": true,
+          "svg_sha256": "38fd526238d8c4c697f665ab928e96000fc054135152668ae8f92f51edd66bd1",
+          "selector": 0.9962625408050683
+        },
+        {
+          "finish_reason": "stop",
+          "index": 6,
+          "has_svg": true,
+          "svg_sha256": "4653bff43dbcc9528d4042a20492be6f3793127eaf2c48f5ba1a41c7e3655622",
+          "selector": 0.9996383363471971
+        },
+        {
+          "finish_reason": "stop",
+          "index": 7,
+          "has_svg": true,
+          "svg_sha256": "2dceacd53134885759571e86496a8036de119aa4a20431f6d5205cd9945fd3e4",
+          "selector": 1.0
+        }
+      ],
+      "valid": 8,
+      "max_selector": 1.0,
+      "name": "n8"
+    },
+    {
+      "n": 4,
+      "seed": 42,
+      "seconds": 1.946242094039917,
+      "prompt_tokens": 1060,
+      "completion_tokens": 657,
+      "cached_tokens": null,
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "has_svg": true,
+          "svg_sha256": "5ebe8c5836a0a079c6c08a1eac35aa666be6c268e5ec711d5d27df3f3c573c13",
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 1,
+          "has_svg": true,
+          "svg_sha256": "22e9baafc2b5778021b6021c85c65b478c9adc494bef6eb9e5e8f57f3f51a049",
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 2,
+          "has_svg": true,
+          "svg_sha256": "b4f3a71a1f9aa4437cc8b7f534e071c0871070c9377863f79f821533bc224798",
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 3,
+          "has_svg": true,
+          "svg_sha256": "501dfa77594021a406a903d3d01d058bc52c76a4bf19a7d7ebfd8f34c8d86336",
+          "selector": 1.0
+        }
+      ],
+      "valid": 4,
+      "max_selector": 1.0,
+      "name": "cross_00005782"
+    }
+  ],
+  "error": null,
+  "server_ready_seconds": 105.03,
+  "judgement": {
+    "pass": true,
+    "reasons": [],
+    "per_request_valid": {
+      "n4_a": 4,
+      "n4_b": 4,
+      "n8": 8,
+      "cross_00005782": 4
+    },
+    "max_selector": 1.0,
+    "two_n4_seconds": 9.361900329589844
+  }
+}

@@ -4,6 +4,18 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-08 · h004 第 4 轮评审 FAIL → Sato 裁决：可信运行者，冻结跑 Gate
+> 第 4 轮双谱系（codex 5 P0/6 P1；step-5 4 P0/7 P1）后，致命正确性 bug 已修：vLLM 时限单调时钟、未知 part/空哈希绕过、早停决定从首批 selector 复算、标定三方一致性/文件哈希/report 逐槽、HF 轨迹唯一槽、receipt 签名人与 human 占位。剩余为防恶意伪造级要求（运行凭证/nonce、逐件 GT 哈希、跨臂实时预算账本、smoke code hash）。Sato 裁决接受「可信运行者 + 结构/哈希/复算」威胁模型，写入 prereg limitations，不再加第 5 轮。下一步：Sato 填 `foreknowledge.human` → 格式闸 → prereg 单独 commit → commit 后重跑正式 pilot 标定 → manifest → receipt（绑定 manifest sha）→ Gate。预计 Gate 约 $1.1，累计约 $1.4，上限 $3。交接：`research/h004-adaptive-bestofn/FREEZE-HANDOFF.md`。
+
+> ## 2026-12-08 · h004 第 2 轮评审 FAIL → 标定序列与 Gate 加固（tau=0.90）
+> 第 2 轮双谱系（codex 5 P0/5 P1；step-5 6 P0/6 P1）指出：标定用 n=8 切片与正式 n=4+n=4 候选池不同；质量臂先发 base 改变缓存状态；Gate 信任 summary、可静默通过；tau 未绑定源报告；无 tau 分支判错档；冻结顺序会破坏 prereg 哈希。已修：pilot 重跑为每图 n=4(seed42, 0..3) + n=4(seed47, 4..7) + 贪心 base（24 件、mean 8.98s、selection F1 0.9948、0/24 severe），重新标定 **tau=0.90**（F1 0.9920、0/24、停 4 比例 100%）；Gate 改为逐行重算 + 复算 tau + 校验 manifest/receipt/数据文件/输入图/smoke；early 先选图后补评估 base；fallback 只计一次；attempt 目录隔离。smoke final off/on 均逐请求 pass。第 3 轮评审运行中；`FREEZE-HANDOFF.md` 已写；冻结后跑 Gate，预计约 $1.1。
+
+> ## 2026-12-08 · h004 第 1 轮评审 FAIL → 改为部署一致新采样（tau=0.90）
+> 双谱系（codex/gpt-6.2-sol 3 P0/8 P1；opencode/step-5 5 P0/7 P1）均 FAIL，核心问题：历史 confirm 候选（ModelScope master、resize 预处理）与部署实现（HF/vLLM、pad、固定 revision）不同源，不能推出同一策略达标。Sato 拍板改为「部署一致新采样」，并允许第 2 轮双谱系评审。vLLM smoke 通过：n=4 约 6.2–6.8s、补采 n=4 约 4.1–4.5s、n=8 约 5.4–6.5s、换图 n=4 约 2.0s，全部可渲染且 selector 1.0（flashinfer 采样内核在 Modal 编译失败，已用 VLLM_USE_FLASHINFER_SAMPLER=0 回退）。vLLM pilot 24 的 N=8 标定数据：mean 8.77s/图、selection F1 0.997、0 severe；冻结规则选出 **tau=0.90**（停 4 比例 100%、F1 0.9964、0/24 严重退化）。历史重放降为探索；Gate 改为 confirm 36 上 vLLM early+base 质量实测 + pilot 24 上 HF 串行 N=8 vs vLLM early 成本实测；机械终判 `scripts/h004_gate.py`；冻结 manifest `h004_freeze_manifest.py`。第 2 轮评审运行中；评审通过后 Sato 填 `foreknowledge.human` + 签 receipt，再跑 Gate。预计总花费约 $1.2（上限 $3）。
+
+> ## 2026-12-08 · h004 开工（#16）：离线标定 tau=0.93；prereg 草稿待签
+> Sato 拍板：Modal 解冻 ≤$3；早停改为「先 4→8、base 懒兜底」；vLLM 先正确性 smoke 再定；精简 prereg、先冻后跑。已落：`research/h004-adaptive-bestofn/`（hypothesis + prereg 草稿，`foreknowledge.human` 待 Sato 填）、离线标定/重放脚本 `scripts/h004_early_stop.py`（pilot 规则机械选出 tau=0.93：F1 0.9549、严重退化 0/24、停 4 比例 66.7%、离线降本 40.7%）、成本实测脚本 `scripts/h004_cost_bench.py` + `modal/h004_cost.py`、vLLM smoke `modal/h004_vllm_smoke.py`；`deploy_bestofn.py` 加 `--early-stop/--tau`（默认 N=8 行为不变，py_compile 通过）。vLLM smoke 镜像首次因 Modal `add_local_file` 顺序失败，已修复重跑。confirm 重放与 GPU 成本实测必须在 prereg 冻结 + receipt 之后。
+
 > ## 2026-12-07 · Roadmap 登记：h004/h005/h006（#16/#17/#18；规划，预算冻结）
 > 用户 Roadmap 已拆成 issue #16（自适应 Best-of-N 降本 ≥40%）、#17（RFT/DPO 自蒸馏把 N=8 压回 N=1）、#18（矢量评估/真实 CAD OOD）。均为**规划，未开工**；当前预算冻结、部署优先，开工前需 Sato 解冻/拍板。成本口径已修正：N=8 实测 ~166s/图、$0.037（Modal L4 smoke），不是 100s/$0.022。
 

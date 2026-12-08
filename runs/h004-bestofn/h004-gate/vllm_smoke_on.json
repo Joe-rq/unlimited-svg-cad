@@ -1,0 +1,191 @@
+{
+  "mode": "on",
+  "part": "00001014",
+  "model": "baidu/Unlimited-SVG",
+  "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+  "prefix_caching_enabled": true,
+  "hf_serial_baseline_seconds": 166.0,
+  "requests": [
+    {
+      "n": 4,
+      "seed": 42,
+      "seconds": 6.790857791900635,
+      "prompt_tokens": 1060,
+      "completion_tokens": 1608,
+      "cached_tokens": null,
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 1,
+          "has_svg": true,
+          "selector": 0.9996435182226563
+        },
+        {
+          "finish_reason": "stop",
+          "index": 2,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 3,
+          "has_svg": true,
+          "selector": 0.995562468548424
+        }
+      ],
+      "valid": 4,
+      "max_selector": 1.0,
+      "name": "n4_a"
+    },
+    {
+      "n": 4,
+      "seed": 47,
+      "seconds": 4.0693793296813965,
+      "prompt_tokens": 1060,
+      "completion_tokens": 1627,
+      "cached_tokens": null,
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "has_svg": true,
+          "selector": 0.9962625408050683
+        },
+        {
+          "finish_reason": "stop",
+          "index": 1,
+          "has_svg": true,
+          "selector": 0.9996383363471971
+        },
+        {
+          "finish_reason": "stop",
+          "index": 2,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 3,
+          "has_svg": true,
+          "selector": 0.9753156929034459
+        }
+      ],
+      "valid": 4,
+      "max_selector": 1.0,
+      "name": "n4_b"
+    },
+    {
+      "n": 8,
+      "seed": 42,
+      "seconds": 5.384302616119385,
+      "prompt_tokens": 1060,
+      "completion_tokens": 3249,
+      "cached_tokens": null,
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "has_svg": true,
+          "selector": 0.9761644078516746
+        },
+        {
+          "finish_reason": "stop",
+          "index": 1,
+          "has_svg": true,
+          "selector": 0.9996435182226563
+        },
+        {
+          "finish_reason": "stop",
+          "index": 2,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 3,
+          "has_svg": true,
+          "selector": 0.995562468548424
+        },
+        {
+          "finish_reason": "stop",
+          "index": 4,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 5,
+          "has_svg": true,
+          "selector": 0.9962625408050683
+        },
+        {
+          "finish_reason": "stop",
+          "index": 6,
+          "has_svg": true,
+          "selector": 0.9996383363471971
+        },
+        {
+          "finish_reason": "stop",
+          "index": 7,
+          "has_svg": true,
+          "selector": 1.0
+        }
+      ],
+      "valid": 8,
+      "max_selector": 1.0,
+      "name": "n8"
+    },
+    {
+      "n": 4,
+      "seed": 42,
+      "seconds": 1.9571301937103271,
+      "prompt_tokens": 1060,
+      "completion_tokens": 657,
+      "cached_tokens": null,
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 1,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 2,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "finish_reason": "stop",
+          "index": 3,
+          "has_svg": true,
+          "selector": 1.0
+        }
+      ],
+      "valid": 4,
+      "max_selector": 1.0,
+      "name": "cross_00005782"
+    }
+  ],
+  "error": null,
+  "server_ready_seconds": 175.11,
+  "judgement": {
+    "pass": true,
+    "reasons": [],
+    "n4_valid_total": 8,
+    "max_selector": 1.0,
+    "two_n4_seconds": 10.860237121582031
+  }
+}

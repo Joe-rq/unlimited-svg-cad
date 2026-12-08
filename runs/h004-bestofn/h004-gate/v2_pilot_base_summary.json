@@ -1,0 +1,19 @@
+{
+  "mode": "base",
+  "tau": 0.0,
+  "dataset": "pilot",
+  "n_parts": 24,
+  "n_parts_expected": 24,
+  "complete": true,
+  "mean_gpu_seconds": 8.980305145184198,
+  "mean_gpu_seconds_display": 8.98,
+  "mean_generations": 9.0,
+  "stop_rate": 0.0,
+  "fallbacks": 0,
+  "mean_f1": 0.9948178517505374,
+  "severe": 0,
+  "server_ready_seconds": 185.1,
+  "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+  "prefix_caching_enabled": true,
+  "max_num_seqs": 8
+}

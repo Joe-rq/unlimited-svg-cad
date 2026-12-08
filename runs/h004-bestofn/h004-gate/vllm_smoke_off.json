@@ -1,0 +1,127 @@
+{
+  "mode": "off",
+  "part": "00001014",
+  "model": "baidu/Unlimited-SVG",
+  "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+  "server_ready_seconds": 185.11,
+  "total_process_seconds": 205.43,
+  "two_n4_seconds": 10.74,
+  "requests": [
+    {
+      "name": "n4_a",
+      "n": 4,
+      "seed": 42,
+      "seconds": 6.2,
+      "prompt_tokens": 1060,
+      "completion_tokens": 1632,
+      "scored": [
+        {
+          "index": 0,
+          "has_svg": true,
+          "selector": 0.9761240304420779
+        },
+        {
+          "index": 1,
+          "has_svg": true,
+          "selector": 0.9996434670494881
+        },
+        {
+          "index": 2,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "index": 3,
+          "has_svg": true,
+          "selector": 0.9995219662867526
+        }
+      ],
+      "max_selector": 1.0,
+      "valid": 4
+    },
+    {
+      "name": "n4_b",
+      "n": 4,
+      "seed": 47,
+      "seconds": 4.54,
+      "prompt_tokens": 1060,
+      "completion_tokens": 1619,
+      "scored": [
+        {
+          "index": 0,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "index": 1,
+          "has_svg": true,
+          "selector": 0.9996388587937883
+        },
+        {
+          "index": 2,
+          "has_svg": true,
+          "selector": 0.9998783010831204
+        },
+        {
+          "index": 3,
+          "has_svg": true,
+          "selector": 0.9872955965398296
+        }
+      ],
+      "max_selector": 1.0,
+      "valid": 4
+    },
+    {
+      "name": "n8",
+      "n": 8,
+      "seed": 42,
+      "seconds": 6.47,
+      "prompt_tokens": 1060,
+      "completion_tokens": 3460,
+      "scored": [
+        {
+          "index": 0,
+          "has_svg": true,
+          "selector": 0.9740445467648357
+        },
+        {
+          "index": 1,
+          "has_svg": true,
+          "selector": 0.9995296682826825
+        },
+        {
+          "index": 2,
+          "has_svg": true,
+          "selector": 0.995349216982621
+        },
+        {
+          "index": 3,
+          "has_svg": true,
+          "selector": 1.0
+        },
+        {
+          "index": 4,
+          "has_svg": true,
+          "selector": 0.04800368068730565
+        },
+        {
+          "index": 5,
+          "has_svg": true,
+          "selector": 0.9995212738795288
+        },
+        {
+          "index": 6,
+          "has_svg": true,
+          "selector": 0.9996402446336492
+        },
+        {
+          "index": 7,
+          "has_svg": true,
+          "selector": 1.0
+        }
+      ],
+      "max_selector": 1.0,
+      "valid": 8
+    }
+  ]
+}
