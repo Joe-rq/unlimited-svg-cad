@@ -8,9 +8,9 @@
 
 时间线（本地文件时间）：prereg 判据 commit `03e3108` → pilot 正式标定（final2）→ confirm 质量臂 19:12 → vLLM 成本臂 19:19 → HF 基线 20:22 → manifest 20:22:49 → receipt 21:23。
 
-偏差：prereg 文本写的顺序是「prereg commit → 正式标定 → manifest → receipt → Gate 测量臂」；实际 confirm 与成本臂在 manifest 生成和 receipt 签署之前运行。
+偏差：prereg 文本写的顺序是「prereg commit → 正式标定 → manifest → receipt → Gate 测量臂」；实际 confirm 与成本臂在 manifest 生成和 receipt 签署之前运行。更具体地：confirm 19:12、vLLM 成本 19:19、HF 基线 20:22，均早于 manifest 20:22:49 与 receipt 21:23:25；confirm 还早于正式标定 final2 的产物 37 秒，因此 confirm 实际使用的 tau=0.90 只能来自冻结前的 v2 标定（数值与正式 final2 标定相同）。
 
-不影响判决的理由：判据与 tau 规则在 prereg commit `03e3108` 已冻结；confirm 结果出来前没有改判据；tau=0.90 与 commit 后正式 pilot final2 的标定一致；manifest 生成时绑定了与运行 rows 相同的脚本 code hash、revision、数据与 smoke。Gate 复算的读数与运行行一致。
+不影响判决的理由：判据与 tau 规则在 prereg commit `03e3108` 已冻结；confirm 结果出来前没有改判据；confirm 用的 v2 tau 与 commit 后正式 pilot final2 的标定值相同（0.90）；manifest 生成时绑定了与运行 rows 相同的脚本 code hash、revision、数据与 smoke。Gate 复算的读数与运行行一致。但「测量臂在 receipt 之后」这一条顺序要求没有成立，登记为 deviation，不声称满足。
 
 ### D2 · HF 成本臂允许失败候选
 
@@ -29,6 +29,8 @@ prereg 允许一次基础设施重试；Gate 见到 `first_error` 即判 uncerta
 ### D5 · Gate 复现依赖本地数据
 
 manifest 绑定的 JSONL 与输入图在 `.gitignore` 的 `_tmp/` 下，未入库。干净 checkout 中 `check_manifest_files` 会在缺失 JSONL 时抛异常而不是输出 `uncertain`；旧 `verdict.json` 仍在原路径，可能被误读为本次重跑结果。已在本目录 README 说明。完整复现需要本地 `_tmp/20261206-bestofn/` 与 `_tmp/20261206-confirm36/`。
+
+pr-ready 还实测到畸形证据（缺 `sample`、receipt 非 dict、缺 manifest 键、坏 smoke JSON）同样可能让 Gate 崩溃而不是写 `uncertain`；本次运行数据自洽，未触发。
 
 ### D6 · pr-ready 审计的 P2（登记不修）
 
