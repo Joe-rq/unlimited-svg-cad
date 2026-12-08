@@ -1,0 +1,33 @@
+{
+  "mode": "base",
+  "tau": null,
+  "n": 8,
+  "n_parts": 24,
+  "n_parts_expected": 24,
+  "complete": true,
+  "mean_gpu_seconds": 164.21349601670832,
+  "mean_gpu_seconds_display": 164.213,
+  "mean_generations": 9.0,
+  "stop_rate": 0.0,
+  "fallbacks": 0,
+  "mean_f1": 0.9784988112235776,
+  "severe": 0,
+  "baseline_generations": 9,
+  "env": {
+    "python": "3.12.10",
+    "torch": "2.6.0+cu124",
+    "transformers": "4.46.3",
+    "gpu": "NVIDIA L4",
+    "model_path": "/data/hf-cache/hub/models--baidu--Unlimited-SVG/snapshots/b639846504cd82058351bd2db65da17c4a848b6c",
+    "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+    "n": 8,
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_new_tokens": 12288,
+    "max_seconds": 90.0,
+    "seed": 42,
+    "code_sha256": "3b6bedc11858c40d2e7eca6e9af96d422ec7e0c828fdae3fcb3e0964cae340e2",
+    "note": "max_seconds is a decode-step soft deadline; prefill is not hard-cancelled"
+  },
+  "saving_vs_baseline_generations": 0.0
+}
