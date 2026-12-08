@@ -14,12 +14,14 @@
   - B：pairwise 负例训练经 3 轮双谱系评审仍 FAIL（剩余 P0：uncertain 三档矛盾、tally 两套 SVG 路径、产物绑定不足、仪器对 SVG 写法敏感）；不冻结、不训练，仅花冒烟 $0.3。重启条件见 `hypothesis.md` 终止记录。
   - A2：表示无关矢量仪器 WIP 已存档（71c7260）——C 召回 3/3（旧仪器 0/3），但并集一致率仅 28/49 = 57%，B 局部漂移与 C 长边错配仍有假阳。重启时先建合成开发集（A/C/B/D/E/F + 表示变换），49 张只做最终验收。
 
+- `research/h004-adaptive-bestofn` — **supported**（2026-12-08）。冻结 prereg commit `03e3108` + Sato receipt；tau=0.90；confirm 36 件 F1 **0.99691**、严重退化 **0/36**；vLLM early **4.598s/图** vs HF 串行 **164.213s/图**，降 **97.2%**；机械终判 `h004_gate.py` = **success**。边界：非盲、组合部署归因（批采样为主）、prefix caching 未证实、可信运行者、验证对象是 vLLM early harness 非生产命令。
 ## 研究记录
 
 - exp001 探索性冒烟（2026-12-01）：SMOKE_PASS，loss 3.7585→2.0953；结论 `docs/experiments/exp001-forward-smoke/README.md`。
 - s001 注册冒烟（2026-12-01 23:55）：success，见 h001。
 - h002 基线：probe3（5 张，F1 0.9252）→ full50（50 张，数字见 h002）；probe1/2 因 Volume 路径问题失败，教训见 `baseline-report.md`。
 - h002 微调：attempt `20055d77…`，500 步 / 4h21m / L4；评测结果 `runs/h002-finetune/eval-summary.md`。
+- h004 自适应早停：正式 pilot vLLM `n4+n4+base`；confirm 质量与 pilot 成本 Gate；verdict 与证据在 `runs/h004-bestofn/h004-gate/final/`；4 轮双谱系评审与响应在 `research/h004-adaptive-bestofn/review/`。
 - h003：A 仪器 `scripts/h003_vector_ac.py`；D 上界 `runs/h003/repair_bound.json`；B 冒烟曲线与 3 轮评审留痕在 `research/h003-structural/review/`；A2 WIP `scripts/h003_vector_ac2.py`。
 
 ## 论文
@@ -28,7 +30,7 @@
 
 ## 阻塞与下一步
 
-- **当前无在跑实验**。总花费约 $7–8（h002 训练+评测 ~$6.5–7，h003-B 冒烟 $0.3），在 $30/月预算内。
+- **当前无在跑实验**。总花费约 $9（h002 训练+评测 ~$6.5–7，h003-B 冒烟 $0.3，h004 ~$1.5），在 $30/月预算内。h004 已于 2026-12-08 判 supported，结论 `research/h004-adaptive-bestofn/conclusion.md`。
 - 待 Sato 决策：路线讨论已完成（`research/h003-structural/route-discussion/SYNTHESIS.md`）。三家共识：A2 不当主线、训练冻结。**步 0 完成**：B 未过继续门（A/C 缺口 3.526 vs B 2.191；B 对齐 5/17，均值 +0.031）→ A/C 仍是最大损失池。**步 1 完成（promising）**：fresh 24 × N=8；全 24 base 0.8035 → oracle 0.9602 / selection 0.9582（捕获 98.7%）；剔除 2 个 base 超时件后 22 件 Δ +0.083、捕获 97.4%。**确认集完成（confirm）**：36 张 fresh，base 0.8499 → selection 0.9669（Δ +0.117，95% CI +0.076..+0.163，捕获 99.1%，严重退化 0/36，可渲染 36/36）。**部署评估完成**：N=8 默认；N=6 成本备选；N≤4 不推荐。**部署接口 smoke 通过**（Modal L4）：N=8 单图约 166s（约 $0.037），选中 s7，无回退/超时。**部署决策**：部署优先；暂不 pin revision（不可复现风险已知）；F1-only；预算冻结，不再主动跑新实验。**Roadmap 登记**：h004 #16（自适应 Best-of-N 降本）、h005 #17（RFT/DPO 自蒸馏）、h006 #18（矢量评估/OOD）；规划未开工，开工前需 Sato 解冻/拍板。实例已关。
 - 预算：20k ~$34、全量 ~$270 超 $30/月，未拍板。
-- GitHub issues：仅 **#13 OPEN**（h003-A2 重启钩子，状态评论已留）；#1 #2 #5 已于 12-06 评论并关闭；#4 #6 #8 已于 12-05 关闭；#3 CLOSED。
+- GitHub issues：**#13 OPEN**（h003-A2 重启钩子，状态评论已留）、**#16 OPEN**（h004 已完成，待评论后关闭）；#1 #2 #5 已于 12-06 评论并关闭；#4 #6 #8 已于 12-05 关闭；#3 CLOSED。

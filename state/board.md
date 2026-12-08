@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-08 · h004 Gate success：质量 0.99691、0/36 严重退化、组合降本 97.2%
+> 正式冻结：prereg 单独 commit `03e3108`，receipt 由 Sato 签署（manifest sha 绑定）。正式 pilot：vLLM `n4(seed42) → n4(seed47) → greedy base`，tau=0.90（F1 0.9964、0/24 严重退化、停 4 比例 100%）。质量 Gate：confirm 36 件 F1 **0.99691**、严重退化 **0/36**。成本 Gate：vLLM 早停 **4.598s/图** vs HF 串行 **164.213s/图**，比值 **0.028**（降 **97.2%**）。机械终判 `h004_gate.py` = **success**，manifest/receipt/数据/输入图/逐行身份/smoke/标定复算全部通过。结论：`research/h004-adaptive-bestofn/conclusion.md`；证据：`runs/h004-bestofn/h004-gate/final/verdict.json`。边界：非盲、组合部署归因（批采样为主，早停内部收益小）、prefix caching 未证实、可信运行者、验证对象是 vLLM early harness 非生产命令。合计花费约 $1.5，在 $3 内。下一步：生产封装、同后端归因、issue #16 评论与关闭（待 Sato）。
+
 > ## 2026-12-08 · h004 第 4 轮评审 FAIL → Sato 裁决：可信运行者，冻结跑 Gate
 > 第 4 轮双谱系（codex 5 P0/6 P1；step-5 4 P0/7 P1）后，致命正确性 bug 已修：vLLM 时限单调时钟、未知 part/空哈希绕过、早停决定从首批 selector 复算、标定三方一致性/文件哈希/report 逐槽、HF 轨迹唯一槽、receipt 签名人与 human 占位。剩余为防恶意伪造级要求（运行凭证/nonce、逐件 GT 哈希、跨臂实时预算账本、smoke code hash）。Sato 裁决接受「可信运行者 + 结构/哈希/复算」威胁模型，写入 prereg limitations，不再加第 5 轮。下一步：Sato 填 `foreknowledge.human` → 格式闸 → prereg 单独 commit → commit 后重跑正式 pilot 标定 → manifest → receipt（绑定 manifest sha）→ Gate。预计 Gate 约 $1.1，累计约 $1.4，上限 $3。交接：`research/h004-adaptive-bestofn/FREEZE-HANDOFF.md`。
 

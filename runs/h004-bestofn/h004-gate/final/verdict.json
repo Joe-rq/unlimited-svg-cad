@@ -1,0 +1,66 @@
+{
+  "verdict": "success",
+  "tau": 0.9,
+  "checks": {
+    "global": [],
+    "calibration": [],
+    "quality": [],
+    "cost": []
+  },
+  "recomputed": {
+    "quality_mean_f1": 0.9969135396933021,
+    "quality_severe": 0,
+    "cost_ratio": 0.02799909818866034,
+    "cost_saving": 0.9720009018113397
+  },
+  "evidence": {
+    "manifest": {
+      "path": "research/h004-adaptive-bestofn/freeze-manifest.json",
+      "sha256": "4f30df1f34118440b0a73d06d39fc8a5b91b763fe266ada69244cdc96aeec979"
+    },
+    "receipt": {
+      "path": "research/h004-adaptive-bestofn/prereg.receipt.json",
+      "sha256": "7d52e994d25f27b128d24de335260dd03a9d63ecbfd249171543e265b2740d2f"
+    },
+    "pilot_rows": {
+      "path": "runs/h004-bestofn/h004-gate/final/pilot_base_rows.jsonl",
+      "sha256": "99a63194bd0e01988ff991e0b6848603d01f5c5bb0cb14364862d9ac995ffc12"
+    },
+    "pilot_summary": {
+      "path": "runs/h004-bestofn/h004-gate/final/pilot_base_summary.json",
+      "sha256": "871a4b2b608d6ce33f037091106be591656156ce303baf633ab44fe8f72d81fc"
+    },
+    "hf_rows": {
+      "path": "runs/h004-bestofn/h004-gate/final/hf_pilot_base_rows.jsonl",
+      "sha256": "75b98c5f9b1aceae67e53daca2ac9a19304a57584b39ffb569f6efa03e279064"
+    },
+    "hf_summary": {
+      "path": "runs/h004-bestofn/h004-gate/final/hf_base_summary.json",
+      "sha256": "dd9e40e7bf8237b8c1e7bc7a1c30d003a6f8a560af863f7132ca7b76f23163a2"
+    },
+    "vllm_rows": {
+      "path": "runs/h004-bestofn/h004-gate/final/cost_pilot_early_rows.jsonl",
+      "sha256": "01b6ed33d4b6bb55430755939464c480543e3567cb4d9636a89ac33be8a68a4e"
+    },
+    "vllm_summary": {
+      "path": "runs/h004-bestofn/h004-gate/final/cost_pilot_early_summary.json",
+      "sha256": "abf51a772b4e36bd7706e62457fd792c30692f395af0c2d85165c5cc2e4f20b1"
+    },
+    "quality_rows": {
+      "path": "runs/h004-bestofn/h004-gate/final/quality_confirm_early_rows.jsonl",
+      "sha256": "9ef4502f1995dde07f868ba58a3dc467c9f6b2f4cb69f9c2a51335a26bf5d47a"
+    },
+    "quality_summary": {
+      "path": "runs/h004-bestofn/h004-gate/final/quality_confirm_early_summary.json",
+      "sha256": "b04e84d4af2064e01aabc06436f88321a86d496b76f5822ec0e1b3d27cdb3dbf"
+    },
+    "calibration": {
+      "path": "runs/h004-bestofn/h004-gate/final/pilot_calibration.json",
+      "sha256": "6263a8e5f7e4f6afd63eb65239d95f8ba12c6abc4c7bc8868c700112e29a278d"
+    },
+    "calibration_report": {
+      "path": "runs/h004-bestofn/h004-gate/final/pilot_base_report.json",
+      "sha256": "49bd2f1e79dd998d2075817c68c8c50478e8011452dbce1ea67ec0bd8fc849bd"
+    }
+  }
+}
