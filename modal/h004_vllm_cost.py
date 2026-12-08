@@ -164,6 +164,11 @@ def bench(mode="base", tau=0.0, dataset="pilot", parts="",
           out_root="/data/runs/h004-vllm",
           revision=HF_REVISION, eval_base=False, max_minutes=45.0,
           attempt="a1"):
+    tau = float(tau)
+    eval_base = str(eval_base).lower() in ("1", "true", "yes")
+    mode = str(mode)
+    dataset = str(dataset)
+    attempt = str(attempt)
     sys.path.insert(0, "/root/scripts")
     from deploy_bestofn import (SVG_RE, input_mask, render_mask,
                                 selector_score)
@@ -187,10 +192,11 @@ def bench(mode="base", tau=0.0, dataset="pilot", parts="",
 
     import hashlib
     h = hashlib.sha256()
-    for rel in ("scripts/deploy_bestofn.py", "scripts/eval_render.py",
-                "modal/h004_vllm_cost.py",
-                "modal/patch_vllm_processor.py"):
-        h.update(Path("/root", rel).read_bytes())
+    for src in ("/root/scripts/deploy_bestofn.py",
+                "/root/scripts/eval_render.py",
+                "/root/h004_vllm_cost.py",
+                "/root/patch_vllm_processor.py"):
+        h.update(Path(src).read_bytes())
     code_sha = h.hexdigest()
 
     env = os.environ.copy()

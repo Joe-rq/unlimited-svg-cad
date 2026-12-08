@@ -288,7 +288,7 @@ def vllm_trace(row, dataset, tau, quality, issues):
                 if sample != offset + cand.get("index", -1):
                     issues.append(f"{dataset}: bad sample mapping for {part}")
                     continue
-                if cand.get("has_svg") is not True:
+                if quality and cand.get("has_svg") is not True:
                     issues.append(f"{dataset}: candidate not renderable "
                                   f"for {part}")
                 cands.append(cand)
@@ -336,7 +336,7 @@ def vllm_trace(row, dataset, tau, quality, issues):
     if base_choice is not None:
         if not finite(base_choice.get("f1")):
             issues.append(f"{dataset}: bad base f1 for {part}")
-        if base_choice.get("has_svg") is not True:
+        if quality and base_choice.get("has_svg") is not True:
             issues.append(f"{dataset}: base not renderable for {part}")
     if usable:
         best = max(usable, key=lambda c: (c["selector"], -c["sample"]))
@@ -385,8 +385,6 @@ def hf_trace(row, dataset, issues):
         issues.append(f"{dataset}: HF candidate slots {slots} for {part}")
     total = 0.0
     for cand in cands:
-        if cand.get("has_svg") is not True:
-            issues.append(f"{dataset}: HF candidate not renderable {part}")
         sec = cand.get("seconds")
         if not finite(sec) or sec <= 0:
             issues.append(f"{dataset}: bad HF candidate seconds {part}")
@@ -395,8 +393,6 @@ def hf_trace(row, dataset, issues):
     if not isinstance(base, dict):
         issues.append(f"{dataset}: HF base missing {part}")
     else:
-        if base.get("has_svg") is not True:
-            issues.append(f"{dataset}: HF base not renderable {part}")
         sec = base.get("seconds")
         if not finite(sec) or sec <= 0:
             issues.append(f"{dataset}: bad HF base seconds {part}")

@@ -50,6 +50,8 @@ def bench(mode: str = "base", tau: float = 0.0, dataset: str = "pilot",
           parts: str = "", out_root: str = "/data/runs/h004",
           revision: str = HF_REVISION, eval_base: bool = False,
           max_minutes: float = 90.0, attempt: str = "final"):
+    tau = float(tau)
+    eval_base = str(eval_base).lower() in ("1", "true", "yes")
     import os
     env = os.environ.copy()
     env["HF_HOME"] = "/data/hf-cache"
