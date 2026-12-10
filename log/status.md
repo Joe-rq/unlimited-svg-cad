@@ -22,7 +22,7 @@
 - h002 基线：probe3（5 张，F1 0.9252）→ full50（50 张，数字见 h002）；probe1/2 因 Volume 路径问题失败，教训见 `baseline-report.md`。
 - h002 微调：attempt `20055d77…`，500 步 / 4h21m / L4；评测结果 `runs/h002-finetune/eval-summary.md`。
 - h004 自适应早停：正式 pilot vLLM `n4+n4+base`；confirm 质量与 pilot 成本 Gate；verdict 与证据在 `runs/h004-bestofn/h004-gate/final/`；4 轮双谱系评审与响应在 `research/h004-adaptive-bestofn/review/`。
-- h006 评估侧准备（2026-12-09，$0 CPU）：`scripts/eval_vector_metrics.py`（结构感知的节点冗余/重合线段/SVG→DXF 完整性）+ 252 行扰动实验（dup 头部组期望 69.4% vs 随机 49.4%；**F1/selector 盲区实证**；argmax 顺序红利实证 36/36 vs 0/36）+ 20 件 Voron GPL-3.0 OOD 图纸数据准备（commit pin + sha256 校验，20/20 validated）；5 轮评审后带登记限制放行（`review-limitations.md`）；见 `research/h006-vector-eval/`。
+- h006 评估侧准备（2026-12-09，$0 CPU）：`scripts/eval_vector_metrics.py`（结构感知的节点冗余/重合线段/SVG→DXF 完整性）+ 252 行扰动实验（dup 头部组期望 67.1% vs 随机 49.4%；**F1/selector 盲区实证**；argmax 顺序红利实证 36/36 vs 0/36）+ 20 件 Voron GPL-3.0 OOD 图纸数据准备（commit pin + sha256 校验，20/20 validated）；5 轮 codex/GPT 评审 + Kimi 第二谱系独立复核（发现 2 P0 已修，dup 修正为 67.1%/88.7%），带登记限制放行（`review-limitations.md`）；见 `research/h006-vector-eval/`。
 - h003：A 仪器 `scripts/h003_vector_ac.py`；D 上界 `runs/h003/repair_bound.json`；B 冒烟曲线与 3 轮评审留痕在 `research/h003-structural/review/`；A2 WIP `scripts/h003_vector_ac2.py`。
 
 ## 论文

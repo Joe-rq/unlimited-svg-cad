@@ -434,8 +434,12 @@ def _shape_segments(el, tag, M):
     elif tag in ("circle", "ellipse"):
         cx = _px(g.get("cx"), 0.0)
         cy = _px(g.get("cy"), 0.0)
-        rx = _px(g.get("r"), 0.0) if tag == "circle" else _px(g.get("rx"), 0.0)
-        ry = _px(g.get("r"), 0.0) if tag == "circle" else _px(g.get("ry"), 0.0)
+        rx = _px(g.get("r"), 0.0) if tag == "circle" else _px(g.get("rx"))
+        ry = _px(g.get("r"), 0.0) if tag == "circle" else _px(g.get("ry"))
+        if tag == "ellipse" and rx is None:
+            rx = ry  # SVG 2: auto-inherited radius
+        if tag == "ellipse" and ry is None:
+            ry = rx
         rx, ry = rx or 0.0, ry or 0.0
         if rx <= 0 or ry <= 0:
             raw = []  # SVG 2: zero radius renders nothing
@@ -474,6 +478,14 @@ def _is_background(node):
     fill = (node.get("fill") or "").strip().lower()
     stroke = (node.get("stroke") or "").strip().lower()
     return fill in ("white", "#fff", "#ffffff") and stroke in ("", "none")
+
+
+def _zero_paint(node):
+    """fill:none + stroke:none draws nothing; such geometry must not
+    enter ink denominators or DXF coverage."""
+    fill = (node.get("fill") or "").strip().lower()
+    stroke = (node.get("stroke") or "").strip().lower()
+    return fill == "none" and stroke == "none"
 
 
 def _use_target(ids, node):
@@ -540,7 +552,7 @@ def _parse_svg_safe(text):
         if tag in UNMAPPABLE_TAGS:
             return
         if tag in GEOM_TAGS:
-            if hidden_vis or _is_background(node):
+            if hidden_vis or _is_background(node) or _zero_paint(node):
                 return
             M2 = mat_mul(M, parse_transform(node.get("transform")))
             try:
@@ -555,8 +567,10 @@ def _parse_svg_safe(text):
                 else:
                     ss = _shape_segments(node, tag, M2)
                     if ss:
-                        subpaths.append({"segs": ss,
-                                         "closed": tag == "polygon"})
+                        subpaths.append(
+                            {"segs": ss,
+                             "closed": tag in ("polygon", "rect",
+                                               "circle", "ellipse")})
                         segs.extend(ss)
             except (ValueError, IndexError):
                 pass
@@ -733,6 +747,7 @@ def dup_segment_ratio(segs):
             tb = ux * m["b"][0] + uy * m["b"][1]
             ivs.append((min(ta, tb), max(ta, tb), m))
         bounds = sorted({x for lo, hi, _ in ivs for x in (lo, hi)})
+        cluster_dup = 0.0
         for k in range(len(bounds) - 1):
             lo, hi = bounds[k], bounds[k + 1]
             span = hi - lo
@@ -744,9 +759,11 @@ def dup_segment_ratio(segs):
                 continue
             clique = _max_clique_size(covering)
             if clique >= 2:
-                dup += (clique - 1) * span
-    if dup < OVERLAP_EPS:
-        return 0.0, total
+                cluster_dup += (clique - 1) * span
+        # per-cluster threshold (OVERLAP_EPS is documented as
+        # "minimum per-cluster duplicate length")
+        if cluster_dup >= OVERLAP_EPS:
+            dup += cluster_dup
     return dup, total
 
 
@@ -793,7 +810,7 @@ def dxf_completeness(text):
             return False
         M2 = mat_mul(M, parse_transform(node.get("transform")))
         if tag in GEOM_TAGS:
-            if hidden_vis or _is_background(node):
+            if hidden_vis or _is_background(node) or _zero_paint(node):
                 return False
             try:
                 segs = [(a, b) for a, b in _shape_segments(node, tag, M2)
@@ -826,6 +843,9 @@ def dxf_completeness(text):
             if produced:
                 out["dxf_n_use"] += 1
                 return True
+            if len(list(target)) == 0 and not (target.text or "").strip():
+                return False  # empty definition (pdftocairo space glyph):
+                              # nothing drawn, nothing unmappable
             if out["dxf_n_unmapped"] == before:
                 out["dxf_n_unmapped"] += 1  # no inner failure was counted
             return False

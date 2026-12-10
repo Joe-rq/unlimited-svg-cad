@@ -226,6 +226,8 @@ def main():
         if not pdf.is_file():
             repo, path, expected = src
             ref, commit = PIN[repo]
+            for ext in ("svg", "png", "txt"):
+                (out_dir / ext / f"{part_id}.{ext}").unlink(missing_ok=True)
             rec = {"part_id": part_id,
                    "source_repo": repo, "source_ref": ref,
                    "source_commit": commit,
@@ -271,6 +273,8 @@ def main():
             "source_url": f"https://github.com/{repo}/blob/{commit}/{path}",
             "source_license": LICENSE})
         if actual_sha != expected_sha:
+            for ext in ("svg", "png", "txt"):
+                (out_dir / ext / f"{part_id}.{ext}").unlink(missing_ok=True)
             rec.update({"extraction_status": "rejected",
                         "reason": "sha256 mismatch against pinned list"})
             parts.append(rec)
