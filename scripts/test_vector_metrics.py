@@ -172,6 +172,25 @@ class DupSegmentTest(unittest.TestCase):
         self.assertGreater(a[0], 99.0)
         self.assertAlmostEqual(a[0], b[0], places=3)
 
+    def test_per_cluster_threshold(self):
+        # Two unrelated line families with 0.6 px overlap each: each
+        # cluster is below the 1 px threshold and must contribute 0.
+        dup, total = self._ratio(
+            '<path d="M0 0L10 0 M9.4 0L20 0 M0 20L10 20 M9.4 20L20 20" '
+            'fill="none" stroke="#000"/>')
+        self.assertAlmostEqual(dup, 0.0, places=9)
+
+    def test_zero_paint_not_in_denominator(self):
+        # fill:none stroke:none draws nothing; a long invisible line must
+        # not dilute the duplicate ratio.
+        segs, _ = _parse_svg_safe(svg(
+            '<path d="M0 0L100 0" fill="none" stroke="#000"/>'
+            '<path d="M0 0L100 0" fill="none" stroke="#000"/>'
+            '<path d="M0 100L10000 100" fill="none" stroke="none"/>'))
+        dup, total = dup_segment_ratio(segs)
+        self.assertGreater(dup / total, 0.4)
+        self.assertLess(total, 600)  # two 100-unit lines at 512 scale
+
     def test_opposite_slopes_same_cluster(self):
         dup, total = self._ratio(
             '<path d="M 0 0 L 100 .2 M 0 0 L 100 -.2" fill="none" stroke="#000"/>')
@@ -259,6 +278,16 @@ class DxfCompletenessTest(unittest.TestCase):
         self.assertEqual(out["dxf_elem_coverage"], 1.0)
         self.assertGreater(out["dxf_n_entities"], 0)
 
+    def test_empty_use_target_ignored(self):
+        # pdftocairo space glyphs: an empty <g> target draws nothing and
+        # must not be counted as an unmappable leaf.
+        out = dxf_completeness(svg(
+            '<defs><g id="space"/></defs>'
+            '<path d="M0 0L10 0" fill="none" stroke="#000"/>'
+            '<use href="#space"/>'))
+        self.assertEqual(out["dxf_n_unmapped"], 0)
+        self.assertEqual(out["dxf_elem_coverage"], 1.0)
+
     def test_use_cycle_is_unmapped(self):
         out = dxf_completeness(svg(
             '<defs><g id="loop"><use href="#loop"/></g></defs>'
@@ -272,6 +301,18 @@ class DxfCompletenessTest(unittest.TestCase):
             '<use href="#s0"/>'))
         self.assertEqual(out["dxf_n_use"], 1)
         self.assertGreater(out["dxf_n_entities"], 0)
+
+    def test_rect_closed_like_path_z(self):
+        rect = metrics_for_svg(svg(
+            '<rect x="10" y="10" width="20" height="30" fill="none" stroke="#000"/>'))
+        pathz = metrics_for_svg(svg(
+            '<path d="M10 10 H30 V40 H10 Z" fill="none" stroke="#000"/>'))
+        self.assertEqual(rect["n_nodes"], pathz["n_nodes"])
+
+    def test_single_radius_ellipse(self):
+        row = metrics_for_svg(svg(
+            '<ellipse cx="0" cy="0" rx="20" fill="none" stroke="#000"/>'))
+        self.assertTrue(row["vector_ok"])
 
     def test_polygon_closed_like_path_z(self):
         poly = metrics_for_svg(svg(
