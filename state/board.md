@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-09 · h006 发车（#18）：矢量指标 + 扰动实验 + OOD 数据准备（$0，未提交）
+> 范围：预算冻结下的评估侧准备（Sato 拍板：维持冻结，仅 $0；P2 数据源=开源项目 PDF 图纸）。Phase 1 产物完成，5 轮 codex/GPT 评审（P0 5→4→3→2→3；前四轮全修，第五轮剩余登记）；Sato 裁决带登记限制放行（`review-limitations.md`）：`scripts/eval_vector_metrics.py`（结构感知解析：子路径 M/Z、自适应细分、S/T 族反射、弧长采样；节点冗余/重合线段/SVG→DXF 完整性）+ 63 单测 + 36 件 GT 自检（两次逐位一致）+ 252 行扰动实验（解析期望，无抽签）。结论：**F1/selector 盲区成立**（add/split_dup 的 F1=1.0、selector=1.0，平均重合比例 1.85×/10.4× 基线）；`dup_seg_len_ratio` 头部组期望 **69.4% vs 随机 49.4%（+19.9pp）**、完全并列组 **91.5% vs 59.7%（+31.8pp）**；**但所选候选期望 GT F1 比随机低约 0.02 个百分点（0.998917 vs 0.999149）——结构健康过滤器而非 F1 优化器**；`node_redundancy` 仅 +2.4~3.1pp 不推荐；dxf 指标本池无区分度。**argmax 顺序红利实证：同批数据正向 36/36、反向 0/36。** Phase 2 数据准备完成：20 件 Voron GPL-3.0 PDF（commit pin + 逐件 sha256 + 退出码/PNG/文字层三态校验）全部 validated；入库清单 `research/h006-vector-eval/ood-manifest.json`；生成与盲评待预算解冻。Phase 3 Stage 2 未启动（Gate 未满足）。纪律：`eval_render.py` 冻结链零改动（git diff 实证）。文档：`research/h006-vector-eval/`。第二谱系 harness 本机均不可用（StepFun 配额/GLM 卡死/DeepSeek 余额/Qwen 无输出），如实登记。待办：issue #18 结果评论、commit/push。
+
 > ## 2026-12-08 · h004 Gate success：质量 0.99691、0/36 严重退化、组合降本 97.2%
 > 正式冻结：prereg 单独 commit `03e3108`，receipt 由 Sato 签署（manifest sha 绑定）。正式 pilot：vLLM `n4(seed42) → n4(seed47) → greedy base`，tau=0.90（F1 0.9964、0/24 严重退化、停 4 比例 100%）。质量 Gate：confirm 36 件 F1 **0.99691**、严重退化 **0/36**。成本 Gate：vLLM 早停 **4.598s/图** vs HF 串行 **164.213s/图**，比值 **0.028**（降 **97.2%**）。机械终判 `h004_gate.py` = **success**，manifest/receipt/数据/输入图/逐行身份/smoke/标定复算全部通过。结论：`research/h004-adaptive-bestofn/conclusion.md`；证据：`runs/h004-bestofn/h004-gate/final/verdict.json`。边界：非盲、组合部署归因（批采样为主，早停内部收益小）、prefix caching 未证实、可信运行者、验证对象是 vLLM early harness 非生产命令。合计花费约 $1.5，在 $3 内。下一步：生产封装、同后端归因、issue #16 评论与关闭（待 Sato）。
 
