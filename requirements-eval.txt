@@ -1,0 +1,3 @@
+# h006 CPU evaluation only: NOT installed into the h004 Modal image
+# (requirements.txt is read by modal/h004_cost.py; keep it frozen).
+ezdxf==1.4.5
