@@ -1,0 +1,732 @@
+{
+  "config": {
+    "gen_dir": "_tmp/20261209-issue18/ood-eval/gen",
+    "ood_dir": "_tmp/20261209-issue18/ood",
+    "eval": "512px tol=2 ink=200"
+  },
+  "summary": {
+    "n": 20,
+    "renderable_rate": 1.0,
+    "line_f1_renderable_mean": 0.8848,
+    "line_f1_all_mean": 0.8848,
+    "text_present_rate": 1.0,
+    "token_recall_mean": 0.9226,
+    "numeric_recall_mean": 0.9863,
+    "dup_ratio_mean": 0.0211,
+    "node_redundancy_mean": 0.4073,
+    "dxf_coverage_mean": 0.9977
+  },
+  "rows": [
+    {
+      "part": "trident-buildplate-250",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.9311013599030872,
+        "ink_gt": 7944,
+        "ink_gen": 12076
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 574,
+        "node_redundancy": 0.6689895470383276,
+        "dup_seg_len_ratio": 0.03456493009241654,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 52
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 52,
+        "ref_tokens": 140,
+        "ref_unique": 107,
+        "token_recall": 0.9159,
+        "ref_numeric_unique": 18,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "254.0",
+          "164.5",
+          "127.0",
+          "89.5",
+          "254.0",
+          "205.0",
+          "247.0",
+          "7.0 TYP"
+        ]
+      }
+    },
+    {
+      "part": "trident-buildplate-300",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.945312225531431,
+        "ink_gt": 8161,
+        "ink_gen": 11233
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 672,
+        "node_redundancy": 0.7142857142857143,
+        "dup_seg_len_ratio": 0.023445204303696218,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 52
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 52,
+        "ref_tokens": 140,
+        "ref_unique": 107,
+        "token_recall": 0.9252,
+        "ref_numeric_unique": 18,
+        "numeric_recall": 0.9444,
+        "text_preview": [
+          "A",
+          "A",
+          "℄",
+          "304.0",
+          "189.5",
+          "152.0",
+          "114.5",
+          "304.0"
+        ]
+      }
+    },
+    {
+      "part": "trident-buildplate-350",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.9289267894095445,
+        "ink_gt": 8109,
+        "ink_gen": 11497
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 685,
+        "node_redundancy": 0.7007299270072993,
+        "dup_seg_len_ratio": 0.02310174325609974,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 52
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 52,
+        "ref_tokens": 140,
+        "ref_unique": 107,
+        "token_recall": 0.9159,
+        "ref_numeric_unique": 18,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "℄",
+          "354.0",
+          "214.5",
+          "177.0",
+          "139.5",
+          "354.0",
+          "305.0",
+          "7.0 TYP"
+        ]
+      }
+    },
+    {
+      "part": "v0-bottom-panel",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.7847120795255015,
+        "ink_gt": 934,
+        "ink_gen": 2366
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 275,
+        "node_redundancy": 0.6981818181818182,
+        "dup_seg_len_ratio": 0.01972026990038648,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 5
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 5,
+        "ref_tokens": 6,
+        "ref_unique": 5,
+        "token_recall": 1.0,
+        "ref_numeric_unique": 4,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "196.86",
+          "213.00",
+          "213.00",
+          "196.91",
+          "R8.00"
+        ]
+      }
+    },
+    {
+      "part": "v0-buildplate",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.8879093914905308,
+        "ink_gt": 1476,
+        "ink_gen": 2564
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 382,
+        "node_redundancy": 0.7539267015706806,
+        "dup_seg_len_ratio": 0.007865557540804206,
+        "dxf_elem_coverage": 0.9545454545454546,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 9
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 9,
+        "ref_tokens": 24,
+        "ref_unique": 22,
+        "token_recall": 1.0,
+        "ref_numeric_unique": 4,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "110.00",
+          "120.00",
+          "110.00",
+          "120.00",
+          "Drill Through and Counter-Bore for M3 SHCS",
+          "3 Places",
+          "Thermal Fuse Hole Must",
+          "Be Outside This Area"
+        ]
+      }
+    },
+    {
+      "part": "v0-deck-panel",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.8479912213487716,
+        "ink_gt": 1110,
+        "ink_gen": 1773
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 223,
+        "node_redundancy": 0.5022421524663677,
+        "dup_seg_len_ratio": 0.011893348104646805,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 9
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 9,
+        "ref_tokens": 14,
+        "ref_unique": 12,
+        "token_recall": 0.8333,
+        "ref_numeric_unique": 8,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "87.00",
+          "15.00",
+          "172.00",
+          "24.00",
+          "18.00",
+          "209.00",
+          "6.00 2Plc",
+          "6.00 2Plc"
+        ]
+      }
+    },
+    {
+      "part": "v0-front-door",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.8814589665653495,
+        "ink_gt": 2373,
+        "ink_gen": 3496
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 206,
+        "node_redundancy": 0.0,
+        "dup_seg_len_ratio": 0.0,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 2
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 2,
+        "ref_tokens": 4,
+        "ref_unique": 4,
+        "token_recall": 0.5,
+        "ref_numeric_unique": 2,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "212.00",
+          "239.00"
+        ]
+      }
+    },
+    {
+      "part": "v0-hotend-mount",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.7075385698067228,
+        "ink_gt": 2441,
+        "ink_gen": 7320
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 440,
+        "node_redundancy": 0.0,
+        "dup_seg_len_ratio": 0.08452245087891849,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 21
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 21,
+        "ref_tokens": 27,
+        "ref_unique": 26,
+        "token_recall": 1.0,
+        "ref_numeric_unique": 13,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "30.80",
+          "25.00",
+          "1.40",
+          "3.50",
+          "21.50",
+          "58.50",
+          "50°",
+          "Ø 3.40"
+        ]
+      }
+    },
+    {
+      "part": "v0-lower-rear-panel",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.9182292163849946,
+        "ink_gt": 2124,
+        "ink_gen": 2785
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 28,
+        "node_redundancy": 0.0,
+        "dup_seg_len_ratio": 0.0,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 3
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 3,
+        "ref_tokens": 5,
+        "ref_unique": 5,
+        "token_recall": 1.0,
+        "ref_numeric_unique": 2,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "212.00",
+          "185.00",
+          "LOWER REAR PANEL"
+        ]
+      }
+    },
+    {
+      "part": "v0-mid-panel",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.7051921938896449,
+        "ink_gt": 1047,
+        "ink_gen": 3366
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 437,
+        "node_redundancy": 0.6956521739130435,
+        "dup_seg_len_ratio": 0.010566919459810111,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 10
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 10,
+        "ref_tokens": 14,
+        "ref_unique": 13,
+        "token_recall": 0.8462,
+        "ref_numeric_unique": 10,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "69.00",
+          "170.00",
+          "230.00",
+          "77.50",
+          "63.00",
+          "22.00",
+          "21.00",
+          "20.95"
+        ]
+      }
+    },
+    {
+      "part": "v0-motor-panel",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.9091036495882726,
+        "ink_gt": 1075,
+        "ink_gen": 2033
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 477,
+        "node_redundancy": 0.5157232704402516,
+        "dup_seg_len_ratio": 0.012899105020568152,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 9
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 9,
+        "ref_tokens": 13,
+        "ref_unique": 13,
+        "token_recall": 1.0,
+        "ref_numeric_unique": 9,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "122.00",
+          "116.00",
+          "20.00",
+          "10.00",
+          "37.00",
+          "16.50",
+          "18.50",
+          "R5.00"
+        ]
+      }
+    },
+    {
+      "part": "v0-side-panel",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.8629360379302717,
+        "ink_gt": 2246,
+        "ink_gen": 3218
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 28,
+        "node_redundancy": 0.0,
+        "dup_seg_len_ratio": 0.0,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 3
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 3,
+        "ref_tokens": 4,
+        "ref_unique": 4,
+        "token_recall": 1.0,
+        "ref_numeric_unique": 2,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "212.00",
+          "230.00",
+          "SIDE PANEL"
+        ]
+      }
+    },
+    {
+      "part": "v0-tophat-panels",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.7459637827171663,
+        "ink_gt": 4216,
+        "ink_gen": 7305
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 56,
+        "node_redundancy": 0.0,
+        "dup_seg_len_ratio": 0.0,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 8
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 8,
+        "ref_tokens": 15,
+        "ref_unique": 10,
+        "token_recall": 0.9,
+        "ref_numeric_unique": 1,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "212.00",
+          "212.00",
+          "212.00",
+          "TOP HAIGHT - 9mm",
+          "TOPHAT",
+          "TOP PANEL x1",
+          "TOPHAT",
+          "SIDE PANEL x4"
+        ]
+      }
+    },
+    {
+      "part": "v0-upper-rear-panel",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.979859535501472,
+        "ink_gt": 1594,
+        "ink_gen": 2282
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 28,
+        "node_redundancy": 0.0,
+        "dup_seg_len_ratio": 0.0,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 3
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 3,
+        "ref_tokens": 5,
+        "ref_unique": 5,
+        "token_recall": 1.0,
+        "ref_numeric_unique": 2,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "212.00",
+          "63.00",
+          "Upper Rear Panel"
+        ]
+      }
+    },
+    {
+      "part": "v2-back-panel",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.9506540200627474,
+        "ink_gt": 2687,
+        "ink_gen": 3224
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 52,
+        "node_redundancy": 0.0,
+        "dup_seg_len_ratio": 0.005616072463248715,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 4
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 4,
+        "ref_tokens": 8,
+        "ref_unique": 6,
+        "token_recall": 1.0,
+        "ref_numeric_unique": 2,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "(Frame Height - 27mm)",
+          "(Frame Width -27mm)",
+          "147",
+          "42.5"
+        ]
+      }
+    },
+    {
+      "part": "v2-bottom-panel",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.9820401806244339,
+        "ink_gt": 2257,
+        "ink_gen": 2914
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 350,
+        "node_redundancy": 0.7571428571428571,
+        "dup_seg_len_ratio": 0.009476607500555954,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 7
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 7,
+        "ref_tokens": 13,
+        "ref_unique": 11,
+        "token_recall": 0.9091,
+        "ref_numeric_unique": 6,
+        "numeric_recall": 0.8333,
+        "text_preview": [
+          "24.6",
+          "26.6",
+          "17",
+          "120",
+          "R27.5",
+          "(Frame Depth 4.1)",
+          "(Frame Width -41)"
+        ]
+      }
+    },
+    {
+      "part": "v2-buildplate-250",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.9279753947152358,
+        "ink_gt": 7938,
+        "ink_gen": 11865
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 801,
+        "node_redundancy": 0.7191011235955056,
+        "dup_seg_len_ratio": 0.12436208398308954,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 54
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 54,
+        "ref_tokens": 145,
+        "ref_unique": 108,
+        "token_recall": 0.9352,
+        "ref_numeric_unique": 19,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "254.0",
+          "202.0",
+          "164.5",
+          "89.5",
+          "52.0",
+          "(75.0)",
+          "(150.0)",
+          "(150.0)"
+        ]
+      }
+    },
+    {
+      "part": "v2-buildplate-300",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.9351932124868834,
+        "ink_gt": 8118,
+        "ink_gen": 11414
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 807,
+        "node_redundancy": 0.7137546468401487,
+        "dup_seg_len_ratio": 0.029024016287678187,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 51
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 51,
+        "ref_tokens": 145,
+        "ref_unique": 108,
+        "token_recall": 0.9259,
+        "ref_numeric_unique": 19,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "305.0",
+          "227.5",
+          "190.0",
+          "115.0",
+          "77.5",
+          "(75.0)",
+          "(150.0)",
+          "(150.0)"
+        ]
+      }
+    },
+    {
+      "part": "v2-buildplate-350",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.9205205834659148,
+        "ink_gt": 8073,
+        "ink_gen": 11215
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 679,
+        "node_redundancy": 0.7069219440353461,
+        "dup_seg_len_ratio": 0.011940153671456497,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 52
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 52,
+        "ref_tokens": 145,
+        "ref_unique": 108,
+        "token_recall": 0.9167,
+        "ref_numeric_unique": 19,
+        "numeric_recall": 0.9474,
+        "text_preview": [
+          "355.0",
+          "252.5",
+          "215.0",
+          "140.0",
+          "102.5",
+          "70.0 TYP",
+          "355.0",
+          "341.0"
+        ]
+      }
+    },
+    {
+      "part": "v2-deck-panel",
+      "geometry": {
+        "renderable": true,
+        "line_f1": 0.9441542495939113,
+        "ink_gt": 3280,
+        "ink_gen": 4821
+      },
+      "vector": {
+        "vector_ok": true,
+        "n_nodes": 285,
+        "node_redundancy": 0.0,
+        "dup_seg_len_ratio": 0.012103584578019461,
+        "dxf_elem_coverage": 1.0,
+        "dxf_audit_ok": true,
+        "dxf_n_text": 14
+      },
+      "text": {
+        "text_present": true,
+        "n_text_elems": 14,
+        "ref_tokens": 19,
+        "ref_unique": 14,
+        "token_recall": 0.9286,
+        "ref_numeric_unique": 9,
+        "numeric_recall": 1.0,
+        "text_preview": [
+          "19.5",
+          "34.5",
+          "75",
+          "75",
+          "60",
+          "60",
+          "16",
+          "10"
+        ]
+      }
+    }
+  ]
+}
