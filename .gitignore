@@ -67,3 +67,4 @@ _tmp/
 runs/h006/*
 !runs/h006/metrics_gt36.json
 !runs/h006/perturbation_report.json
+!runs/h006/ood_report.json
