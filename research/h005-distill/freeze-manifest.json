@@ -1,0 +1,38 @@
+{
+  "created": "2026-12-13",
+  "prereg_id": "20261212-distill-rft",
+  "prereg_commit": "528b07d",
+  "prereg_sha256": "aaecbc66745f426e2a3085eca47fb47235bdd0c43054be1e2c4ec15c172d06f7",
+  "scripts": {
+    "modal/h005_sample.py": "9ad83c8d70021e96b7445822b51febdcd150ba309b045adcaa64775c772fdaae",
+    "scripts/h005_calibrate.py": "ddafbb2a48a9e65979cbd6e13b86a161c9c634e7453962076da90fd3d67ba546",
+    "scripts/h005_prepare_train.py": "5ff904a30a4692e4aa0946788f1f2edb7f6c1a3bf5a7f52cfafd7eff2448c6ac",
+    "scripts/h005_train.py": "2f8d27704d462604b6b71cd2376b83164eaae0c9ff2370446f2279e4048bf825",
+    "scripts/h005_eval.py": "5d3c1bbdde4d47c11b481a6e5a589c92c5da9bc810659593636b5142dcee56b5",
+    "scripts/eval_render.py": "739460035d5981c0336241183c2cf4416a5ef1ffd6da3a9d99a1e63aca984b08",
+    "scripts/eval_vector_metrics.py": "076c9eb516ab9c6a6371cb8680aff313f46db9b3e7f2fc5bdc2ab671f0d603fb",
+    "scripts/deploy_bestofn.py": "67d11357c3b19022c1faff5f16960efd90b3f646e7ddc893721549b51c55534b",
+    "scripts/h003_vector_ac2.py": "12249e33f703710602d5545f40dc27c1d9ee3744a3d4a61377c662325c1c7ce7",
+    "modal/patch_vllm_processor.py": "ba9751c0d4dc1f1afdfe497a877329c8d9d775a5bdad82b789a5259ba3ca6c61"
+  },
+  "datasets": {
+    "candidates_full": {
+      "path": "runs/h005-sample/candidates.jsonl",
+      "sha256": "82f4495a6de4211904bab0df7d8e0d785e2998d5b45fcabb74c33b7bfe7f5e71",
+      "n_rows": 2903
+    },
+    "train_rft": {
+      "path": "runs/h005/train_rft.jsonl",
+      "sha256": "21a4b2780204750f71499ba0892c764d03e6a0f680a30282ad2cf9d21847d003",
+      "n_rows": 232
+    },
+    "calibration_full": {
+      "path": "runs/h005/calibration-full.json",
+      "sha256": "689cec42e18976d1fec628cbc1c4e74405bf9837b76cce6d59d1ca5999fe7ed8"
+    }
+  },
+  "base_model": "baidu/Unlimited-SVG",
+  "base_model_revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+  "tau_dup": 0.21897890003310264,
+  "calibration_rule": "median (numpy linear) of renderable && selector>=0.95 candidates, capped at 0.25"
+}
