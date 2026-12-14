@@ -1,0 +1,20 @@
+# h005 RFT pilot config (independent of h002's frozen lora_h002_finetune.yaml)
+data: runs/h005/train_rft.jsonl
+image_root: /data/cadvg/images
+base_model: baidu/Unlimited-SVG
+base_model_revision: b639846504cd82058351bd2db65da17c4a848b6c
+freeze_vision: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lr: 1.5e-5
+lr_scheduler: cosine
+warmup_ratio: 0.05
+epochs: 1
+batch_size: 1
+grad_accum: 8
+max_seq_len: 3072
+save_steps: 125
+save_total_limit: 2
+output_dir: runs/h005-rft
+logging_steps: 20
