@@ -1,0 +1,188 @@
+{
+  "created": "2026-12-15T11:22:43",
+  "prereg_id": "20261212-distill-rft",
+  "prereg": "research/h005-distill/prereg.md",
+  "prereg_commit": "177b313",
+  "prereg_sha256": "aaecbc66745f426e2a3085eca47fb47235bdd0c43054be1e2c4ec15c172d06f7",
+  "code_commit": "8c0c86d7660089fca898369aa53b6dce3f85b2c6",
+  "supersedes": {
+    "path": "research/h005-distill/freeze-manifest-1000.json",
+    "sha256": "4fbde5cb1c42f824eedfe25d8d1c53bb2b251cb38ba9f2f282445becd9df9b27",
+    "reason": "explicit UTF-8 model patch I/O after 0-step infrastructure failure; no Gate threshold change"
+  },
+  "previous_receipt_inconsistency": {
+    "path": "research/h005-distill/prereg.receipt.json",
+    "declared_prereg_commit": "528b07d",
+    "declared_commit_blob_sha256": "81498a3319b01d05ace2152ad9fba1c1527677872a03e34c142c733d73104295",
+    "signed_file_sha256": "aaecbc66745f426e2a3085eca47fb47235bdd0c43054be1e2c4ec15c172d06f7",
+    "actual_content_commit": "177b313"
+  },
+  "scripts": {
+    "modal/h005_sample.py": "9ad83c8d70021e96b7445822b51febdcd150ba309b045adcaa64775c772fdaae",
+    "modal/patch_vllm_processor.py": "ba9751c0d4dc1f1afdfe497a877329c8d9d775a5bdad82b789a5259ba3ca6c61",
+    "scripts/h005_calibrate.py": "bb97e4daf1c30113a0598db535578d418da7a0787fe6d252c2babe38dd67ff22",
+    "scripts/h005_prepare_train.py": "276cfe6db9d5a9cbe6a5d90fa24c937cae1ec8b9c671c95d92cdb3ce0bd2de12",
+    "scripts/h005_train.py": "7eb5be6e7ec46b7cd58a7eb6e440e6b5dddab2485b4a6ae6c61182467b330b87",
+    "scripts/h005_eval.py": "8e4197a1eebfef92b6921b3beef95649213a5e53db4828a78e4092b3f1b70753",
+    "scripts/h005_common.py": "ab7166a01fc151b4f6ad8d839bde3189044f99eaf91696b270f9d706ff72a85c",
+    "scripts/h005_freeze_manifest.py": "d877fc5aae1e7e1aef124b2f937a5d509f0822e6d4d2be723ebe1758eb41d196",
+    "scripts/test_h005_pipeline.py": "73a55857fbc16c4d360419ae1abe1391948f14ffff14befb7142f8e75359cebb",
+    "scripts/eval_render.py": "739460035d5981c0336241183c2cf4416a5ef1ffd6da3a9d99a1e63aca984b08",
+    "scripts/eval_vector_metrics.py": "076c9eb516ab9c6a6371cb8680aff313f46db9b3e7f2fc5bdc2ab671f0d603fb",
+    "scripts/deploy_bestofn.py": "67d11357c3b19022c1faff5f16960efd90b3f646e7ddc893721549b51c55534b",
+    "scripts/h003_vector_ac2.py": "12249e33f703710602d5545f40dc27c1d9ee3744a3d4a61377c662325c1c7ce7"
+  },
+  "config": {
+    "path": "configs/h005_rft.yaml",
+    "sha256": "f66003bad57fd6fa2dca0027112a494fbe942f28b4005b148ee231b613b6e5a0"
+  },
+  "datasets": {
+    "source_1000": {
+      "path": "_tmp/20261204-ac-overlays/data/h002_finetune_1000.jsonl",
+      "sha256": "cbf7074c57b6bec93d70a5ad221894303f485376af5f1f3418812fb815644cf4",
+      "n_rows": 1000
+    },
+    "candidates_1000": {
+      "path": "runs/h005-sample/candidates.jsonl",
+      "local_evidence": "_tmp/h005-candidates-1000.jsonl",
+      "sha256": "f15880c69de1ede10c173d8adc15ba2b1a86ba4b19155d3e223802822861698c",
+      "n_rows": 8000,
+      "n_parts": 1000,
+      "n_unique_keys": 8000
+    },
+    "train_rft_1000": {
+      "path": "runs/h005/train_rft_1000.jsonl",
+      "sha256": "a76d44102a6e2009c77007ec90cef2e5749135c802c9010da9add36590e3f108",
+      "n_rows": 687,
+      "proof_path": "runs/h005/train_rft_1000.proof.json",
+      "proof_sha256": "81a1f2a615789ca1a25bc310d274f09c8a844e56af03b0037e3a143331ba8d95"
+    },
+    "smoke8": {
+      "jsonl": "_tmp/20261206-bestofn/fresh24.jsonl",
+      "jsonl_sha256": "bbf725bbe71f8b6728fc981bac6d14a88dea771fea2294cfa606fcf4b05d0984",
+      "n_rows": 8,
+      "stems": [
+        "00005782_FrontTopRight",
+        "00006859_FrontTopRight",
+        "00010247_FrontTopRight",
+        "00013325_FrontTopRight",
+        "00014720_FrontTopRight",
+        "00015385_FrontTopRight",
+        "00015695_FrontTopRight",
+        "00017271_FrontTopRight"
+      ],
+      "images_dir": "_tmp/20261206-bestofn/images",
+      "images_sha256": {
+        "00005782_FrontTopRight": "5e3e8e5777424de931a343f74e25c907a977656a20c6f73a739110408ce09af3",
+        "00006859_FrontTopRight": "22a72830e06a45f322ad2f175b2a917c70a5664892bec680b95c18ab7311b305",
+        "00010247_FrontTopRight": "b3751accd6304d594a99a1ef2ed35d3dea2f38310cd497c7addb100ca21e734e",
+        "00013325_FrontTopRight": "91a80d36a0e9350260813305d7dc9c40b5eb1ca4c76cb8971e27518d5c4d9e9f",
+        "00014720_FrontTopRight": "bf4d10ffe867b6f68003d204f7b261cc6d2b2a2d4db94683e0ce9601dce504bc",
+        "00015385_FrontTopRight": "fa8f9e6df649c1a5ba9a4dd61bc8a3f47267f34bc5c1978ac4eb99999120ad0d",
+        "00015695_FrontTopRight": "d15ce8091db02a407547c5ccf23f7649701bf140ddc47c617487c8b02f32e8dd",
+        "00017271_FrontTopRight": "9a6bf3094f79ae6224a03ca17cbfe6244d71cff2dbd9c0cdc10a4838a1ebfbe9"
+      }
+    },
+    "confirm36": {
+      "jsonl": "_tmp/20261206-confirm36/confirm36.jsonl",
+      "jsonl_sha256": "163e8064ae4bede31d514b41eddaf2f1945eb981741ec3b39525dcb27dcd97f8",
+      "n_rows": 36,
+      "stems": [
+        "00001014_FrontTopRight",
+        "00003117_FrontTopRight",
+        "00003212_FrontTopRight",
+        "00005419_FrontTopRight",
+        "00005826_FrontTopRight",
+        "00006215_FrontTopRight",
+        "00008434_FrontTopRight",
+        "00008453_FrontTopRight",
+        "00008914_FrontTopRight",
+        "00009998_FrontTopRight",
+        "00014949_FrontTopRight",
+        "00015702_FrontTopRight",
+        "00016895_FrontTopRight",
+        "00016981_FrontTopRight",
+        "00017140_FrontTopRight",
+        "00017873_FrontTopRight",
+        "00020351_FrontTopRight",
+        "00020735_FrontTopRight",
+        "00020856_FrontTopRight",
+        "00021925_FrontTopRight",
+        "00026645_FrontTopRight",
+        "00026790_FrontTopRight",
+        "00027804_FrontTopRight",
+        "00030368_FrontTopRight",
+        "00031336_FrontTopRight",
+        "00032221_FrontTopRight",
+        "00033026_FrontTopRight",
+        "00033100_FrontTopRight",
+        "00034057_FrontTopRight",
+        "00034086_FrontTopRight",
+        "00035163_FrontTopRight",
+        "00037495_FrontTopRight",
+        "00038614_FrontTopRight",
+        "00038953_FrontTopRight",
+        "00039347_FrontTopRight",
+        "00039431_FrontTopRight"
+      ],
+      "images_dir": "_tmp/20261206-confirm36/images",
+      "images_sha256": {
+        "00001014_FrontTopRight": "1f8440a645a0676ead3075b533b4cb019adebbbfb0258de1240c3e69ee3d8765",
+        "00003117_FrontTopRight": "3c504e223ab0a6d09d400e30d03a954546994f0f8b36bd353a7ea2fa5bf084b4",
+        "00003212_FrontTopRight": "ae4b0f7b2e3bbc54d292ca524878457a5daa1add84a302fdfa6639438026a9c9",
+        "00005419_FrontTopRight": "a6ec0cf8f7f162d79f6fb425a7c5b175765377508904b15db2f22fb7dfb3dea2",
+        "00005826_FrontTopRight": "6f25c33202ea35aa70a7d23d186d7197c9ae1352927deb7c79476588e2c5aaab",
+        "00006215_FrontTopRight": "aef7b6ba9a8e91946c49e725acd671636d03aec3db3c9381e68136c171963a39",
+        "00008434_FrontTopRight": "625c24c1d03bc79d2305cea09e292807590bc18ef5f52b9c506db45d4e6eacb7",
+        "00008453_FrontTopRight": "dd4cb8cb7c33050e77bd0b378042e1b00de3a79c553cfffd1c9cc98ca5438bf1",
+        "00008914_FrontTopRight": "502433fe8764cf7f5cd8b426dfddd1087c70b9e9c9926eb90b05ac63f83746da",
+        "00009998_FrontTopRight": "dda486aa0b3ec80845daf65dbde9fd970fa39291ac0ce81f67c524567c582e60",
+        "00014949_FrontTopRight": "0768381f4ec2ef28c3a27c6cb4adcb124f71a98cd810d28edc8cae26587c6451",
+        "00015702_FrontTopRight": "64be47b76e055cf079be4c4ea951907af25b3e3354f556a1bba3fee173aee69d",
+        "00016895_FrontTopRight": "3364b3da994245778f70cd2b9b48ac5bda4015c5ac5fa2eaa41bd88775e5b91e",
+        "00016981_FrontTopRight": "a78cfd9ac83a5a069d1bb9002e9c885894a62ddbb07fab0b151d8c080541b3a2",
+        "00017140_FrontTopRight": "2284a156f327b4a4dbbb161c2d319a044edabe2d537db506fdb5a15925a6e34f",
+        "00017873_FrontTopRight": "5220cd77138ed425496339c689ffa963f8967dc6318db74a9191379405d709bd",
+        "00020351_FrontTopRight": "8cc522542d5d4bce5de8b857fe0854613e6c87e7e30e030b208e43cc52367682",
+        "00020735_FrontTopRight": "3ee484c71a318a7e413a265a7f6a3f8092032ec31b3e58cecfe31003b3bcec6e",
+        "00020856_FrontTopRight": "fa843b56a1bb040bbcd34bc434f2ee27532a0f4f89615a25cb534da4d643c135",
+        "00021925_FrontTopRight": "df7163d43e5be0eb438f70f681b81bd34e2e36ddf11533b7d6d283e8dc37ff10",
+        "00026645_FrontTopRight": "6fc55c3d29d3fc5d4388bf3e6a6ccf16b5a318f6be4479cfbd045900e85efc87",
+        "00026790_FrontTopRight": "4eaa0dd13971661129311adfbe6c1d42d37b78ba0ce08a5f83b171b404d91e03",
+        "00027804_FrontTopRight": "d16f9305eb869ae86194a2c427a05e704e3deec635a0625fc231ef34a40d7cf6",
+        "00030368_FrontTopRight": "b5eb93ac456384bfa2e8356b71a3fd12723f2328af885366f3b2cdc9fc206d32",
+        "00031336_FrontTopRight": "43da13bc93f75757378a15b9cb4920fd15063bc212034c894a25398515572c8c",
+        "00032221_FrontTopRight": "fa28c2673151c6d4b8b8bdfe9db7011fbdfa405f6d6111768b01c2af5a376cd9",
+        "00033026_FrontTopRight": "ae10597762e4a05774a0bd42946e996daec35775776724604fb841304ed3b694",
+        "00033100_FrontTopRight": "b182204f345708e74d2fc933c13c876d1fc64e2758d8db085460a1514beda05d",
+        "00034057_FrontTopRight": "a9b8c21bc973e15d45c64193e34a740345894519ea563401dc83cb3b01c8fa3d",
+        "00034086_FrontTopRight": "ea156684a50d6de5e5d1701facc0fd6d94e4149c59f4a6ce078b35d1424c5e34",
+        "00035163_FrontTopRight": "fe87c9ca7e7c9f1e4933beb6c8e17bd22db69c90505ec34afd65e7d6012f0b23",
+        "00037495_FrontTopRight": "06e2e962b66829885b90e3533679bfaea1fe83df4615a363fa43c62ea43e050f",
+        "00038614_FrontTopRight": "c9f81254b787cf457207c6fbb4ed70980e911d242eb819c51a5a500cf419d600",
+        "00038953_FrontTopRight": "6f7f9275842d88ebce7c375102a6d966bc91caf373f94a3f88684d4860f12230",
+        "00039347_FrontTopRight": "a01a6c6207a6c7d92b5eee4db5fbac817781bedc2fd881d4e4fd9a1e46df84f4",
+        "00039431_FrontTopRight": "3cfbc42a56133d8228631123946d042b9e59c4b2e1646f2ee09113b58b7cb43e"
+      }
+    }
+  },
+  "calibration": {
+    "path": "runs/h005/calibration-1000.json",
+    "sha256": "784c06759140f4e118204dc41f11db1c75c3078744fa7cc8ac8b1688fec4a988",
+    "tau_dup": 0.21511091785582265,
+    "rejection_rate": 0.4073,
+    "status": "ok"
+  },
+  "length_precheck": {
+    "path": "runs/h005/length_report_1000.json",
+    "sha256": "7a3e8d2347ceacc9090fc8ac66cc771d449af75624c81d03d970d93dab7eba8d",
+    "max": 2805,
+    "n_overlength": 0
+  },
+  "base_model": "baidu/Unlimited-SVG",
+  "base_model_revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+  "outputs": {
+    "training": "/data/runs/h005-rft-1000",
+    "evaluation": "/data/runs/h005-eval-1000/eval_report.json"
+  }
+}
