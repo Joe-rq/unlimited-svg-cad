@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-15 · h005 纠正跑 receipt 已由 Sato 签署，冻结链核验通过
+> Sato 于 `2026-12-15T11:13:08+08:00` 运行人工签署入口，生成 `research/h005-distill/prereg-1000.receipt.json`。已独立核验 receipt→manifest→prereg/code/config/脚本哈希全部一致：manifest SHA `4fbde5cb1c42f824…`，manifest commit `c549391232e9d991…`，code commit `7a652149abbeff…`。签署器此前已实证拒绝非 Sato 与错误哈希。下一步启动 687 行纠正训练（首尾 smoke + loss/length guards），随后 confirm36 三臂注册评测。
+
 > ## 2026-12-15 · h005 纠正跑代码已提交，新 manifest 已生成，待 Sato 重签 receipt
 > 本地提交 `69b05d4`（协议修正）+ `7a65214`（prereg 内容锚修正），未推送。新 `research/h005-distill/freeze-manifest-1000.json` 绑定 code commit `7a652149abbeff3fca690032a29122b227f0dbef`、8000 候选 / 1000 件、687 训练行、smoke8/confirm36 输入图哈希、长度预检与输出路径；manifest SHA-256 **`4fbde5cb1c42f824eedfe25d8d1c53bb2b251cb38ba9f2f282445becd9df9b27`**。旧 receipt 的 commit 指针不一致已登记，prereg 内容与判据未改。下一步：提交 manifest → Sato 以该 SHA 重签 receipt → 训练 → 注册评测。未启动新 GPU 训练。
 
