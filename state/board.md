@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-15 · h005 UTF-8 纠正跑 receipt 已由 Sato 签署，可重跑
+> Sato 于 `2026-12-15T11:31:59+08:00` 签署 `prereg-1000-utf8.receipt.json`；独立核验 receipt→manifest→prereg/code 全通过，manifest SHA `53ae54c538d2cb36…`，manifest commit `b78486f5e8e367…`，code commit `8c0c86d7660089…`。上一 0-step 尝试的 smoke_pre 8/8 与 post=null 已下载留痕到 `_tmp/20261215-h005-failed-encoding/h005-rft-1000/`，避免新跑覆盖证据。现在可按原 `/data/runs/h005-rft-1000` 输出路径重跑；正式训练成功后再启动注册评测。
+
 > ## 2026-12-15 · h005 纠正跑 receipt 已由 Sato 签署，冻结链核验通过
 > Sato 于 `2026-12-15T11:13:08+08:00` 运行人工签署入口，生成 `research/h005-distill/prereg-1000.receipt.json`。已独立核验 receipt→manifest→prereg/code/config/脚本哈希全部一致：manifest SHA `4fbde5cb1c42f824…`，manifest commit `c549391232e9d991…`，code commit `7a652149abbeff…`。签署器此前已实证拒绝非 Sato 与错误哈希。第一次已签纠正训练（attempt `e28f38624e6d40acb357f48f31873e15`）训练前 smoke **8/8 可渲染**，但随后在 `model_file.read_text()` 遇 Modal 默认 ASCII / 模型源码 UTF-8 字符而退出，正式训练 **0 step**；日志 `_tmp/h005-train-1000.log`。已加回归测试并显式改 UTF-8。因脚本 SHA 改变，原 manifest/receipt 保留，新 `freeze-manifest-1000-utf8.json` 已生成（SHA `53ae54c538d2cb3637fe2bb03a1b8c0ece59152a2ce6282977e12a14648de2f7`，code commit `8c0c86d`），待提交后由 Sato 再签；未绕过冻结链。
 
