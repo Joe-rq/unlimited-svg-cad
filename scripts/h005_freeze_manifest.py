@@ -56,7 +56,7 @@ def split_block(relative, images_dir, count):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--prereg-commit", default="528b07d")
+    parser.add_argument("--prereg-commit", default="177b313")
     parser.add_argument("--out", default="research/h005-distill/freeze-manifest-1000.json")
     args = parser.parse_args()
 
@@ -117,6 +117,13 @@ def main():
             "path": str(previous.relative_to(ROOT)),
             "sha256": sha256(previous),
             "reason": "implementation fixes + complete 1000-part pool; no Gate threshold change",
+        },
+        "previous_receipt_inconsistency": {
+            "path": "research/h005-distill/prereg.receipt.json",
+            "declared_prereg_commit": "528b07d",
+            "declared_commit_blob_sha256": "81498a3319b01d05ace2152ad9fba1c1527677872a03e34c142c733d73104295",
+            "signed_file_sha256": "aaecbc66745f426e2a3085eca47fb47235bdd0c43054be1e2c4ec15c172d06f7",
+            "actual_content_commit": "177b313",
         },
         "scripts": {path: sha256(ROOT / path) for path in SCRIPTS},
         "config": {"path": CONFIG, "sha256": sha256(ROOT / CONFIG)},
