@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-15 · h005 纠正跑代码已提交，新 manifest 已生成，待 Sato 重签 receipt
+> 本地提交 `69b05d4`（协议修正）+ `7a65214`（prereg 内容锚修正），未推送。新 `research/h005-distill/freeze-manifest-1000.json` 绑定 code commit `7a652149abbeff3fca690032a29122b227f0dbef`、8000 候选 / 1000 件、687 训练行、smoke8/confirm36 输入图哈希、长度预检与输出路径；manifest SHA-256 **`4fbde5cb1c42f824eedfe25d8d1c53bb2b251cb38ba9f2f282445becd9df9b27`**。旧 receipt 的 commit 指针不一致已登记，prereg 内容与判据未改。下一步：提交 manifest → Sato 以该 SHA 重签 receipt → 训练 → 注册评测。未启动新 GPU 训练。
+
 > ## 2026-12-14 · h005 全池数据与纠正代码齐备，待提交并重签 receipt（未提交）
 > detached 续采正常完成，独立复算 **8000/8000 唯一候选、1000/1000 件、每件 8 个、0 重复**。全池 calibration：`tau_dup=0.21511091785582265`、6518 个高分候选、dup 拒绝 3258、全候选落选率 40.73%（status=ok）；训练集 **687 正样本 / 687 独立件**，heldout50+confirm36+fresh24 的 part/target SHA 去重均通过，output SHA `a76d44102a6e2009…`。固定 tokenizer 预检：最长 2805、均值 1498.18、**0/687 超过 3072**。4 项协议测试、py_compile、diff --check 均通过。新增 `scripts/h005_freeze_manifest.py`，已实证未提交代码会被冻结闸拒绝。下一步：Sato 授权提交 → 生成 `freeze-manifest-1000.json` → Sato 重签 receipt → 才启动纠正训练与注册评测；目前均未启动。
 
