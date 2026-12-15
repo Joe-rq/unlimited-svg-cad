@@ -39,6 +39,8 @@ def main():
     args = ap.parse_args()
 
     cal = json.loads(Path(args.calibration).read_text())
+    if cal.get("status", "ok") != "ok":
+        raise SystemExit("calibration is uncertain; refusing to build training data")
     tau = cal["tau_dup"]
     heldout_sha = set()
     for hp in args.heldout:
@@ -49,11 +51,23 @@ def main():
 
     best = {}
     rejected = []
+    n_input = 0
+    n_no_svg = 0
+    input_parts = set()
+    candidate_keys = set()
     for line in Path(args.candidates).read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         rec = json.loads(line)
+        n_input += 1
+        key = (rec["part"], rec["sample"])
+        if key in candidate_keys:
+            raise SystemExit(f"duplicate candidate key: {key}")
+        candidate_keys.add(key)
+        input_parts.add(rec["part"])
         if not rec.get("svg"):
+            n_no_svg += 1
+            rejected.append(rec)
             continue
         sel = rec.get("selector")
         dup = rec.get("dup_seg_len_ratio")
@@ -88,11 +102,18 @@ def main():
         for r in out_rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
+    n_passed_filter = n_input - len(rejected)
     proof = {
         "tau_dup": tau,
-        "n_candidates": len(best) + len(rejected),
+        "n_candidates": n_input,
+        "n_input_parts": len(input_parts),
+        "n_unique_candidate_keys": len(candidate_keys),
+        "n_no_svg": n_no_svg,
+        "n_passed_filter": n_passed_filter,
+        "n_not_selected_per_part": n_passed_filter - len(best),
         "n_positive": len(out_rows),
-        "n_rejected": len(rejected),
+        "n_rejected": n_input - len(out_rows),
+        "n_filter_rejected": len(rejected),
         "n_excluded_by_geometry": len(excluded_by_geometry),
         "excluded_by_geometry": excluded_by_geometry,
         "input_sha256": hashlib.sha256(

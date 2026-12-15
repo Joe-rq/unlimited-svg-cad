@@ -4,6 +4,18 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-14 · h005 全池数据与纠正代码齐备，待提交并重签 receipt（未提交）
+> detached 续采正常完成，独立复算 **8000/8000 唯一候选、1000/1000 件、每件 8 个、0 重复**。全池 calibration：`tau_dup=0.21511091785582265`、6518 个高分候选、dup 拒绝 3258、全候选落选率 40.73%（status=ok）；训练集 **687 正样本 / 687 独立件**，heldout50+confirm36+fresh24 的 part/target SHA 去重均通过，output SHA `a76d44102a6e2009…`。固定 tokenizer 预检：最长 2805、均值 1498.18、**0/687 超过 3072**。4 项协议测试、py_compile、diff --check 均通过。新增 `scripts/h005_freeze_manifest.py`，已实证未提交代码会被冻结闸拒绝。下一步：Sato 授权提交 → 生成 `freeze-manifest-1000.json` → Sato 重签 receipt → 才启动纠正训练与注册评测；目前均未启动。
+
+> ## 2026-12-14 · h005 Sato 决定修正并完整重跑；续采中，新 receipt 待签（未提交）
+> 续采第三次因本地到 Modal 的 heartbeat 连续超时停止，断点已持久化为 5731 唯一候选 / 717 件；现以 `--detach` 启动第四次续采，目标 1000 件 / 8000 唯一候选，日志 `_tmp/h005-sample-full4.log`，避免本地断线终止远端。最新查验：detached 任务仍有 1 个远端 task 在跑，已持久化 **6777 唯一候选 / 848 件**，重复键 0，剩余 152 件。训练/评测链正在修正：新增 `h005_common.py` + 4 项协议测试；LoRA 改为完整路径，仅 attention q/k/v/o + shared experts，硬断言 routed=0；补完整长度 loud-fail、逐步 loss 守卫、首尾 fresh24 前 8 件 smoke；评测改为 confirm36 同平台 base/RFT/base-retest、精确符号检验、1e4 bootstrap、严重退化、dup 与人工抽检清单。旧候选池复算：训练 JSONL SHA 与原件一致，tau 不变，dup 落选率按全候选为 40.99%。**旧 freeze-manifest/receipt 绑定旧代码与 2903/232 数据，不覆盖纠正跑**；新训练与注册评测前须生成新 manifest 并由 Sato 再签，AI 不代签。决策与偏差见 `research/h005-distill/implementation-notes.md`。
+
+> ## 2026-12-14 · h005 训练工程完成，但协议偏离已证实，注册评测暂停（基于 e8e0b1b，未提交）
+> 第四次运行完成 29/29 step / 1 epoch / 232 samples，`train_runtime=1105.4977s`、`train_loss=0.2738081833411907`；Volume `runs/h005-rft/adapter` 权重、tokenizer、config 与 `binding.json` 均存在，binding `global_step=29`。但冻结协议核对发现两项硬偏离：① adapter safetensors 头实测 4392 个 LoRA 键中 **4224 个属于 `mlp.experts.*` routed experts**，违反 prereg“首轮不挂 routed experts”；后缀 target 配置把 routed 与 shared 一并匹配。② 两次采样均撞 7200s timeout；当前 Volume 已有 5222 候选 / 653 件，而本次 calibration+训练仍基于首次导出的 2903 候选 / 363 件，并非登记的 1000 件完整池。prereg 要求的训练开始/结束各 8 件 smoke 也未执行。结论：本跑只能登记为探索，不可直接用于注册 Gate；confirm 36 评测尚未启动，待 Sato 决定修管线完整重跑 / 探索性评测 / 停止归档。
+
+> ## 2026-12-14 · h005 RFT 首次训练启动失败，修复后重跑中（基于 e8e0b1b，未提交）
+> 数据准备已完成：2903 个候选 / 363 件，calibration 得 `tau_dup=0.21897890003310264`（2380 个高分候选中拒绝 1190 个），每件保留一个最高分正样本，最终 `runs/h005/train_rft.jsonl` 232 行，prompt/target 完整。首次 Modal 训练在 **0/29 step** 退出：模型、冻结和 LoRA target 加载成功，但 `TrainingArguments` 漏配 h002 已有的 `remove_unused_columns=False`，Trainer 在 collator 前删除 `prompt`，触发 `KeyError: 'prompt'`。已加 AST 回归复现（修前 FAIL、修后 PASS）并修复；同时将 `output_dir` 从容器临时目录改为持久卷 `/data/runs/h005-rft`，避免 adapter 随容器丢失。第二次训练越过 collator（首批 audit：1057 image tokens、labels 对齐），但首次 backward 失败：`loss` 无 `grad_fn`，日志同时出现 `None of the inputs have requires_grad=True`。根因是又漏了 h002 的非重入 checkpointing 与 `model.enable_input_require_grads()`；已补 `use_reentrant=False` + input grads，回归检查修前 FAIL、修后 PASS。第三次未进入远端容器：Modal 构建期间本流程更新了被打包进镜像的 `state/board.md`，触发 `was modified during build process`；不是训练代码错误，也未产生云端训练步骤。已在启动前完成本轮状态记录，随后原样进行第四次重跑，日志 `_tmp/h005-train-r4.log`；构建期间不再改项目文件。目前尚无有效训练读数，未提交/推送。
+
 > ## 2026-12-10 · h006 第二谱系独立复核：2 个 P0，dup 数字豁免需重裁（基于 3c12036，未提交）
 > 报告：`research/h006-vector-eval/review-independent.md`。本机全量重跑：63/63 单测、36 件 GT 与 252 行扰动报告均逐字节一致；h004 冻结 10 脚本 SHA 全匹配，OOD 20 件源 PDF/提取统计通过。**P0-1**：R5 #4 簇级阈值在当前池触发 12 次，按已声明定义隔离修正后 dup 健康率 69.35%→67.13%、91.48%→88.70%，`00038614` 最优类翻成仅选 split_dup，故“核心数字不受影响”不成立。**P0-2**：`fill="none" stroke="none"` 长线进入分母，可把 100px 真重复稀释到 ratio 0.00980，低于仅 2px 真重复的 0.01923，argmin 方向反转；h005 dup 过滤建议暂停。F1/selector 盲区、argmax 顺序敏感性仍成立。另有：F1 下降机制措辞错误、原始 JSON 未入库、20 件 OOD 空 glyph 全计 unmapped、rejected 旧产物留盘等 P1。反例与复算脚本在 `_tmp/20261209-issue18/`；未改被审脚本，待 Sato 裁决。
 

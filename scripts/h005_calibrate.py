@@ -5,8 +5,9 @@ Reads the candidates JSONL produced by modal/h005_sample.py, computes
 dup_seg_len_ratio for each candidate SVG (eval_vector_metrics), filters to
 renderable && selector >= 0.95, and applies the frozen rule:
 
-  tau_dup = min(75th percentile (numpy linear interpolation) of the
-  filtered dup distribution, 0.10).
+  tau_dup = min(50th percentile (numpy linear interpolation) of the
+  filtered dup distribution, 0.25). The dup rejection rate uses all
+  sampled candidates as its denominator.
 
 Outputs a calibration report with the distribution, tau_dup, counts, and
 the SHA-256 of the input candidates file.
@@ -33,6 +34,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--candidates", required=True)
     ap.add_argument("--out", default="runs/h005/calibration.json")
+    ap.add_argument("--expect-candidates", type=int, default=None)
+    ap.add_argument("--expect-parts", type=int, default=None)
     args = ap.parse_args()
 
     path = Path(args.candidates)
@@ -42,6 +45,14 @@ def main():
             rows.append(json.loads(line))
     if not rows:
         raise SystemExit("no candidates")
+    keys = [(r.get("part"), r.get("sample")) for r in rows]
+    input_parts = {r.get("part") for r in rows}
+    if len(set(keys)) != len(keys):
+        raise SystemExit("duplicate (part, sample) candidate keys")
+    if args.expect_candidates is not None and len(rows) != args.expect_candidates:
+        raise SystemExit(f"candidate count {len(rows)} != {args.expect_candidates}")
+    if args.expect_parts is not None and len(input_parts) != args.expect_parts:
+        raise SystemExit(f"input part count {len(input_parts)} != {args.expect_parts}")
 
     scored = []
     for rec in rows:
@@ -64,14 +75,20 @@ def main():
                       dtype=float)
     if len(ratios) < 20:
         raise SystemExit(f"calibration uncertain: only {len(ratios)} filtered")
+    n_filtered_parts = len({r["part"] for r in filtered})
+    if n_filtered_parts < 10:
+        raise SystemExit(f"calibration uncertain: only {n_filtered_parts} parts")
 
     q50 = float(np.percentile(ratios, 50, method="linear"))
     tau = min(q50, 0.25)
     n_rejected = int((ratios > tau).sum())
+    rejection_rate = n_rejected / len(rows)
+    status = "uncertain" if rejection_rate > 0.50 else "ok"
     report = {
         "input": str(path),
         "input_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "n_candidates": len(rows),
+        "n_input_parts": len(input_parts),
         "n_scored": len(scored),
         "n_filtered": len(filtered),
         "dup_percentiles": {
@@ -83,8 +100,10 @@ def main():
         },
         "tau_dup": tau,
         "n_rejected": n_rejected,
-        "rejection_rate": round(n_rejected / len(filtered), 4),
-        "n_parts": len({r["part"] for r in filtered}),
+        "rejection_rate": round(rejection_rate, 4),
+        "rejection_rate_filtered": round(n_rejected / len(filtered), 4),
+        "status": status,
+        "n_parts": n_filtered_parts,
         "filtered": [{"part": r["part"], "sample": r["sample"],
                       "dup_seg_len_ratio": r["dup_seg_len_ratio"]}
                      for r in filtered],
@@ -95,8 +114,11 @@ def main():
                    encoding="utf-8")
     print(json.dumps({"n_filtered": len(filtered), "tau_dup": tau,
                       "n_rejected": n_rejected,
-                      "rejection_rate": report["rejection_rate"]}))
+                      "rejection_rate": report["rejection_rate"],
+                      "status": status}))
     print(f"h005_calibrate: {len(filtered)} filtered, tau_dup={tau} -> {out}")
+    if status != "ok":
+        raise SystemExit("calibration uncertain: dup rejection rate > 50% of all candidates")
 
 
 if __name__ == "__main__":
