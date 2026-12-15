@@ -58,6 +58,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--prereg-commit", default="177b313")
     parser.add_argument("--out", default="research/h005-distill/freeze-manifest-1000.json")
+    parser.add_argument("--supersedes", default="research/h005-distill/freeze-manifest.json")
+    parser.add_argument("--reason", default="implementation fixes + complete 1000-part pool; no Gate threshold change")
     args = parser.parse_args()
 
     code_commit = subprocess.check_output(
@@ -105,7 +107,7 @@ def main():
     out = ROOT / args.out
     if out.exists():
         raise SystemExit(f"refusing to overwrite existing manifest: {out}")
-    previous = ROOT / "research/h005-distill/freeze-manifest.json"
+    previous = ROOT / args.supersedes
     manifest = {
         "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "prereg_id": "20261212-distill-rft",
@@ -116,7 +118,7 @@ def main():
         "supersedes": {
             "path": str(previous.relative_to(ROOT)),
             "sha256": sha256(previous),
-            "reason": "implementation fixes + complete 1000-part pool; no Gate threshold change",
+            "reason": args.reason,
         },
         "previous_receipt_inconsistency": {
             "path": "research/h005-distill/prereg.receipt.json",

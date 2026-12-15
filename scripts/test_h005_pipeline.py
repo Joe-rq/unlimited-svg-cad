@@ -30,6 +30,10 @@ class TargetSelectionTest(unittest.TestCase):
             "model.layers.1.mlp.shared_experts.up_proj",
         ])
         self.assertFalse(any(".mlp.experts." in n for n in got))
+    def test_model_patch_io_is_utf8(self):
+        source = (ROOT / "scripts/h005_train.py").read_text()
+        self.assertIn('model_file.read_text(encoding="utf-8")', source)
+        self.assertIn('model_file.write_text(source, encoding="utf-8")', source)
 
 
 class PairedStatisticsTest(unittest.TestCase):

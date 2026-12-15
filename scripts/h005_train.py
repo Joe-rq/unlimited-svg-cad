@@ -150,7 +150,7 @@ def train_rft(config=None, output_dir=None, attempt_id=None,
     local_dir = Path(snapshot_download(cfg["base_model"],
                                        revision=cfg.get("base_model_revision")))
     model_file = local_dir / "modeling_unlimitedsvg.py"
-    source = model_file.read_text()
+    source = model_file.read_text(encoding="utf-8")
     anchor = "            for image, crop_shape in zip(images, images_spatial_crop):"
     clone = ("            # h005: clone so the in-place masked_scatter_ below\n"
              "            # targets a non-leaf (inputs_embeds is a grad leaf).\n"
@@ -158,7 +158,7 @@ def train_rft(config=None, output_dir=None, attempt_id=None,
     if (clone + anchor) not in source:
         assert anchor in source, "modeling patch anchor not found"
         source = source.replace(anchor, clone + anchor, 1)
-        model_file.write_text(source)
+        model_file.write_text(source, encoding="utf-8")
         print("patched modeling_unlimitedsvg.py: clone inputs_embeds")
     patched_model_sha256 = _sha_file(model_file)
     checkpoints = sorted(local_dir.glob("*.safetensors"))

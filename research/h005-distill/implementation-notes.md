@@ -11,3 +11,4 @@
 - 新产物路径独立于探索产物：`train_rft_1000.jsonl`、`/data/runs/h005-rft-1000`、`/data/runs/h005-eval-1000`，不覆盖旧证据。
 - prereg 的 failure 与 uncertain 对“仅显著性不足”有冲突。评测机械闸取保守解释：其他硬条件通过、仅精确符号检验不显著时判 `uncertain`，绝不判 success；该选择写入评估报告。
 - 人工抽检仍由人完成；脚本只固定 `ceil(n/10)`、seed 42 的样本清单并标记 `pending_human`。
+- 第一次已签纠正跑（manifest `4fbde5…`）完成训练前 smoke 8/8，可渲染守卫通过，但读取模型源码时因 Modal 默认 ASCII 触发 `UnicodeDecodeError`，正式训练 0 step。仅将模型补丁文件读写显式改为 UTF-8；因脚本哈希改变，旧 manifest/receipt 保留不覆盖，新跑使用独立 `freeze-manifest-1000-utf8.json` 与 receipt，需 Sato 再签。
