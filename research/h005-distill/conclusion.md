@@ -5,6 +5,7 @@
 - Sato 决策：按现有证据收口，不再为剩余 12 件 base-retest 追加 GPU 预算。
 - 冻结：code `8c0c86d7660089…` / manifest `53ae54c538d2cb36…` / receipt `b78486f5e8e367…`（Sato 签署）
 - 送评 adapter：attempt `1e1fa3736fe84eea83950a2209cac049`，85 step，SHA `9edee6eeca726587…`
+- 交付：收口 commit `ce45d61` 已推送 `main`；GitHub issue #17 已评论并关闭（COMPLETED，2026-12-16）
 
 ## 结果
 
