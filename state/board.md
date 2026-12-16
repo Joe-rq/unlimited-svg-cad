@@ -4,6 +4,15 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-16 · h005 已按 Sato 决策收口：quality_failure + 机械完整性限制（未提交）
+> 已写 `research/h005-distill/conclusion.md`，状态为 **quality_failure / closed_with_integrity_limit**：完整 base/RFT 36 件直接判 renderable、F1、严重退化三项质量 Gate 失败；缺 12 件 base-retest 使冻结机械 integrity/verdict 保持 uncertain，不冒充完整注册报告或 supported。`scripts/h005_closeout.py` 先硬校验冻结 manifest/receipt 的脚本/配置/prereg 哈希与 adapter binding，再从 `_tmp/20261216-h005-eval/` 原始行生成 `runs/h005/eval_closeout_1000.json`，两次运行 SHA 均 `90a7e5d4bc52934be370c3cac787d70b8ac4f03718095f440c9f5b9aaf7808da`；报告含冻结链验证、源文件哈希、逐件配对、dup、严重退化、缺失复测清单与人工复核未执行标记。已同步 `hypothesis.md`、`implementation-notes.md`、`log/status.md`、`state/changelog.md`。后续不扩量、不叠 DPO、不重复同类 RFT；未推送、未评论/关闭 issue #17。
+
+> ## 2026-12-16 · h005 base/RFT 全 36 件读数完成，质量 Gate 确定失败；Modal 达 spend limit（未提交）
+> 三臂已落盘 96/108：base 36/36、RFT 36/36、base-retest 24/36。base F1（全件记零）**0.8548300591**，RFT **0.8573235890**，配对均值仅 **+0.00249353**；RFT 可渲染 **33/36**、严重退化 **5/36**，故 renderable（需 36/36）、F1（≥0.910）、严重退化（需 0）三项硬 Gate 均确定不过。胜负平 **21/8/7**，单侧精确符号检验 **p=0.01205977**，但 bootstrap 95% CI **[-0.079393, +0.069262]** 跨 0：局部胜负为正，不抵消少数严重退化。前 24 件 base-retest 的 gen SHA/status 与 base 全部一致。原任务停于第 25 件复测；在线断点续跑被 Modal 拒绝：`Workspace ... has exceeded its spend limit`。最终 `eval_report.json` 尚未生成，12 件复测缺失会使机械完整性/verdict 保持 uncertain，但不改变质量判据失败。建议不追加仅用于复测的预算，按现有完整 base/RFT + 24 件复测证据收口；原始行已下载 `_tmp/20261216-h005-eval/`。
+
+> ## 2026-12-16 · h005 训练守卫全过；confirm36 评测进行中，RFT 可渲染 Gate 已注定失败（未提交）
+> 纠正训练完成：85 step、train_loss 0.262075；loss 20 步均值 0.263195→0.251970，有限且下降、未停训；首尾 smoke 8/8→8/8；0/687 超长；adapter 162 个 LoRA 键中 routed=0、shared=66，SHA `9edee6eeca726587…`，binding 完整。前两次评测启动分别在顶层 import 与 CLI 字符串 n 阶段失败，未生成 confirm；第三次以 `modal run -m scripts.h005_eval`、省略 `--n` 使用默认整数 36 后正常落盘。当前 base **36/36 完成、35 可渲染、F1 0.85483**；RFT **26/36 完成、24 可渲染、部分均值 0.86073**，00031336 与 00032221 已不可渲染。因主 Gate 要 36/36，可渲染项已确定不过；仍继续剩余 RFT 与 base-retest，保留完整配对读数，不提前宣判/调参。
+
 > ## 2026-12-15 · h005 UTF-8 纠正跑 receipt 已由 Sato 签署，可重跑
 > Sato 于 `2026-12-15T11:31:59+08:00` 签署 `prereg-1000-utf8.receipt.json`；独立核验 receipt→manifest→prereg/code 全通过，manifest SHA `53ae54c538d2cb36…`，manifest commit `b78486f5e8e367…`，code commit `8c0c86d7660089…`。上一 0-step 尝试的 smoke_pre 8/8 与 post=null 已下载留痕到 `_tmp/20261215-h005-failed-encoding/h005-rft-1000/`，避免新跑覆盖证据。现在可按原 `/data/runs/h005-rft-1000` 输出路径重跑；正式训练成功后再启动注册评测。
 

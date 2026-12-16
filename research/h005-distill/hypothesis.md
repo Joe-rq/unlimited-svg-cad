@@ -1,6 +1,6 @@
 # h005 假设：Best-of-N 自蒸馏（RFT/DPO）把 N=8 压回 N=1
 
-> 状态：**draft**（未冻结；rd-hypo 结构，正式化走 rd-prereg + 双谱系评审 + Sato receipt）
+> 状态：**quality_failure，已按现有证据收口**（2026-12-16；base-retest 24/36，机械完整性限制见 `conclusion.md`）
 > 2026-12-12 ｜ 对应 issue #17
 
 ## 一句话

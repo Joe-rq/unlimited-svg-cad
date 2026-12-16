@@ -1,6 +1,6 @@
 # 当前状态
 
-最近更新：2026-12-06（h002 收口、h003 终止与 A2 暂停后）
+最近更新：2026-12-16（h005 按现有证据收口）
 
 只放当前状态：每轮工作结束覆盖更新，不追加历史，全文不超过 200 行。历史看 git log，工程接续看 `state/board.md`。
 
@@ -15,6 +15,7 @@
   - A2：表示无关矢量仪器 WIP 已存档（71c7260）——C 召回 3/3（旧仪器 0/3），但并集一致率仅 28/49 = 57%，B 局部漂移与 C 长边错配仍有假阳。重启时先建合成开发集（A/C/B/D/E/F + 表示变换），49 张只做最终验收。
 
 - `research/h004-adaptive-bestofn` — **supported**（2026-12-08）。冻结 prereg commit `03e3108` + Sato receipt；tau=0.90；confirm 36 件 F1 **0.99691**、严重退化 **0/36**；vLLM early **4.598s/图** vs HF 串行 **164.213s/图**，降 **97.2%**；机械终判 `h004_gate.py` = **success**。边界：非盲、组合部署归因（批采样为主）、prefix caching 未证实、可信运行者、验证对象是 vLLM early harness 非生产命令。
+- `research/h005-distill` — **quality_failure，已按现有证据收口**（2026-12-16）。1,000 件来源 / 8,000 候选 / 687 正样本，85-step RFT；confirm36：base F1 0.854830 → RFT 0.857324，RFT 可渲染 33/36、严重退化 5/36，renderable/F1/严重退化三项硬 Gate 均失败。胜/负/平 21/8/7、精确符号检验 p=0.01206，但平均仅 +0.002494、bootstrap CI 跨 0。base-retest 24/36 且已完成件一致；Modal spend limit 阻止剩余 12 件，Sato 决定不追加预算。结论为质量失败，机械完整性限制与离线证据见 `conclusion.md`、`runs/h005/eval_closeout_1000.json`。
 ## 研究记录
 
 - exp001 探索性冒烟（2026-12-01）：SMOKE_PASS，loss 3.7585→2.0953；结论 `docs/experiments/exp001-forward-smoke/README.md`。
@@ -22,6 +23,7 @@
 - h002 基线：probe3（5 张，F1 0.9252）→ full50（50 张，数字见 h002）；probe1/2 因 Volume 路径问题失败，教训见 `baseline-report.md`。
 - h002 微调：attempt `20055d77…`，500 步 / 4h21m / L4；评测结果 `runs/h002-finetune/eval-summary.md`。
 - h004 自适应早停：正式 pilot vLLM `n4+n4+base`；confirm 质量与 pilot 成本 Gate；verdict 与证据在 `runs/h004-bestofn/h004-gate/final/`；4 轮双谱系评审与响应在 `research/h004-adaptive-bestofn/review/`。
+- h005 RFT：训练产物在 Volume `runs/h005-rft-1000/`；base/RFT/base-retest 原始行在 `runs/h005-eval-1000/` 与 `_tmp/20261216-h005-eval/`；离线收口报告 `runs/h005/eval_closeout_1000.json` 由 `scripts/h005_closeout.py` 确定性复算（两次 SHA 一致）。
 - h006 评估侧准备（2026-12-09，$0 CPU）：`scripts/eval_vector_metrics.py`（结构感知的节点冗余/重合线段/SVG→DXF 完整性）+ 252 行扰动实验（dup 头部组期望 67.1% vs 随机 49.4%；**F1/selector 盲区实证**；argmax 顺序红利实证 36/36 vs 0/36）+ 20 件 Voron GPL-3.0 OOD 图纸数据准备（commit pin + sha256 校验，20/20 validated）；5 轮 codex/GPT 评审 + Kimi 第二谱系独立复核（发现 2 P0 已修，dup 修正为 67.1%/88.7%），带登记限制放行（`review-limitations.md`）；见 `research/h006-vector-eval/`。
 - h003：A 仪器 `scripts/h003_vector_ac.py`；D 上界 `runs/h003/repair_bound.json`；B 冒烟曲线与 3 轮评审留痕在 `research/h003-structural/review/`；A2 WIP `scripts/h003_vector_ac2.py`。
 
@@ -31,7 +33,7 @@
 
 ## 阻塞与下一步
 
-- **当前无在跑实验**。总花费约 $9（h002 训练+评测 ~$6.5–7，h003-B 冒烟 $0.3，h004 ~$1.5），在 $30/月预算内。h004 已于 2026-12-08 判 supported，结论 `research/h004-adaptive-bestofn/conclusion.md`。
-- 待 Sato 决策：路线讨论已完成（`research/h003-structural/route-discussion/SYNTHESIS.md`）。三家共识：A2 不当主线、训练冻结。**步 0 完成**：B 未过继续门（A/C 缺口 3.526 vs B 2.191；B 对齐 5/17，均值 +0.031）→ A/C 仍是最大损失池。**步 1 完成（promising）**：fresh 24 × N=8；全 24 base 0.8035 → oracle 0.9602 / selection 0.9582（捕获 98.7%）；剔除 2 个 base 超时件后 22 件 Δ +0.083、捕获 97.4%。**确认集完成（confirm）**：36 张 fresh，base 0.8499 → selection 0.9669（Δ +0.117，95% CI +0.076..+0.163，捕获 99.1%，严重退化 0/36，可渲染 36/36）。**部署评估完成**：N=8 默认；N=6 成本备选；N≤4 不推荐。**部署接口 smoke 通过**（Modal L4）：N=8 单图约 166s（约 $0.037），选中 s7，无回退/超时。**部署决策**：部署优先；暂不 pin revision（不可复现风险已知）；F1-only；预算冻结，不再主动跑新实验。**Roadmap 登记**：h004 #16（自适应 Best-of-N 降本）、h005 #17（RFT/DPO 自蒸馏）、h006 #18（矢量评估/OOD）；规划未开工，开工前需 Sato 解冻/拍板。实例已关。
+- **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。
+- **h005 已收口，不扩 3k–5k、不叠 DPO、不重复同类 RFT。** 若未来重启，须另立假设，优先解决不可渲染与严重退化长尾，并预注册随机自产对照、独立评估集和尾部风险守卫。h002/h003 的历史路线决策见 git log 与各自 conclusion；当前工程接续以 `state/board.md` 为准。
 - 预算：20k ~$34、全量 ~$270 超 $30/月，未拍板。
-- GitHub issues：**#13 OPEN**（h003-A2 重启钩子，状态评论已留）、**#18 OPEN**（h006 评估准备，规格评论已发，结果待回填）、#16 CLOSED（h004 完成）；#1 #2 #5 已于 12-06 评论并关闭；#4 #6 #8 已于 12-05 关闭；#3 CLOSED。
+- GitHub issues：**#13 OPEN**（h003-A2 重启钩子，状态评论已留）、**#18 OPEN**（h006 评估准备，规格评论已发，结果待回填）、**#17 OPEN**（h005 已按现有证据收口；结果评论/关闭尚未执行，需 Sato 明确授权）；#16 CLOSED（h004 完成）；#1 #2 #5 已于 12-06 评论并关闭；#4 #6 #8 已于 12-05 关闭；#3 CLOSED。

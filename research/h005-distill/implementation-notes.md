@@ -12,3 +12,12 @@
 - prereg 的 failure 与 uncertain 对“仅显著性不足”有冲突。评测机械闸取保守解释：其他硬条件通过、仅精确符号检验不显著时判 `uncertain`，绝不判 success；该选择写入评估报告。
 - 人工抽检仍由人完成；脚本只固定 `ceil(n/10)`、seed 42 的样本清单并标记 `pending_human`。
 - 第一次已签纠正跑（manifest `4fbde5…`）完成训练前 smoke 8/8，可渲染守卫通过，但读取模型源码时因 Modal 默认 ASCII 触发 `UnicodeDecodeError`，正式训练 0 step。仅将模型补丁文件读写显式改为 UTF-8；因脚本哈希改变，旧 manifest/receipt 保留不覆盖，新跑使用独立 `freeze-manifest-1000-utf8.json` 与 receipt，需 Sato 再签。
+- 2026-12-16 注册评测落盘 base 36、RFT 36、base-retest 24；完整 base/RFT 已判 renderable/F1/严重退化三项质量 Gate 失败。Modal spend limit 阻止最后 12 件复测，Sato 决定按现有证据收口、不再追加 GPU。`scripts/h005_closeout.py` 仅做离线证据组装，不冒充冻结评测器；重建前校验 receipt 签名人、manifest/prereg/全部冻结脚本与配置哈希及 adapter binding，报告 `runs/h005/eval_closeout_1000.json` 两次复算 SHA 均为 `90a7e5d4bc52934be370c3cac787d70b8ac4f03718095f440c9f5b9aaf7808da`，机械完整性保持 uncertain。
+
+## Merge 前自查题
+
+1. 为什么胜/负/平 21/8/7、符号检验 p<0.05，仍不能判 h005 supported？
+2. 为什么“质量 Gate failure”与“机械 verdict uncertain”可以同时成立，分别由哪些证据决定？
+3. 本次送评的是哪个 adapter？早期 29-step adapter 为什么被排除？
+4. 剩余 12 件 base-retest 为什么不能逆转 renderable、F1、严重退化的失败判定？
+5. 收口后哪些后续动作被明确禁止，未来重启必须新增哪些对照与守卫？

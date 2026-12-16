@@ -68,3 +68,8 @@ runs/h006/*
 !runs/h006/metrics_gt36.json
 !runs/h006/perturbation_report.json
 !runs/h006/ood_report.json
+
+# h005: keep only the deterministic closeout evidence report
+!runs/h005/
+runs/h005/*
+!runs/h005/eval_closeout_1000.json
