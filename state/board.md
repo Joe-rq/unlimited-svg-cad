@@ -4,16 +4,16 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
-> ## 2026-12-16 · #28 转换原型：FastAPI + 静态前端 + 固定样例验收通过（未提交）
+> ## 2026-12-16 · #28 转换原型：FastAPI + 静态前端 + 固定样例验收通过（da855d5，已推送）
 > 新增 `scripts/h007_app.py`（上传校验 PNG/JPG/PDF+可操作错误、PDF 选页/预览/方向尺寸、`/api/convert` 接 #25 契约与 #26 结构检查、`preview.svg` 净化预览/`download.svg` 原始无标记下载）、`web/h007/`（原图+生成 SVG 同步缩放平移、透明度、问题标记、点击定位放大、成功/失败/重试状态、发现问题/未发现问题/未检测分开展示）、`scripts/h007_make_demo_samples.py` → `research/h007-prototype/samples/`（几何图、带文字真实图、失败样例 + manifest SHA）、`scripts/h007_prototype_acceptance.py` → `runs/h007/prototype_acceptance.json`、`scripts/test_h007_app.py` 15 项全过、`requirements-web.txt`（uv 装入 .venv）。验收：几何样例 3 duplicate 定位；真实图 36 条（34 warning/2 info）；错误输入 4 类 400；2 页 PDF 选页；失败样例+重试干净失败；下载 SVG 与样例逐字节一致且预览净化。人工复核（浏览器叠加核对、矢量编辑器选路径）`pending_human`；`USVG_INFER_MODE=vllm` 待 Modal 额度。文档 `research/h007-prototype/README.md`；#28 保持 OPEN 待人工复核。
 
-> ## 2026-12-16 · #25 推理服务：核心模块 + 21 项测试 + 离线回放通过；Modal 计时被 spend limit 挡住（未提交）
+> ## 2026-12-16 · #25 推理服务：核心模块 + 21 项测试 + 离线回放通过；Modal 计时被 spend limit 挡住（60b4e55，已推送）
 > 新增 `scripts/infer_service.py`（h004 tau=0.90 策略：首批 4→≥0.90 停→补 4→贪心兜底；`usvg-infer-v1` 结果契约含输入 SHA、候选分数、选择依据、回退原因、版本、分阶段耗时；VLLMBackend/HFBackend；`convert_one`/`run_batch`/`retry_failed`/`greedy_reference`）、`modal/h007_infer.py`（热服务 `InferenceService`：health/convert/convert_batch/bench，同 h004 vLLM SERVER_CMD；bench 产出 P50/P95、可渲染率、F1、severe）、`scripts/h007_policy_replay.py` → `runs/h007/policy_replay.json`（confirm 36/36、pilot 24/24 与 h004 冻结行逐字段一致，SHA `10c5888b93fc…`）、`scripts/test_infer_service.py` 21 项全过、`runs/h007/sample_result_offline.json`、文档 `research/h007-infer-service/README.md`。试跑 `modal run modal/h007_infer.py --image …` 被 `exceeded its spend limit` 拒绝：固定测试集 GPU 计时报告**待额度恢复**（命令已就绪，未用 h004 数字冒充）。h004 冻结证据未改。
 
-> ## 2026-12-16 · #26 结构评估完成（自动部分）：35 项测试 + 扰动回放/真实图报告（未提交）
+> ## 2026-12-16 · #26 结构评估完成（自动部分）：35 项测试 + 扰动回放/真实图报告（babb8bf，已推送）
 > 新增 `scripts/eval_structure.py`（逐图 JSON：duplicate_segments / contour_closure / endpoint_connectivity / circle_arc，带元素索引/id、位置、测量值、阈值、不可评估原因；只读复用冻结的 `eval_vector_metrics.py`，未改其哈希）、`scripts/test_eval_structure.py`（35 项全过，覆盖重叠/拆段、邻近平行线、错接、合法开口、不可见几何、圆弧近似、坐标变换、顺序/拆分不变性）、`scripts/h006_structure_replay.py` → `runs/h008/structure_replay.json`（SHA `f5f0f70b418c…`）。回放 252 行：clean 0 新增；add_lines/split_dup 有效扰动 20/20、36/36 检出重复，其中 19/34 行 gt_f1=1.0（F1 盲区复现）；与冻结 dup 列逐行一致（max diff 0.0）；flatten/translate/rotate 的 1 gap+5 arc 为重平坦化效应；clean confirm36 GT 30 warning + 91 info；OOD20 PDF 字形噪点高（8247 warning）登记为限制。人工抽查 6 件 `pending_human`。文档 `research/h008-structure-eval/README.md`；#26 保持 OPEN 待人工抽查。
 
-> ## 2026-12-16 · h005 族收尾审计：#22 发现源级去重未执行；补 21 项离线回归测试（未提交）
+> ## 2026-12-16 · h005 族收尾审计：#22 发现源级去重未执行；补 21 项离线回归测试（883383c，已推送）
 > 按 #22 验收逐条核对发现：prereg 要求的源级双重去重（part id + 原始目标 SHA-256，排除 19 行→981）在 1000 件纠正跑从未执行——候选池仍 1000 件（含 19 个被排除源 152 候选），687 条正样本中 18 条来自被排除源（7 个评估目标几何）。新增 `scripts/h005_dedup_audit.py` → `runs/h005/dedup_audit_1000.json`（19 排除/981 保留有序清单+哈希）与另存 `runs/h005/train_rft_1000_dedup.jsonl`（669 行，不覆盖原产物/不重跑）；更正 `conclusion.md` “去重通过”表述，登记数据完整性协议未通过/uncertain，quality_failure 结论不变。新增 `scripts/test_h005_audit.py` 21 项离线回归（#22 阈值/缺失指标/部分采样/去重、#23 全平局/样本缺失/35-36/单件严重退化/替身源码契约、#30 守卫/证据/binding/冻结链）全过，冻结脚本未改、`h005_closeout.py` SHA 仍 `90a7e5d4…`。下一步：评论并关闭 #21/#22/#23/#24/#30，开 #26。
 
 > ## 2026-12-16 · h005 已按 Sato 决策收口并推送：quality_failure + 机械完整性限制（ce45d61）
