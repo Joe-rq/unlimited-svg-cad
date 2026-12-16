@@ -1,0 +1,250 @@
+{
+  "schema": "usvg-h007-acceptance-v1",
+  "generated_at": "2026-12-16T19:55:23",
+  "infer_mode": "demo",
+  "cases": {
+    "geometry_pure": {
+      "label": "geometry_pure",
+      "filename": "geometry.png",
+      "upload": {
+        "kind": "image",
+        "format": "png",
+        "width": 2048,
+        "height": 2048,
+        "orientation": "square"
+      },
+      "preview_px": [
+        512,
+        512
+      ],
+      "request_wall_s": 0.023,
+      "inference_status": "ok",
+      "inference_reason": null,
+      "fallback_reason": null,
+      "selected": {
+        "sample": 7,
+        "selector": 0.978026,
+        "has_svg": true,
+        "source": "candidate",
+        "stage": "supplement"
+      },
+      "selection": {
+        "basis": "fixed_sample_n8_deploy_smoke",
+        "stopped_at_4": false,
+        "candidates_generated": 8,
+        "generations": 9,
+        "tau": 0.9,
+        "tie_break": "lowest_sample"
+      },
+      "warnings": [
+        "固定样例：h004 部署接口 N=8 smoke 产物（_tmp/deploy-smoke8），非本服务实时推理"
+      ],
+      "has_svg": true,
+      "infer_wall_s": 0.0002,
+      "structure_summary": {
+        "n_issues": 3,
+        "by_type": {
+          "duplicate_segments": 3
+        },
+        "by_severity": {
+          "warning": 3
+        }
+      },
+      "structure_evaluable": true,
+      "download_url": "/api/result/9b7648065fed/download.svg",
+      "preview_svg_url": "/api/result/9b7648065fed/preview.svg",
+      "raw_svg_bytes": 1191,
+      "raw_svg_sha256": "67b5f44576c7ea4818056749a3ec2fbbde58535657b760d802d89b62f81f21f8",
+      "raw_svg_path_elements": 6,
+      "raw_svg_text_elements": 0,
+      "raw_svg_unmodified": true,
+      "preview_svg_sanitized": true,
+      "preview_csp": "default-src 'none'",
+      "download_disposition": "attachment; filename=\"result-9b7648065fed.svg\""
+    },
+    "real_text_drawing": {
+      "label": "real_text_drawing",
+      "filename": "real_text.png",
+      "upload": {
+        "kind": "image",
+        "format": "png",
+        "width": 5100,
+        "height": 3300,
+        "orientation": "landscape"
+      },
+      "preview_px": [
+        512,
+        512
+      ],
+      "request_wall_s": 0.035,
+      "inference_status": "ok",
+      "inference_reason": null,
+      "fallback_reason": null,
+      "selected": {
+        "sample": null,
+        "selector": null,
+        "has_svg": true,
+        "source": "fixed_sample",
+        "stage": "fixed_sample"
+      },
+      "selection": {
+        "basis": "fixed_sample_h006_ood_greedy",
+        "stopped_at_4": false,
+        "candidates_generated": 0,
+        "generations": 0,
+        "tau": 0.9,
+        "tie_break": "lowest_sample"
+      },
+      "warnings": [
+        "固定样例：h006 OOD vLLM 贪心生成结果（_tmp/20261209-issue18/ood-eval/gen），非本服务实时推理"
+      ],
+      "has_svg": true,
+      "infer_wall_s": 0.0003,
+      "structure_summary": {
+        "n_issues": 36,
+        "by_type": {
+          "contour_gap": 2,
+          "duplicate_segments": 7,
+          "endpoint_gap": 6,
+          "endpoint_off_segment": 19,
+          "open_contour_not_closed": 2
+        },
+        "by_severity": {
+          "warning": 34,
+          "info": 2
+        }
+      },
+      "structure_evaluable": true,
+      "download_url": "/api/result/7419cdacefc5/download.svg",
+      "preview_svg_url": "/api/result/7419cdacefc5/preview.svg",
+      "raw_svg_bytes": 9645,
+      "raw_svg_sha256": "28a93a55fed1e47eb7d432f2cb82f63552d662cae1c3cd3b489e51d8c07b89d9",
+      "raw_svg_path_elements": 47,
+      "raw_svg_text_elements": 52,
+      "raw_svg_unmodified": true,
+      "preview_svg_sanitized": true,
+      "preview_csp": "default-src 'none'",
+      "download_disposition": "attachment; filename=\"result-7419cdacefc5.svg\""
+    },
+    "inference_failure": {
+      "label": "inference_failure",
+      "filename": "failure_input.png",
+      "upload": {
+        "kind": "image",
+        "format": "png",
+        "width": 2048,
+        "height": 2048,
+        "orientation": "square"
+      },
+      "preview_px": [
+        512,
+        512
+      ],
+      "request_wall_s": 0.0018,
+      "inference_status": "failed",
+      "inference_reason": "base_fallback_failed",
+      "fallback_reason": "no_valid_candidate",
+      "selected": null,
+      "selection": {
+        "basis": null,
+        "stopped_at_4": false,
+        "candidates_generated": 8,
+        "generations": 9,
+        "tau": 0.9,
+        "tie_break": "lowest_sample"
+      },
+      "warnings": [
+        "固定失败样例（模拟推理失败，用于演示失败/重试状态）"
+      ],
+      "has_svg": false,
+      "infer_wall_s": 0.0001,
+      "structure_summary": null,
+      "structure_evaluable": null,
+      "download_url": null,
+      "preview_svg_url": null,
+      "retry_status": "failed",
+      "retry_reason": "base_fallback_failed",
+      "structure_groups": "未检测（无生成结果）"
+    },
+    "error_input_and_pdf": {
+      "errors": {
+        "notes.txt": {
+          "status": 400,
+          "error_code": "unsupported_format",
+          "message": "不支持的文件类型 .txt。请上传 PNG、JPG 或 PDF。"
+        },
+        "broken.png": {
+          "status": 400,
+          "error_code": "corrupt_image",
+          "message": "图片已损坏或无法解码（UnidentifiedImageError）。请重新导出为 PNG/JPG 后重试。"
+        },
+        "broken.pdf": {
+          "status": 400,
+          "error_code": "corrupt_pdf",
+          "message": "PDF 已损坏或无法打开（FileDataError）。请重新导出 PDF 或转成 PNG/JPG 后重试。"
+        },
+        "empty.png": {
+          "status": 400,
+          "error_code": "empty_file",
+          "message": "文件为空，请重新选择文件。"
+        }
+      },
+      "pdf": {
+        "pages": [
+          {
+            "page": 1,
+            "width_pt": 612.0,
+            "height_pt": 792.0,
+            "rotation_deg": 0,
+            "width_px": 612.0,
+            "height_px": 792.0,
+            "orientation": "portrait"
+          },
+          {
+            "page": 2,
+            "width_pt": 612.0,
+            "height_pt": 792.0,
+            "rotation_deg": 0,
+            "width_px": 612.0,
+            "height_px": 792.0,
+            "orientation": "portrait"
+          }
+        ],
+        "preview_px": [
+          512,
+          512
+        ],
+        "bad_page": {
+          "status": 400,
+          "error_code": "invalid_page",
+          "message": "页码超出范围：该文件共 2 页，收到第 3 页。"
+        },
+        "convert_page_2_status": "failed",
+        "convert_page_2_reason": "inference_not_configured"
+      }
+    },
+    "safety_and_ui": {
+      "sanitizer_removed": [
+        "script",
+        "foreignObject",
+        "on* handlers",
+        "javascript: href",
+        "style url()"
+      ],
+      "sanitizer_kept_path": true,
+      "sanitizer_rejects_non_svg": true,
+      "index": 200,
+      "app_js": 200,
+      "styles_css": 200,
+      "ui_ids_present": true
+    }
+  },
+  "manual_review": {
+    "status": "pending_human",
+    "items": [
+      "在浏览器打开原型，按 geometry / real_text 样例核对原图与生成结果叠加是否对齐、透明度与缩放平移是否同步、点击问题是否定位",
+      "将下载的原始 SVG 用矢量编辑器（Inkscape/Illustrator 等）打开，确认可选中路径且不含检查标记",
+      "复核 structure 列表中 warning 是否真缺陷（见 research/h008-structure-eval/README.md 的待抽查清单）"
+    ]
+  }
+}

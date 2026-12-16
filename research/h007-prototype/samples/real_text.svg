@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="4" refX="7" refY="2" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 7 2 0 4Z" fill="#ff0000"/>
+    </marker>
+    <marker id="section-arrow" markerWidth="7" markerHeight="4" refX="7" refY="2" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 7 2 0 4Z" fill="#0000ff"/>
+    </marker>
+    <pattern id="section-hatch" width="8" height="8" patternUnits="userSpaceOnUse" x="0" y="181">
+      <path d="M-2 2 2-2M0 8 8 0M6 10 10 6" fill="none" stroke="#000000" stroke-width="1"/>
+    </pattern>
+    <g id="bolt-hole">
+      <circle r="4" fill="none" stroke="#000000" cy="181" stroke-width="1"/>
+      <circle r="2" fill="none" stroke="#000000" cy="181" stroke-width="1"/>
+      <path d="M-7 181H7M0 174V188" fill="none" stroke="#ff0000" stroke-dasharray="5 2 1 2" stroke-width="1"/>
+    </g>
+    <g id="small-hole">
+      <circle r="2" fill="none" stroke="#000000" cy="181" stroke-width="1"/>
+      <path d="M-5 181H5M0 176V186" fill="none" stroke="#ff0000" stroke-dasharray="4 1 1 1" stroke-width="1"/>
+    </g>
+  </defs>
+
+  <g id="sheet-border-and-frame" fill="none" stroke="#000000" stroke-width="1">
+    <rect x="15" y="196" width="996" height="634"/>
+  </g>
+
+  <g id="front-view" font-size="8">
+    <rect x="124" y="337" width="303" height="302" fill="none" stroke="#000000" stroke-linejoin="round" stroke-width="1"/>
+    <g fill="none" stroke="#ff0000" stroke-dasharray="9 3 2 3" stroke-width="1">
+      <path d="M275 337V646"/>
+      <path d="M124 589H521"/>
+    </g>
+    <use href="#bolt-hole" x="275" y="165"/>
+    <use href="#bolt-hole" x="132" y="409"/>
+    <use href="#bolt-hole" x="417" y="409"/>
+    <use href="#small-hole" x="230" y="165"/>
+    <use href="#small-hole" x="319" y="165"/>
+    <g fill="none" stroke="#0000ff" stroke-width="1">
+      <path d="M275 509C272 509 272 519 275 519 278 519 278 509 275 509M275 511C274 511 274 517 275 517 276 517 276 511 275 511"/>
+    </g>
+  </g>
+
+  <g id="section-view">
+    <path d="M608 434H977L978 443 972 452H600L608 443Z" fill="url(#section-hatch)" stroke="#000000" stroke-linejoin="round" stroke-width="1"/>
+    <g fill="#ffffff" stroke="#000000" stroke-width="1">
+      <path d="M680 434H688V452H680Z"/>
+      <path d="M894 434H901V452H894Z"/>
+      <path d="M781 434H800V443H781Z"/>
+      <path d="M787 443H794V452H787Z"/>
+    </g>
+    <g fill="none" stroke="#ff0000" stroke-dasharray="9 3 2 3" stroke-width="1">
+      <path d="M684 430V456M897 430V456M790 430V461"/>
+    </g>
+  </g>
+
+  <g id="dimensions" fill="none" stroke="#ff0000" font-size="8" stroke-width="1">
+    <path d="M124 333V263M426 333V263"/>
+    <path d="M125 271H425" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M230 340V278M275 340V292M319 340V306M426 340V292"/>
+    <path d="M230 285H425" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M275 299H425" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M319 313H425" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M120 337H92M120 639H92"/>
+    <path d="M100 338V638" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M429 337H457M352 346H457"/>
+    <path d="M449 338V345" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M449 346V589" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M132 601V685M417 601V685"/>
+    <path d="M133 677H426" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M410 663H417" marker-end="url(#arrow)"/>
+    <path d="M445 663H428" marker-end="url(#arrow)"/>
+    <path d="M417 663H426M426 641V666"/>
+    <path d="M684 430V379M897 430V379"/>
+    <path d="M685 387H896" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M791 430V401M897 430V401"/>
+    <path d="M792 408H896" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M790 434H851M690 452H851"/>
+    <path d="M848 435V451" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M848 452V480H832"/>
+    <g fill="#ff0000" stroke="none" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="400">
+      <rect x="260" y="265" width="30" height="12" fill="#ffffff"/>
+      <text x="262" y="275">254.0</text>
+      <rect x="314" y="280" width="30" height="12" fill="#ffffff"/>
+      <text x="316" y="289">164.5</text>
+      <rect x="337" y="294" width="30" height="12" fill="#ffffff"/>
+      <text x="339" y="303">127.0</text>
+      <rect x="361" y="308" width="24" height="12" fill="#ffffff"/>
+      <text x="363" y="317">89.5</text>
+      <rect x="94" y="475" width="12" height="30" fill="#ffffff"/>
+      <text x="104" y="501" transform="rotate(-90 104 501)">254.0</text>
+      <rect x="444" y="512" width="12" height="30" fill="#ffffff"/>
+      <text x="453" y="539" transform="rotate(-90 453 539)">205.0</text>
+      <rect x="205" y="670" width="30" height="12" fill="#ffffff"/>
+      <text x="207" y="681">247.0</text>
+      <rect x="447" y="656" width="36" height="12" fill="#ffffff"/>
+      <text x="447" y="666">7.0 TYP</text>
+      <rect x="779" y="380" width="30" height="12" fill="#ffffff"/>
+      <text x="780" y="390">(75.0)</text>
+      <rect x="830" y="402" width="30" height="12" fill="#ffffff"/>
+      <text x="831" y="412">(37.5)</text>
+      <text x="816" y="479">6.5</text>
+      <text x="816" y="488">9.5</text>
+    </g>
+    <g fill="#ff0000" stroke="none" font-family="Arial, Helvetica, sans-serif" font-size="10">
+      <text x="453" y="308" transform="rotate(-90 453 308)">7.0 TYP</text>
+      <text x="102" y="501" transform="rotate(-90 102 501)">254.0</text>
+    </g>
+  </g>
+
+  <g id="annotations" font-size="8">
+    <g fill="none" stroke="#008000" stroke-width="2">
+      <path d="M197 346H220M204 363V346" marker-end="url(#section-arrow)"/>
+      <path d="M326 346H350M339 363V346" marker-end="url(#section-arrow)"/>
+    </g>
+    <g fill="#008000" font-family="Arial, Helvetica, sans-serif" font-size="15">
+      <text x="202" y="381">A</text>
+      <text x="334" y="381">A</text>
+    </g>
+    <g fill="none" stroke="#0000ff" stroke-width="1">
+      <path d="M684 434 636 394H564"/>
+      <path d="M787 434 727 347H650"/>
+      <path d="M684 452 790 549 897 452"/>
+      <path d="M767 558H775L790 549"/>
+    </g>
+    <g fill="#0000ff" font-family="Arial, Helvetica, sans-serif" font-size="10">
+      <text x="565" y="392">M3x0.5 THRU</text>
+      <text x="577" y="403">TYP 2 PLCS</text>
+      <text x="668" y="345">Ø3.4 THRU</text>
+      <text x="653" y="356">⌴ Ø6.5 ↧ 3.0</text>
+      <text x="667" y="367">TYP 3 PLCS</text>
+      <text x="520" y="562">HOLES FOR BUILD PLATE GROUND / THERMAL FUSE</text>
+    </g>
+    <g fill="#0000ff" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400">
+      <text x="773" y="484">A-A</text>
+    </g>
+  </g>
+
+  <g id="title-block-and-notes" font-size="8">
+    <g fill="none" stroke="#000000" stroke-width="1">
+      <path d="M773 829V692H1011"/>
+      <path d="M773 762H1011M773 781H1011M773 800H1011M773 814H1011"/>
+    </g>
+    <g id="company-logo">
+      <path d="M827 698 849 710V740L823 757 798 742V712Z" fill="#ff2600" stroke="#000000" stroke-linejoin="round" stroke-width="1"/>
+      <path d="M815 710H823L812 727H805ZM832 710H839L828 727H821ZM837 727H844L833 744H826Z" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+      <text x="859" y="737" fill="#000000" font-family="Arial, Helvetica, sans-serif" font-size="35" font-weight="400" letter-spacing="2">VORON</text>
+      <text x="860" y="750" fill="#000000" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" letter-spacing="9">DESIGN</text>
+    </g>
+    <g fill="#0000ff" font-family="Arial, Helvetica, sans-serif" font-size="9">
+      <text x="27" y="745" font-size="10" text-decoration="underline">GENERAL NOTES:</text>
+      <text x="27" y="758">1.</text>
+      <text x="49" y="758">MATERIAL TO BE CAST ALUMINUM TOOLING PLATE (MIC-6, ATP-5, ALCA 5, OR EQUIVALENT).</text>
+      <text x="27" y="771">2.</text>
+      <text x="49" y="771">BUILD PLATE DIMENSIONS AND HOLE SPACINGS MUST BE ADJUSTED FOR NON-STANDARD BUILD SIZES</text>
+      <text x="49" y="782">(NOMINAL PRINT SIZE FOR THE GIVEN AXIS + 4mm) AND ALL OTHER DIMENSIONS MUST BE ADJUST TO SUIT.</text>
+      <text x="27" y="794">3.</text>
+      <text x="49" y="794">ALL DIMENSIONS IN mm.</text>
+      <text x="27" y="807">4.</text>
+      <text x="49" y="807">TOLERANCES ARE +/- 0.5mm UNLESS OTHERWISE NOTED.</text>
+      <text x="27" y="820">5.</text>
+      <text x="49" y="820">BREAK ALL SHARP EDGES.</text>
+    </g>
+    <g fill="#000000" font-family="Arial, Helvetica, sans-serif">
+      <text x="851" y="778" font-size="10">VORON TRIDENT</text>
+      <text x="825" y="797" font-size="9">TRIDENT BUILD PLATE - 25x25x50</text>
+      <text x="799" y="811" font-size="8">WILE.</text>
+      <text x="933" y="810" font-size="8">1 OF 1</text>
+      <text x="792" y="825" font-size="8">8/12/2021</text>
+      <text x="857" y="825" font-size="8">Y/N:BP-VT-250</text>
+      <text x="991" y="825" font-size="10">0</text>
+    </g>
+    <g fill="#000000" font-family="Arial, Helvetica, sans-serif" font-size="4">
+      <text x="778" y="767">PROJECT:</text>
+      <text x="778" y="786">DRAWING TITLE:</text>
+      <text x="778" y="805">DWN</text>
+      <text x="857" y="805">DATE</text>
+      <text x="919" y="805">DRAWN</text>
+      <text x="778" y="818">DATE</text>
+      <text x="853" y="818">FF</text>
+      <text x="976" y="818">REV</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unlimited-SVG · 工程图矢量化原型</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>单视图工程图矢量化 · 原型</h1>
+    <p class="subtitle">导入 → 推理（#25 策略 / 固定样例）→ 叠加核对与结构检查（#26）→ 下载 SVG</p>
+  </div>
+  <span id="modeBadge" class="badge">加载中…</span>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <section class="card">
+      <h2>1. 导入图纸</h2>
+      <div id="dropzone" class="dropzone">
+        <div>拖拽 PNG / JPG / PDF 到此处</div>
+        <div class="muted">或</div>
+        <label class="btn secondary">选择文件
+          <input id="fileInput" type="file" accept=".png,.jpg,.jpeg,.pdf" hidden>
+        </label>
+      </div>
+      <div id="uploadError" class="error-box" hidden></div>
+      <div id="uploadInfo" class="kv" hidden></div>
+      <div id="pageControls" class="page-controls" hidden>
+        <label>PDF 页面
+          <select id="pageSelect"></select>
+        </label>
+        <div id="pageMeta" class="muted"></div>
+      </div>
+      <button id="convertBtn" class="btn primary" disabled>开始转换</button>
+    </section>
+
+    <section class="card">
+      <h2>2. 推理状态</h2>
+      <div id="statusBox" class="status idle">等待导入</div>
+      <div id="statusDetail" class="status-detail"></div>
+      <div id="candidatesBox"></div>
+      <div id="versionBox" class="muted small"></div>
+      <button id="retryBtn" class="btn" hidden>重试</button>
+    </section>
+
+    <section class="card">
+      <h2>3. 结构检查</h2>
+      <div id="structureSummary" class="muted">尚未转换</div>
+      <div id="structureGroups"></div>
+    </section>
+  </aside>
+
+  <section class="viewer-panel card">
+    <div class="toolbar">
+      <label>生成层透明度
+        <input id="opacityRange" type="range" min="0" max="100" value="55">
+        <span id="opacityVal">55%</span>
+      </label>
+      <label><input id="toggleOverlay" type="checkbox" checked> 问题标记</label>
+      <label><input id="toggleOriginal" type="checkbox" checked> 原图</label>
+      <label><input id="toggleResult" type="checkbox" checked> 生成 SVG</label>
+      <span class="spacer"></span>
+      <button id="zoomOut" class="btn small" title="缩小">−</button>
+      <span id="zoomLabel" class="zoom-label">100%</span>
+      <button id="zoomIn" class="btn small" title="放大">+</button>
+      <button id="zoomReset" class="btn small">复位</button>
+      <a id="downloadLink" class="btn small primary" hidden download>下载 SVG</a>
+    </div>
+    <div id="stage" class="stage">
+      <div id="canvas" class="canvas">
+        <img id="originalLayer" class="layer" alt="原图" draggable="false">
+        <img id="resultLayer" class="layer result-layer" alt="生成结果" draggable="false">
+        <svg id="overlayLayer" class="layer overlay-layer" viewBox="0 0 512 512" preserveAspectRatio="none"></svg>
+      </div>
+      <div id="emptyHint" class="empty-hint">导入图纸后在此叠加核对（滚轮缩放 · 拖拽平移）</div>
+    </div>
+    <div class="viewer-foot muted small">
+      坐标与标记同 512px 归一化空间；点击右侧或图上问题可自动定位放大。下载的 SVG 为原始矢量文件，不含检查标记。
+    </div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# h007 prototype (#28) only — not read by Modal/GPU images.
+# Install into the project .venv (uv):
+#   uv pip install --python .venv/bin/python -r requirements-web.txt
+fastapi==0.168.1
+uvicorn==0.58.0
+python-multipart==0.0.34
+pymupdf==2.2
+openai==3.71.0  # only needed for USVG_INFER_MODE=vllm (OpenAI-compatible client)
+httpx==0.29.0  # tests (fastapi TestClient)
