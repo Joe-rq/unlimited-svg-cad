@@ -1,0 +1,73 @@
+{
+  "schema": "usvg-infer-v1",
+  "note": "offline schema example built from h004 frozen row 00001014 (quality_confirm_early_rows.jsonl); svg text is not stored in h004 rows",
+  "id": "00001014",
+  "attempt": 1,
+  "status": "ok",
+  "reason": null,
+  "detail": null,
+  "input_sha256": "1f8440a645a0676ead3075b533b4cb019adebbbfb0258de1240c3e69ee3d8765",
+  "filename": "00001014_FrontTopRight.png",
+  "svg": null,
+  "selected": {
+    "sample": 2,
+    "selector": 1.0,
+    "has_svg": true,
+    "source": "candidate",
+    "stage": "first_batch"
+  },
+  "candidates": [
+    {
+      "sample": 0,
+      "stage": "first_batch",
+      "has_svg": true,
+      "selector": 0.988739
+    },
+    {
+      "sample": 1,
+      "stage": "first_batch",
+      "has_svg": true,
+      "selector": 0.989794
+    },
+    {
+      "sample": 2,
+      "stage": "first_batch",
+      "has_svg": true,
+      "selector": 1.0
+    },
+    {
+      "sample": 3,
+      "stage": "first_batch",
+      "has_svg": true,
+      "selector": 0.999759
+    }
+  ],
+  "selection": {
+    "basis": "first_batch_ge_tau",
+    "stopped_at_4": true,
+    "candidates_generated": 4,
+    "generations": 5,
+    "tau": 0.9,
+    "tie_break": "lowest_sample"
+  },
+  "fallback_reason": null,
+  "warnings": [],
+  "version": {
+    "model": "baidu/Unlimited-SVG",
+    "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+    "protocol": "vllm-early4-8-tau0.90-v1",
+    "service_code_sha256": "38f2c068ad7a7afb0f07192ea225c052c3304e0849271919c3020adfe2b0e26f"
+  },
+  "timings": {
+    "preprocess_s": null,
+    "generate_s": 7.228,
+    "scoring_s": null,
+    "total_s": 10.61,
+    "stages": {
+      "first_batch_s": 7.228,
+      "supplement_s": null,
+      "greedy_s": 2.34
+    }
+  },
+  "timing_note": "cpu-only modal/preprocess/scoring split pending Modal spend limit reset; values shown are h004 row timings (gpu_seconds/wall_seconds)"
+}
