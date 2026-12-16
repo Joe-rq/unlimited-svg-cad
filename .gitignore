@@ -73,3 +73,23 @@ runs/h006/*
 !runs/h005/
 runs/h005/*
 !runs/h005/eval_closeout_1000.json
+
+# 2026-12-16: h005 dedup audit evidence (issue #22)
+!runs/h005/dedup_audit_1000.json
+!runs/h005/train_rft_1000_dedup.jsonl
+
+# h007 inference service evidence (#25) and prototype evidence (#28)
+!runs/h007/
+runs/h007/*
+!runs/h007/policy_replay.json
+!runs/h007/sample_result_offline.json
+!runs/h007/prototype_acceptance.json
+
+# h008 structure replay report (#26)
+!runs/h008/
+runs/h008/*
+!runs/h008/structure_replay.json
+
+# h007 prototype fixed demo samples (small png/svg fixtures)
+!research/h007-prototype/samples/*.png
+!research/h007-prototype/samples/*.svg
