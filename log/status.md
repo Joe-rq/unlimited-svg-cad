@@ -15,7 +15,7 @@
   - A2：表示无关矢量仪器 WIP 已存档（71c7260）——C 召回 3/3（旧仪器 0/3），但并集一致率仅 28/49 = 57%，B 局部漂移与 C 长边错配仍有假阳。重启时先建合成开发集（A/C/B/D/E/F + 表示变换），49 张只做最终验收。
 
 - `research/h004-adaptive-bestofn` — **supported**（2026-12-08）。冻结 prereg commit `03e3108` + Sato receipt；tau=0.90；confirm 36 件 F1 **0.99691**、严重退化 **0/36**；vLLM early **4.598s/图** vs HF 串行 **164.213s/图**，降 **97.2%**；机械终判 `h004_gate.py` = **success**。边界：非盲、组合部署归因（批采样为主）、prefix caching 未证实、可信运行者、验证对象是 vLLM early harness 非生产命令。
-- `research/h005-distill` — **quality_failure，已按现有证据收口**（2026-12-16）。1,000 件来源 / 8,000 候选 / 687 正样本，85-step RFT；confirm36：base F1 0.854830 → RFT 0.857324，RFT 可渲染 33/36、严重退化 5/36，renderable/F1/严重退化三项硬 Gate 均失败。胜/负/平 21/8/7、精确符号检验 p=0.01206，但平均仅 +0.002494、bootstrap CI 跨 0。base-retest 24/36 且已完成件一致；Modal spend limit 阻止剩余 12 件，Sato 决定不追加预算。结论为质量失败，机械完整性限制与离线证据见 `conclusion.md`、`runs/h005/eval_closeout_1000.json`。
+- `research/h005-distill` — **quality_failure，已按现有证据收口**（2026-12-16）。1,000 件来源 / 8,000 候选 / 687 正样本，85-step RFT；confirm36：base F1 0.854830 → RFT 0.857324，RFT 可渲染 33/36、严重退化 5/36，renderable/F1/严重退化三项硬 Gate 均失败。胜/负/平 21/8/7、精确符号检验 p=0.01206，但平均仅 +0.002494、bootstrap CI 跨 0。base-retest 24/36 且已完成件一致；Modal spend limit 阻止剩余 12 件，Sato 决定不追加预算。**后置审计更正（#22）**：prereg 源级双重去重未执行，687 条中 18 条来自应排除源（19 行→应剩 981），数据完整性记未通过/uncertain；审计 `runs/h005/dedup_audit_1000.json`、修订 669 行另存 `runs/h005/train_rft_1000_dedup.jsonl`，未重跑。结论为质量失败，机械完整性限制与离线证据见 `conclusion.md`、`runs/h005/eval_closeout_1000.json`。
 ## 研究记录
 
 - exp001 探索性冒烟（2026-12-01）：SMOKE_PASS，loss 3.7585→2.0953；结论 `docs/experiments/exp001-forward-smoke/README.md`。
@@ -33,7 +33,8 @@
 
 ## 阻塞与下一步
 
-- **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。
+- **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑；#25 固定测试集 GPU 计时（`modal run modal/h007_infer.py --bench confirm`）同样待额度恢复。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。
+- **产品线 P0 进展（2026-12-16，未提交）**：#26 结构评估自动部分完成（`scripts/eval_structure.py` + 35 测试 + `runs/h008/structure_replay.json`；人工抽查 6 件 pending）；#25 服务封装完成（`scripts/infer_service.py`、`modal/h007_infer.py`、21 测试、离线回放 36/36+24/24；GPU 计时待额度）；#28 原型完成（`scripts/h007_app.py`、`web/h007/`、`runs/h007/prototype_acceptance.json`、15 测试；浏览器/矢量编辑器人工复核 pending）。三个 issue 均保持 OPEN 待回填。
 - **h005 已收口，不扩 3k–5k、不叠 DPO、不重复同类 RFT。** 若未来重启，须另立假设，优先解决不可渲染与严重退化长尾，并预注册随机自产对照、独立评估集和尾部风险守卫。h002/h003 的历史路线决策见 git log 与各自 conclusion；当前工程接续以 `state/board.md` 为准。
-- 预算：20k ~$34、全量 ~$270 超 $30/月，未拍板。
-- GitHub issues：**#13 OPEN**（h003-A2 重启钩子，状态评论已留）、**#18 OPEN**（h006 评估准备，规格评论已发，结果待回填）、**#17 CLOSED**（h005 已按现有证据以 quality_failure 收口，结果评论已发）；#16 CLOSED（h004 完成）；#1 #2 #5 已于 12-06 评论并关闭；#4 #6 #8 已于 12-05 关闭；#3 CLOSED。
+- 预算：20k ~$34、全量 ~$270 超 $30/月，未拍板。Web 原型依赖 `requirements-web.txt` 已用 uv 装入 `.venv`（fastapi/uvicorn/pymupdf/openai/httpx 等）。
+- GitHub issues：**#25 #26 #28 OPEN**（P0 已推进，分别待 Modal 计时/人工抽查/人工复核）；**#31 OPEN**（路线图汇总）、**#27 #29 OPEN**（P1 未开工）、**#13 OPEN**（h003-A2 重启钩子）；#21 #22 #23 #24 #30 已评论并关闭（h005 收尾）；**#17 CLOSED**（h005 quality_failure 收口）；#16 CLOSED（h004 完成）。
