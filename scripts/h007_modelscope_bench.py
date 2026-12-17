@@ -47,19 +47,34 @@ def _version(pkg):
         return None
 
 
-def load_with_fallback(revision):
-    """Try the pinned revision first; ModelScope may only serve default."""
+def load_with_fallback(revision, model_dir=None):
+    """Prefer a local ModelScope snapshot (offline); else pinned; else default."""
     from deploy_bestofn import load_model
+    candidates = []
+    if model_dir:
+        candidates.append(Path(model_dir))
+    for base in (
+            Path("/mnt/workspace/.cache/modelscope/models/"
+                 "baidu--Unlimited-SVG/snapshots/master"),
+            Path.home() / ".cache/modelscope/models/baidu--Unlimited-SVG/"
+                          "snapshots/master"):
+        if base.is_dir() and base not in candidates:
+            candidates.append(base)
+    for local in candidates:
+        if (local / "config.json").is_file():
+            print(f"using local ModelScope snapshot: {local}", flush=True)
+            return load_model(str(local), None), "local-snapshot", None
     if revision:
         try:
             loaded = load_model(svc.BASE_MODEL, revision)
-            return loaded, revision, None
+            return loaded, "pinned", None
         except Exception as exc:
             print(f"pinned revision failed: {type(exc).__name__}: {exc}",
                   flush=True)
             print("falling back to ModelScope default branch", flush=True)
     loaded = load_model(svc.BASE_MODEL, None)
-    return loaded, None, (None if not revision else "pinned revision failed")
+    return loaded, "default", (None if not revision else
+                               "pinned revision failed")
 
 
 def main():
@@ -71,6 +86,7 @@ def main():
                     help="pin revision; empty string = ModelScope default")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--max-seconds", type=float, default=120.0)
+    ap.add_argument("--model-dir", default=None)
     ap.add_argument("--attempt", default="ms1")
     args = ap.parse_args()
 
@@ -95,7 +111,8 @@ def main():
 
     revision = args.revision.strip() or None
     t_load = time.monotonic()
-    loaded, revision_used, rev_fallback = load_with_fallback(revision)
+    loaded, model_source, rev_fallback = load_with_fallback(
+        revision, args.model_dir)
     model_load_s = time.monotonic() - t_load
     backend = svc.HFBackend(preloaded=loaded, timeout_s=args.max_seconds)
 
@@ -109,7 +126,8 @@ def main():
         "modelscope": _version("modelscope"),
         "model_path": backend.model_path,
         "revision_requested": revision,
-        "revision_used": revision_used,
+        "revision_used": (revision if model_source == "pinned" else None),
+        "model_source": model_source,
         "revision_fallback": rev_fallback,
         "model_load_seconds": round(model_load_s, 2),
         "max_seconds": args.max_seconds,

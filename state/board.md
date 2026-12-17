@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-17 · #25 魔搭免费 GPU 固定测试集计时完成；实例已关闭（未提交）
+> 浏览器驱动魔搭 Notebook（免费 24GB GPU / NVIDIA A10）：上传补测包 → 复用 `/mnt/workspace/venv-usvg` 依赖 → v1 遇 snapshot API 超时，v2 改为优先本地 snapshot 离线加载 → 冒烟 1 件通过 → 全量 confirm36 36 件完成（`rows_confirm.jsonl` 断点续跑；2223 秒 ≈37.2 min）。结果 `runs/h007/bench_confirm_modelscope.json`（SHA `d191d2e0a230…`）：**n_ok 36/36、可渲染率 1.0、mean F1 0.972918、严重退化 0/36**；端到端 P50/P95 **41.73/120.17 s**（预处理 0.16/0.17、生成 41.44/119.87、评分 0.13/0.31；冷启动本地快照加载 13.61 s）；33 件首批≥0.90 早停、3 件补采、0 兜底。口径：HF 兼容入口顺序采样（backend hf-compatible，模型 ModelScope master 本地 snapshot，revision_used=null），非 vLLM 部署路径；Modal spend limit 仍挡 vLLM 计时。`scripts/h007_modelscope_bench.py` 本地 snapshot 回退修复与 `research/h007-infer-service/{README,MODELSCOPE-BENCH}.md` 结果已更新；#25 评论并关闭。魔搭实例已关闭（剩余 31h0m）。
+
 > ## 2026-12-17 · #29 DXF 导出验证：导出器 + 独立回读 + 20 测试 + 样例验收；接入 h007（未提交）
 > 新增 `scripts/svg_to_dxf.py`（映射表 line/polyline/polygon/rect/circle/ellipse/path arc/curve/text/use；512 帧 y 翻转、默认 unitless、参考长度校准 mm INSUNITS=4；降级/风险/阻断 gate）、`scripts/verify_dxf_export.py`（ezdxf 独立重开+audit+1°采样回 512 帧比对，容差 0.01/0.5/0.51 px、长度 ±2%、文本数 0 容差）、`scripts/test_svg_to_dxf.py` 20 项全过、`scripts/h008_dxf_acceptance.py` → `runs/h008/dxf_acceptance.json`（SHA `c79474d5814b…`）与 `runs/h008/dxf_samples/*.dxf`+`.verify.json`、`research/h008-dxf-export/README.md` + `samples/known_plate.svg`。真实样例通过：geometry（max 0.0 px）、real_text（LINE 56/LWPOLYLINE 19/CIRCLE 8/TEXT 52，max 0.0043 px）、known_plate 校准 0.5 mm/px（外框 100×60 mm、线 50 mm、孔 r10 mm，max 0.043 px）。接入 h007：`POST /api/result/{cid}/dxf` + `download.dxf` + 前端按钮/风险展示/未通过保留 SVG；`runs/h007/prototype_acceptance.json` 已含 dxf_export。#29 保持 OPEN 待人工 CAD 软件复核。
 

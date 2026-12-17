@@ -66,10 +66,27 @@ modal run modal/h007_infer.py --bench confirm --out runs/h007/bench_confirm.json
 
 `scripts/h007_policy_replay.py` 对 h004 Gate 冻结逐行文件复算 `stopped_at_4 / fallback_to_base / selected_sample / selected_selector / generated_candidates`：`quality_confirm_early_rows.jsonl` 36/36 一致，`cost_pilot_early_rows.jsonl` 24/24 一致（两文件 SHA 记录在 `runs/h007/policy_replay.json`）。
 
-## 固定测试集计时（**待 Modal 额度恢复**）
+## 固定测试集计时（2026-12-17，魔搭 Notebook 免费 24GB GPU，HF 兼容入口）
 
-2026-12-16 尝试 `modal run modal/h007_infer.py --image …` 被 Modal 拒绝：`Workspace ac-0HLBmD4ICYHdHpsnl2XoJW has exceeded its spend limit`（与 h005 收口时同一限制），故冷启动/分阶段耗时、P50/P95、可渲染率、F1、严重退化件数**尚无新读数**，不得用 h004 数字冒充。
-额度恢复后运行：`modal run modal/h007_infer.py --bench confirm --out runs/h007/bench_confirm.json`（36 件 confirm，含贪心 base 参照算 severe；报告含 `cold_start_seconds`、`preprocess/generate/scoring/total` 的 P50/P95、`renderable_rate`、`mean_f1_selected/all_zero`、`severe_degradation`、逐行 JSON 与 vLLM server log 于 Volume `runs/h007-infer/`）。h004 参考口径（非本服务实测）：confirm 质量 F1 0.99691、严重退化 0/36；server_ready 约 190 s（`runs/h004-bestofn/h004-gate/final/quality_confirm_early_summary.json`）。
+- 运行：魔搭免费 GPU 实例（NVIDIA A10，torch 2.13.0+cu130，transformers 4.46.3，modelscope 1.40.1，复用 `/mnt/workspace/venv-usvg`），`scripts/h007_modelscope_bench.py`（与 `Modal bench` 同策略/同 confirm36/同评分，走 `HFBackend(preloaded=...)` 顺序采样）。模型来自本地 ModelScope snapshot（master；`revision_requested/used=null, model_source=local-snapshot`；首次下载+加载冒烟 156.78 s，正式跑从本地缓存加载 13.61 s）。
+- 结果文件：`runs/h007/bench_confirm_modelscope.json`（SHA-256 `d191d2e0a230…`，schema `usvg-h007-bench-v1`，`backend: hf-compatible (deploy_bestofn.run_one sequential)`）。
+
+| 指标 | 结果 |
+|---|---|
+| n / n_ok / n_failed | 36 / 36 / 0 |
+| 可渲染率 | 1.000（36/36） |
+| F1（全 36 件均值；选中样本） | **0.972918**（全零口径同值，无不可渲染件） |
+| 严重退化（相对贪心 base，>0.10） | **0 / 36** |
+| 冷启动（模型加载，本地快照） | 13.61 s |
+| 预处理 P50 / P95 | 0.1626 s / 0.1683 s |
+| 生成 P50 / P95 | 41.4375 s / 119.8664 s（mean 51.7598 s） |
+| 评分 P50 / P95 | 0.1254 s / 0.3106 s |
+| 端到端 P50 / P95 | 41.7304 s / 120.1702 s（mean 52.071 s） |
+| 策略行为 | 33 件首批 ≥0.90 早停；3 件补采到 8 候选（00008453→sample 4、00032221→sample 5、00037495→sample 4）；0 兜底 |
+| 总墙钟 | 2232.61 s（约 37.2 min） |
+
+- 口径限制：这是 **HF 兼容入口的顺序采样**（候选分布与 vLLM 批量路径不同，吞吐远慢于 vLLM 4.598 s/图）；Modal spend limit 下未获取 vLLM 部署路径的固定测试集计时，待额度恢复跑 `modal run modal/h007_infer.py --bench confirm --out runs/h007/bench_confirm.json` 可补齐。魔搭仅提供 master 默认分支快照，HF commit 固定 revision `b6398465…` 未在魔搭验证（报告如实记录 `revision_used=null`）。
+- 复现：按 `research/h007-infer-service/MODELSCOPE-BENCH.md`（bundle v2 已优先使用本地 snapshot 避免网络快照超时；上传包 SHA-256 `7f3c491c0a30…`）。
 
 ## 已知边界
 

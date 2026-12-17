@@ -33,7 +33,7 @@
 
 ## 阻塞与下一步
 
-- **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑；#25 固定测试集 GPU 计时（`modal run modal/h007_infer.py --bench confirm`）同样待额度恢复。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。
+- **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑；#25 固定测试集计时已用魔搭免费 GPU（HF 兼容入口）完成（36/36 可渲染、mean F1 0.972918、severe 0、e2e P50/P95 41.73/120.17 s，`runs/h007/bench_confirm_modelscope.json`），vLLM 部署路径计时仍待额度恢复。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。
 - **#29 DXF 导出（2026-12-17，未提交）**：`scripts/svg_to_dxf.py` + `scripts/verify_dxf_export.py` + 20 项测试 + `runs/h008/dxf_acceptance.json`/`dxf_samples`；h007 接入 `POST /api/result/{cid}/dxf` 与界面按钮（未通过显示风险并保留 SVG）。#29 保持 OPEN 待 CAD 软件人工抽查；#25 魔搭补测包已打包待 Sato 起实例。
 - **产品线 P0 进展（2026-12-16，未提交）**：#26 结构评估自动部分完成（`scripts/eval_structure.py` + 35 测试 + `runs/h008/structure_replay.json`；人工抽查 6 件 pending）；#25 服务封装完成（`scripts/infer_service.py`、`modal/h007_infer.py`、21 测试、离线回放 36/36+24/24；GPU 计时待额度）；#28 原型完成（`scripts/h007_app.py`、`web/h007/`、`runs/h007/prototype_acceptance.json`、15 测试；浏览器/矢量编辑器人工复核 pending）。三个 issue 均保持 OPEN 待回填。
 - **h005 已收口，不扩 3k–5k、不叠 DPO、不重复同类 RFT。** 若未来重启，须另立假设，优先解决不可渲染与严重退化长尾，并预注册随机自产对照、独立评估集和尾部风险守卫。h002/h003 的历史路线决策见 git log 与各自 conclusion；当前工程接续以 `state/board.md` 为准。

@@ -6,11 +6,11 @@
 
 ## 1. 上传包
 
-本地路径：`_tmp/20261217-h007-modelscope/usvg-h007-bench-bundle.zip`（约 3–4 MB）
+本地路径：`_tmp/20261217-h007-modelscope/usvg-h007-bench-bundle-v2.zip`（约 1.9 MB，SHA-256 `7f3c491c0a30a5f37656274d8d68076e012c25880bdb0c9cda68f4729e1d8810`）
 
 内容（扁平目录）：
 
-- `h007_modelscope_bench.py`（计时 + 策略执行 + 断点续跑）
+- `h007_modelscope_bench.py`（计时 + 策略执行 + 断点续跑；**v2**：若本地 `/mnt/workspace/.cache/modelscope/.../snapshots/master` 已存在则直接离线加载，避免快照 API 超时）
 - `infer_service.py` / `deploy_bestofn.py` / `eval_render.py`（#25 策略与评分依赖）
 - `confirm36.jsonl` + `images/`（36 张固定测试集输入与真值 SVG）
 - `manifest.json`（逐文件 sha256）、`README-MODELSCOPE.md`（本文件）
@@ -86,3 +86,11 @@ zip -r usvg-h007-bench-results.zip out
 - 这是 HF 兼容入口的顺序采样读数（冷启动 = 模型加载耗时），不是 vLLM 部署路径延迟；报告会同时记录 `backend` 与 `revision_used`。
 - 无预算花费：仅用魔搭免费 24GB GPU 额度（单次 ≤10h、空闲 1h 关机、总额 36h）。
 - 若实例启动失败/免费池已满/依赖装不上，直接告诉我卡在哪一步，不改脚本硬扛。
+
+## 8. 执行记录（2026-12-17，Sato 实例 + AI 浏览器操作）
+
+- 魔搭免费 24GB GPU（NVIDIA A10）实例运行；复用 `/mnt/workspace/venv-usvg`（torch 2.13.0+cu130 / transformers 4.46.3 / modelscope 1.40.1 / cairosvg 可用），未重装依赖。
+- v1 包首次全量失败：`snapshot_download` 访问 modelscope.cn 读超时（网络抖动；本地已有 snapshot）；v2 改为优先本地 snapshot 后冒烟与全量均通过。
+- 冒烟 1 件：`--limit 1` F1=1.0，46.77 s，模型加载 156.78 s（含首次下载）。
+- 全量 36 件：2232.61 s（约 37.2 min），36/36 可渲染，mean F1 0.972918，严重退化 0；报告 `runs/h007/bench_confirm_modelscope.json`。
+- 结果下载后已关闭魔搭实例（剩余额度 31h0m）。
