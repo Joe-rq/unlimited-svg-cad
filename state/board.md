@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-17 · #25 魔搭免费 GPU 补测包就绪；决策已定（未提交）
+> Sato 决策：#25 换免费 GPU 补测（魔搭 Notebook）；h005 去重偏差接受现状收口；#28 界面回归由 AI 用 ego-browser 跑（已通过并推送 2646efb）；P1 先做 #29 DXF（#27 暂缓）。新增 `scripts/h007_modelscope_bench.py`、`scripts/h007_make_modelscope_bundle.py`、`research/h007-infer-service/MODELSCOPE-BENCH.md`、`infer_service.HFBackend(preloaded=…)`；上传包 `_tmp/20261217-h007-modelscope/usvg-h007-bench-bundle.zip`（1.9 MB，36 图+confirm36.jsonl+脚本，zip SHA `0ffc4604…`）待 Sato 在魔搭起实例运行（预计 75–110 分钟，断点续跑），结果下回后回填 `runs/h007/bench_confirm_modelscope.json`。
+
 > ## 2026-12-16 · #28 交互修复（基于 e06821c）
 > 画布不再抢占标记点击；复合问题定位被点中的标记。统一 hidden 样式，切换文件和重新转换时清理过期控件。固定样例回归步骤见 `research/h007-prototype/README.md`。未改推理策略，矢量编辑器验收仍待做。2026-12-17 用 ego-browser 实测通过 3 步界面回归（PDF 选页/标记点击定位/多标记定位/空白拖拽/失败重试/真实图切换），记录 `runs/h007/ui_regression.json`。
 

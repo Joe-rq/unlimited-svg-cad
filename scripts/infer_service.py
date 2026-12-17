@@ -563,13 +563,19 @@ class HFBackend:
     Sampling runs sequentially per candidate through deploy_bestofn.run_one;
     seeds are per-sample (seed + sample index), so candidate draws are not
     bit-identical to the vLLM batch path (same caveat as h004 deployment).
+    `preloaded=(model, tokenizer, model_path)` lets a caller (e.g. the
+    ModelScope bench) load the model with its own revision fallback.
     """
 
     def __init__(self, model=BASE_MODEL, revision=BASE_MODEL_REVISION,
-                 timeout_s=REQUEST_TIMEOUT_S):
-        from deploy_bestofn import load_model, wrap_generate
-        self.model, self.tokenizer, self.model_path = load_model(
-            model, revision)
+                 timeout_s=REQUEST_TIMEOUT_S, preloaded=None):
+        from deploy_bestofn import wrap_generate
+        if preloaded is not None:
+            self.model, self.tokenizer, self.model_path = preloaded
+        else:
+            from deploy_bestofn import load_model
+            self.model, self.tokenizer, self.model_path = load_model(
+                model, revision)
         wrap_generate(self.model)
         self.timeout_s = timeout_s
         self._tmpdir = tempfile.mkdtemp(prefix="usvg-hf-")
