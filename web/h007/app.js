@@ -164,6 +164,7 @@ async function loadPreview(page) {
   updatePageMeta();
   const img = $("originalLayer");
   img.src = `/api/preview/${meta.file_id}?page=${page}&t=${Date.now()}`;
+  img.style.display = "";
   $("emptyHint").style.display = "none";
 }
 

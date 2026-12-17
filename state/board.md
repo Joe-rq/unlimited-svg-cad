@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-17 · 作品包落地 + 魔搭创空间发布成功（主仓提交待推，Studio 仓库已推）
+> 决策落地：A 为主 B 配套；演示用已有真实模型输出（h004 N=8 00001014 + h006 OOD 4 张 Voron），按 Sato 决定公开版只用可公开素材；魔搭免费 GPU 池无资源后改用已有输出；Token 由 Sato 临时提供（本机 `_tmp/modelscope-token`，用后已删）。新增 `showcase/`（6 案例含结构/DXF/回读证据、`LICENSES.md`、`HUMAN-CHECKLIST.md`、`human_review_record.md`、截图 3 张、`STUDIO-DEPLOY.md`）、`papers/usvg-tech-report/{report.md,ledger.json}`（76 条，59 引用，校验通过）、`scripts/showcase_{build_cases,build_ledger,check_ledger,make_studio_project,make_demo_bundle}.py`；原型新增 `/api/samples` + 示例按钮 + 公开过滤（23 测试通过）；顶层 README 作品化。魔搭创空间 `joeqrq/usvg-cad-workbench` 已创建并部署 **Running**：<https://www.modelscope.cn/studios/joeqrq/usvg-cad-workbench>（公开；Docker/FastAPI 7860，首次 127.0.0.1 健康检查失败→加 HOST=0.0.0.0 修复；公开页面示例转换/叠加标记/SVG 预览已实测，截图 `showcase/screenshots/studio-live-v0-buildplate.png`）。人工复核清单待 Sato 执行。
+
 > ## 2026-12-17 · 收尾：接受自动证据关闭 #26/#28/#29；#25 保持关闭；本轮暂停（未提交）
 > Sato 决策：#26/#28/#29 的人工复核项（#26 抽查 6 件、#28 矢量编辑器打开 SVG、#29 CAD 软件抽查）不执行，接受自动验证证据直接关闭，并在各自文档登记为限制；#25 的 vLLM 部署路径计时保持已知限制不再追；下一步优先本轮收尾（#27 继续暂缓、#13 暂停钩子、#31 路线图保持 OPEN）。已评论并关闭 #26/#28/#29；文档同步 `research/h008-structure-eval/README.md`、`research/h007-prototype/README.md`、`research/h008-dxf-export/README.md`。
 

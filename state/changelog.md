@@ -2,6 +2,14 @@
 
 > 每条只答三问：**变了什么 · 为什么变 · 对你意味着什么**。每里程碑一条，倒序追加；细节见 `state/board.md` 与 git log。
 
+## 2026-12-17 · 工程图矢量化工作台作品上线（仓内作品包 + 魔搭创空间）
+
+**变了什么**：把 h004/h006/#25/#26/#28/#29 攒成作品：`showcase/` 案例库（6 案例、结构/DXF/回读证据、许可与人工复核清单、截图）、配套技术报告 `papers/usvg-tech-report/`（76 条账本）+ 顶层 README 作品化；原型新增示例案例一键载入与公开版过滤；并在魔搭创空间发布公开在线演示 `joeqrq/usvg-cad-workbench`（Docker/FastAPI，固定样例演示）。
+
+**为什么变**：Sato 决定 A 为主（工具产品）B 当配套（可复现报告），公开版只用可公开素材（Voron GPL-3.0 + 自制合成测试板），演示复用已有真实模型输出。
+
+**对你意味着什么**：在线可看 <https://www.modelscope.cn/studios/joeqrq/usvg-cad-workbench>；剩余只有你亲自做的人工复核（`showcase/HUMAN-CHECKLIST.md`，填 `showcase/human_review_record.md`）；临时 Token 建议撤销/轮换。
+
 ## 2026-12-17 · 收尾：#26/#28/#29 按自动验证证据关闭
 
 **变了什么**：Sato 决定 #26/#28/#29 的人工复核项不执行，接受自动验证证据（单测、回读校验、ego-browser 界面回归、原型验收）直接关闭；人工抽检未执行写入各自 README 限制；#25 vLLM 计时保持已知限制；本轮暂停。

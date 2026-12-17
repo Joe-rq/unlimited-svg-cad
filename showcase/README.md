@@ -19,6 +19,13 @@
 4. **可用原型**：本地/云端 FastAPI + 静态前端，支持 PNG/JPG/PDF（多页选页）、示例案例一键载入、
    原图与生成 SVG 同步缩放平移与透明度、问题标记点击定位、安全预览与原始下载。
 
+## 在线演示（魔搭创空间）
+
+**<https://www.modelscope.cn/studios/joeqrq/usvg-cad-workbench>**（公开，Docker/FastAPI，免费 CPU 资源）
+打开后点左侧“示例案例”即可：真实 Voron 图纸（公开的 GPL-3.0 样例）+ 自制合成测试板。
+演示为固定样例（真实模型输出）；截图见 `screenshots/studio-live-v0-buildplate.png`。
+部署记录与更新方法见 [`STUDIO-DEPLOY.md`](STUDIO-DEPLOY.md)。
+
 ## 立即体验（本地）
 
 ```bash

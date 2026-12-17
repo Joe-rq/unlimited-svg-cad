@@ -1,6 +1,6 @@
 {
   "schema": "usvg-h007-acceptance-v1",
-  "generated_at": "2026-12-17T16:28:40",
+  "generated_at": "2026-12-17T16:50:50",
   "infer_mode": "demo",
   "cases": {
     "geometry_pure": {
@@ -17,7 +17,7 @@
         512,
         512
       ],
-      "request_wall_s": 0.052,
+      "request_wall_s": 0.0263,
       "inference_status": "ok",
       "inference_reason": null,
       "fallback_reason": null,
@@ -40,7 +40,7 @@
         "固定样例：h004 部署接口 N=8 smoke 产物（_tmp/deploy-smoke8），非本服务实时推理"
       ],
       "has_svg": true,
-      "infer_wall_s": 0.0008,
+      "infer_wall_s": 0.0003,
       "structure_summary": {
         "n_issues": 3,
         "by_type": {
@@ -51,8 +51,8 @@
         }
       },
       "structure_evaluable": true,
-      "download_url": "/api/result/1ac55aaaac3f/download.svg",
-      "preview_svg_url": "/api/result/1ac55aaaac3f/preview.svg",
+      "download_url": "/api/result/bd4337b204f4/download.svg",
+      "preview_svg_url": "/api/result/bd4337b204f4/preview.svg",
       "raw_svg_bytes": 1191,
       "raw_svg_sha256": "67b5f44576c7ea4818056749a3ec2fbbde58535657b760d802d89b62f81f21f8",
       "raw_svg_path_elements": 6,
@@ -60,7 +60,7 @@
       "raw_svg_unmodified": true,
       "preview_svg_sanitized": true,
       "preview_csp": "default-src 'none'",
-      "download_disposition": "attachment; filename=\"result-1ac55aaaac3f.svg\"",
+      "download_disposition": "attachment; filename=\"result-bd4337b204f4.svg\"",
       "dxf_export": {
         "status": "ok",
         "entity_counts": {
@@ -74,7 +74,7 @@
         ],
         "verification_passed": true,
         "dxf_bytes": 18151,
-        "dxf_sha256": "618e4a6aaa10ca4ba986041e89655c8787f589007543582f7d3e4a6dfa4650ff",
+        "dxf_sha256": "e11f55878de8bd5bb1f21e0f3a1389bbc56ef4017772e1cd541f56174daf9ae4",
         "max_dxf_to_svg_px": 0.0,
         "max_svg_to_dxf_px": 0.0,
         "audit_ok": true
@@ -94,7 +94,7 @@
         512,
         512
       ],
-      "request_wall_s": 0.0369,
+      "request_wall_s": 0.0368,
       "inference_status": "ok",
       "inference_reason": null,
       "fallback_reason": null,
@@ -133,8 +133,8 @@
         }
       },
       "structure_evaluable": true,
-      "download_url": "/api/result/561d2b806a02/download.svg",
-      "preview_svg_url": "/api/result/561d2b806a02/preview.svg",
+      "download_url": "/api/result/92b8e2b94690/download.svg",
+      "preview_svg_url": "/api/result/92b8e2b94690/preview.svg",
       "raw_svg_bytes": 9645,
       "raw_svg_sha256": "28a93a55fed1e47eb7d432f2cb82f63552d662cae1c3cd3b489e51d8c07b89d9",
       "raw_svg_path_elements": 47,
@@ -142,7 +142,7 @@
       "raw_svg_unmodified": true,
       "preview_svg_sanitized": true,
       "preview_csp": "default-src 'none'",
-      "download_disposition": "attachment; filename=\"result-561d2b806a02.svg\"",
+      "download_disposition": "attachment; filename=\"result-92b8e2b94690.svg\"",
       "dxf_export": {
         "status": "ok",
         "entity_counts": {
@@ -162,7 +162,7 @@
         ],
         "verification_passed": true,
         "dxf_bytes": 35040,
-        "dxf_sha256": "d57ccbdba9188c73b1cc68ebc4d90ceed06bf68a23d592333f60e86e9d3fafef",
+        "dxf_sha256": "d0e89eabd1d54e0324842a5f9e01e438dc8ca88f89d5c826d08f903ea61fdf9d",
         "max_dxf_to_svg_px": 0.004263,
         "max_svg_to_dxf_px": 0.004149,
         "audit_ok": true
@@ -182,7 +182,7 @@
         512,
         512
       ],
-      "request_wall_s": 0.0021,
+      "request_wall_s": 0.0018,
       "inference_status": "failed",
       "inference_reason": "base_fallback_failed",
       "fallback_reason": "no_valid_candidate",

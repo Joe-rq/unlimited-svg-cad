@@ -31,6 +31,11 @@
 
 - `papers/` 尚无账本与报告。h001/h002 均已结论，「先有结论再写报告」的门禁已满足；开写前先建 `papers/<slug>/ledger.json`，报告数字只准来自账本。
 
+## 作品与在线演示（2026-12-17）
+
+- 作品包：`showcase/README.md`（6 案例 + 许可 + 人工复核清单 + 截图）；技术报告：`papers/usvg-tech-report/report.md`（账本 76 条）。
+- 魔搭创空间公开演示：<https://www.modelscope.cn/studios/joeqrq/usvg-cad-workbench>（公开，固定样例，Voron GPL-3.0 + 合成测试板；人工复核清单待 Sato）。
+
 ## 阻塞与下一步
 
 - **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑；#25 固定测试集计时已用魔搭免费 GPU（HF 兼容入口）完成（36/36 可渲染、mean F1 0.972918、severe 0、e2e P50/P95 41.73/120.17 s，`runs/h007/bench_confirm_modelscope.json`），vLLM 部署路径计时仍待额度恢复。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。

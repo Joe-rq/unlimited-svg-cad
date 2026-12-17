@@ -26,6 +26,11 @@
 DXF 与回读报告）。公开演示只使用可公开素材（Voron GPL-3.0 图纸 + 自制合成测试板），
 许可见 [`showcase/LICENSES.md`](showcase/LICENSES.md)。
 
+## 在线演示
+
+魔搭创空间（公开，固定样例演示）：<https://www.modelscope.cn/studios/joeqrq/usvg-cad-workbench>
+（本地运行见下；公开版只含 Voron GPL-3.0 图纸 + 自制合成测试板）
+
 ## 快速开始
 
 ```bash
