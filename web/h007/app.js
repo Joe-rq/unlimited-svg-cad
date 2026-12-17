@@ -194,6 +194,8 @@ async function handleFile(file) {
   if (!file) return;
   showUploadError("");
   clearConversionView();
+  $("pageControls").hidden = true;
+  $("uploadInfo").hidden = true;
   $("convertBtn").disabled = true;
   setStatus("processing", "处理中… 正在解析文件");
   const fd = new FormData();
@@ -221,7 +223,7 @@ async function convert() {
   if (!meta || state.busy) return;
   state.busy = true;
   $("convertBtn").disabled = true;
-  $("retryBtn").hidden = true;
+  clearConversionView();
   showUploadError("");
   setStatus("processing", "处理中… 推理与结构检查进行中");
   $("statusDetail").textContent = "";
@@ -431,7 +433,7 @@ function renderStructure(structure) {
           + (measureText(issue.measure)
             ? ` · ${measureText(issue.measure)}` : "");
         card.appendChild(el("div", "issue-meta", meta));
-        card.addEventListener("click", () => selectIssue(idx, true));
+        card.addEventListener("click", () => selectIssue(idx));
         sec.appendChild(card);
       }
     }
@@ -479,14 +481,14 @@ function drawMarkers(issues) {
       c.appendChild(title);
       c.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        selectIssue(idx, true);
+        selectIssue(idx, pos);
       });
       svg.appendChild(c);
     }
   });
 }
 
-function selectIssue(idx, locate) {
+function selectIssue(idx, markerPosition) {
   const issue = state.issues[idx];
   if (!issue) return;
   document.querySelectorAll(".issue-card").forEach((card) => {
@@ -495,7 +497,9 @@ function selectIssue(idx, locate) {
   document.querySelectorAll(".overlay-layer .marker").forEach((m) => {
     m.classList.toggle("selected", m.dataset.idx === String(idx));
   });
-  if (locate && issue.position) zoomTo(issue.position[0], issue.position[1]);
+  // 同一问题可能有多个重叠区：点标记定位当前区域，点列表定位首个区域。
+  const position = markerPosition ?? issue.position;
+  if (position) zoomTo(position[0], position[1]);
 }
 
 /* --------------------------------------------------------- viewer */
@@ -603,7 +607,8 @@ stage.addEventListener("wheel", (e) => {
 }, { passive: false });
 
 stage.addEventListener("pointerdown", (e) => {
-  if (e.button !== 0) return;
+  // 画布捕获指针后，浏览器会把标记的 click 转给画布。
+  if (e.button !== 0 || e.target.closest(".marker")) return;
   drag = { x: e.clientX, y: e.clientY, panX: state.panX, panY: state.panY };
   stage.classList.add("dragging");
   if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);

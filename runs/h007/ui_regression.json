@@ -1,0 +1,57 @@
+{
+  "schema": "usvg-h007-ui-regression-v1",
+  "date": "2026-12-17",
+  "method": "ego-browser real pointer events on local demo server (http://127.0.0.1:8770)",
+  "status": "passed",
+  "checks": {
+    "step1_pdf_and_geometry": {
+      "pdf_page_options": ["第 1 页 · 612×792 pt · 纵向", "第 2 页 · 612×792 pt · 纵向"],
+      "pdf_page2_switch": "pageMeta -> 当前第 2 / 2 页 · 612×792 pt · 纵向; preview src page=2",
+      "geometry_hides_page_controls": true,
+      "geometry_convert": "status ok; selected sample 7 (0.9780); download visible; retry hidden",
+      "markers": 3,
+      "issues": 3
+    },
+    "step2_marker_pan_list": {
+      "marker_pointer_press_release_at_100pct": "zoom 100% -> 300%; selected card/marker idx 0; transform translate(-31.25px, -147.25px) scale(3)",
+      "blank_drag_pan": "translate(460.5px, 64px) -> translate(520.5px, 104px) scale(1)",
+      "reset_then_list_click": "zoom 300%; selected card/marker idx 0",
+      "multi_marker_issue_7_three_positions": {
+        "clicked_non_first_marker_center": [1352.25, 422],
+        "selected_card": "7",
+        "clicked_marker_distance_to_stage_center_px": 0.0,
+        "other_marker_distances_px": [320.25, 190.5],
+        "list_click_centers": "first position (issue.position)"
+      },
+      "note": "dense real_text markers overlap heavily at 100%; overlapping clicks hit the topmost marker (normal browser hit-test). Non-overlapping clickable region of a multi-marker issue verified marker-specific centering."
+    },
+    "step3_failure_retry_and_switch": {
+      "failure_input": {
+        "status": "失败 · 贪心兜底也失败 · 回退原因：无有效候选",
+        "markers": 0,
+        "download_hidden": true,
+        "result_layer_display": "none",
+        "retry_visible": true,
+        "structure": "未检测（没有可用的生成 SVG）"
+      },
+      "retry": {
+        "convert_fetch_calls": 1,
+        "status": "same clean failure",
+        "markers": 0,
+        "download_hidden": true,
+        "retry_visible": true
+      },
+      "real_text_after_failure": {
+        "retry_hidden": true,
+        "download_restored": true,
+        "markers": 43,
+        "issues": 36,
+        "structure": "已检测：发现 36 条可疑问题（warning 34 / info 2）"
+      }
+    }
+  },
+  "manual_pending": [
+    "矢量编辑器（Inkscape/Illustrator）打开下载 SVG 并选中路径",
+    "#26 6 件真值抽查"
+  ]
+}

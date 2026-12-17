@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-16 · #28 交互修复（基于 e06821c）
+> 画布不再抢占标记点击；复合问题定位被点中的标记。统一 hidden 样式，切换文件和重新转换时清理过期控件。固定样例回归步骤见 `research/h007-prototype/README.md`。未改推理策略，矢量编辑器验收仍待做。2026-12-17 用 ego-browser 实测通过 3 步界面回归（PDF 选页/标记点击定位/多标记定位/空白拖拽/失败重试/真实图切换），记录 `runs/h007/ui_regression.json`。
+
 > ## 2026-12-16 · #28 转换原型：FastAPI + 静态前端 + 固定样例验收通过（da855d5，已推送）
 > 新增 `scripts/h007_app.py`（上传校验 PNG/JPG/PDF+可操作错误、PDF 选页/预览/方向尺寸、`/api/convert` 接 #25 契约与 #26 结构检查、`preview.svg` 净化预览/`download.svg` 原始无标记下载）、`web/h007/`（原图+生成 SVG 同步缩放平移、透明度、问题标记、点击定位放大、成功/失败/重试状态、发现问题/未发现问题/未检测分开展示）、`scripts/h007_make_demo_samples.py` → `research/h007-prototype/samples/`（几何图、带文字真实图、失败样例 + manifest SHA）、`scripts/h007_prototype_acceptance.py` → `runs/h007/prototype_acceptance.json`、`scripts/test_h007_app.py` 15 项全过、`requirements-web.txt`（uv 装入 .venv）。验收：几何样例 3 duplicate 定位；真实图 36 条（34 warning/2 info）；错误输入 4 类 400；2 页 PDF 选页；失败样例+重试干净失败；下载 SVG 与样例逐字节一致且预览净化。人工复核（浏览器叠加核对、矢量编辑器选路径）`pending_human`；`USVG_INFER_MODE=vllm` 待 Modal 额度。文档 `research/h007-prototype/README.md`；#28 保持 OPEN 待人工复核。
 

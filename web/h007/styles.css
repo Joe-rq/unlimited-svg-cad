@@ -11,6 +11,8 @@
   --info: #475467;
 }
 * { box-sizing: border-box; }
+/* 组件的 flex / grid 布局不能覆盖 HTML hidden 状态。 */
+[hidden] { display: none !important; }
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",

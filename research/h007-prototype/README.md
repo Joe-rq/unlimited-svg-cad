@@ -43,11 +43,19 @@ USVG_INFER_MODE=vllm USVG_VLLM_URL=http://127.0.0.1:10000/v1 .venv/bin/python sc
 ## 验收记录（自动部分，`runs/h007/prototype_acceptance.json`）
 
 - **纯几何图**：`geometry.png` → 上传 2048×2048、预览 512×512；转换成功（选 sample 7 / selector 0.978，固定样例口径）；结构检查可评估，检出 **3 条 duplicate_segments**；下载 SVG 1191 B 与样例逐字节一致、解析出 path 元素、无检查标记；预览 SVG 已净化。
-- **带尺寸文字的真实图**：`real_text.png`（5100×3300）→ 转换成功；生成 SVG 含 `<text>`（47 条）；结构检查 36 条（warning 34 / info 2：duplicate 7、contour_gap 2、endpoint_gap 6、endpoint_off_segment 19、open_contour_not_closed 2），每条含元素索引/位置/测量值/阈值。
+- **带尺寸文字的真实图**：`real_text.png`（5100×3300）→ 转换成功；生成 SVG 含 52 个 `<text>` 和 47 个 `<path>`；结构检查 36 条（warning 34 / info 2：duplicate 7、contour_gap 2、endpoint_gap 6、endpoint_off_segment 19、open_contour_not_closed 2），每条含元素索引/位置/测量值/阈值。
 - **错误输入**：`.txt` → `unsupported_format`（提示上传 PNG/JPG/PDF）；损坏 PNG → `corrupt_image`；损坏 PDF → `corrupt_pdf`；空文件 → `empty_file`；2 页合成 PDF → 上传出 2 页元数据（方向/尺寸/旋转），第 2 页预览 512×512，越界页 400 `invalid_page`，demo 模式第 2 页转换明确失败 `inference_not_configured`。
 - **推理失败样例**：固定失败样例 → `status=failed, reason=base_fallback_failed, fallback_reason=no_valid_candidate`；无 SVG/无结构检查/无下载；重试仍返回干净失败。
 - **安全/UI**：恶意 SVG 样本净化后无 script/foreignObject/on*/javascript:/url()，保留几何；`/`、`/static/app.js`、`/static/styles.css` 均 200，UI 关键节点齐全。
 - **未匹配图片**：demo 模式下转为明确失败 `inference_not_configured` 并提示如何接入 vLLM（不静默成功）。
+
+## 界面回归（固定样例，无需 GPU）
+
+用上面的 demo 启动命令打开原型，依次检查：
+
+1. 上传两页 PDF，选页控件可见；切到第 2 页后预览更新。换成 `geometry.png`，选页控件消失。转换成功后只显示下载，不显示重试。
+2. 在 100% 缩放时直接按下、松开图中红圈（不能用脚本触发 click 代替），应定位到该圈、放大至 300% 并选中对应列表项。拖动空白处仍可平移，复位后点击列表也可定位。若同一问题有多个圈，点击哪个就定位到哪个。
+3. 换成 `failure_input.png` 并转换：旧标记、下载入口均消失，出现重试；重试后仍为干净失败。换成 `real_text.png` 转换成功后重试消失，下载恢复。
 
 ## 人工复核（pending_human）
 

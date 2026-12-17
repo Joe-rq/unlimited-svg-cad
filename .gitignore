@@ -84,6 +84,7 @@ runs/h007/*
 !runs/h007/policy_replay.json
 !runs/h007/sample_result_offline.json
 !runs/h007/prototype_acceptance.json
+!runs/h007/ui_regression.json
 
 # h008 structure replay report (#26)
 !runs/h008/
