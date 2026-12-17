@@ -1,7 +1,7 @@
 # Unlimited-SVG 工程图矢量化工作台 · 技术报告
 
 > 配套技术报告（B）｜ 主作品：工程图矢量化工作台（A，见 `showcase/README.md`）
-> 日期：2026-12-17 ｜ 证据账本：`papers/usvg-tech-report/ledger.json`（76 条，SHA-256 `6d69a4dd37dd…`）
+> 日期：2026-12-17 ｜ 证据账本：`papers/usvg-tech-report/ledger.json`（76 条，SHA-256 `6c9dba7364d0…`）
 > 文中每个数字后的 `[L:<id>]` 指向账本条目；账本条目记录数值、来源文件与文件 SHA-256。
 
 ## 摘要
