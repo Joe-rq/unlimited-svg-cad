@@ -145,3 +145,11 @@ select {
 .issue-meta { font-size: 11px; color: var(--muted); margin-top: 2px;
   word-break: break-word; }
 .viewer-foot { margin-top: 8px; }
+
+.dxf-box {
+  margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 6px; background: #f8fafc; font-size: 12px;
+}
+.dxf-box .dxf-title { font-weight: 600; margin-bottom: 4px; }
+.dxf-box .risk-list { margin: 4px 0 6px; padding-left: 18px; }
+.dxf-box .risk-block { color: var(--danger); }

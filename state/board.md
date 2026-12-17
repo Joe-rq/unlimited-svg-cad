@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-17 · #29 DXF 导出验证：导出器 + 独立回读 + 20 测试 + 样例验收；接入 h007（未提交）
+> 新增 `scripts/svg_to_dxf.py`（映射表 line/polyline/polygon/rect/circle/ellipse/path arc/curve/text/use；512 帧 y 翻转、默认 unitless、参考长度校准 mm INSUNITS=4；降级/风险/阻断 gate）、`scripts/verify_dxf_export.py`（ezdxf 独立重开+audit+1°采样回 512 帧比对，容差 0.01/0.5/0.51 px、长度 ±2%、文本数 0 容差）、`scripts/test_svg_to_dxf.py` 20 项全过、`scripts/h008_dxf_acceptance.py` → `runs/h008/dxf_acceptance.json`（SHA `c79474d5814b…`）与 `runs/h008/dxf_samples/*.dxf`+`.verify.json`、`research/h008-dxf-export/README.md` + `samples/known_plate.svg`。真实样例通过：geometry（max 0.0 px）、real_text（LINE 56/LWPOLYLINE 19/CIRCLE 8/TEXT 52，max 0.0043 px）、known_plate 校准 0.5 mm/px（外框 100×60 mm、线 50 mm、孔 r10 mm，max 0.043 px）。接入 h007：`POST /api/result/{cid}/dxf` + `download.dxf` + 前端按钮/风险展示/未通过保留 SVG；`runs/h007/prototype_acceptance.json` 已含 dxf_export。#29 保持 OPEN 待人工 CAD 软件复核。
+
 > ## 2026-12-17 · #25 魔搭免费 GPU 补测包就绪；决策已定（未提交）
 > Sato 决策：#25 换免费 GPU 补测（魔搭 Notebook）；h005 去重偏差接受现状收口；#28 界面回归由 AI 用 ego-browser 跑（已通过并推送 2646efb）；P1 先做 #29 DXF（#27 暂缓）。新增 `scripts/h007_modelscope_bench.py`、`scripts/h007_make_modelscope_bundle.py`、`research/h007-infer-service/MODELSCOPE-BENCH.md`、`infer_service.HFBackend(preloaded=…)`；上传包 `_tmp/20261217-h007-modelscope/usvg-h007-bench-bundle.zip`（1.9 MB，36 图+confirm36.jsonl+脚本，zip SHA `0ffc4604…`）待 Sato 在魔搭起实例运行（预计 75–110 分钟，断点续跑），结果下回后回填 `runs/h007/bench_confirm_modelscope.json`。
 

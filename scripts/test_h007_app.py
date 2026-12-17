@@ -230,6 +230,84 @@ class ConvertFlowTest(AppTestBase):
         self.assertTrue(rec["structure"]["evaluable"])
 
 
+class DxfExportEndpointTest(AppTestBase):
+    def test_dxf_export_ok_endpoint_and_download(self):
+        import verify_dxf_export
+        meta = self.upload_sample("geometry.png")
+        body = self.client.post("/api/convert", json={
+            "file_id": meta["file_id"], "page": 1}).json()
+        cid = body["conversion_id"]
+        # before export: download is unavailable
+        self.assertEqual(self.client.get(
+            f"/api/result/{cid}/download.dxf").status_code, 404)
+        res = self.client.post(f"/api/result/{cid}/dxf")
+        self.assertEqual(res.status_code, 200, res.text)
+        rep = res.json()
+        self.assertEqual(rep["status"], "ok")
+        self.assertTrue(rep["verification"]["passed"])
+        self.assertFalse(rep["units"]["calibrated"])
+        self.assertIn("unit_uncalibrated",
+                      {r["code"] for r in rep["risks"]})
+        self.assertIsNotNone(rep["download_url"])
+        dl = self.client.get(rep["download_url"])
+        self.assertEqual(dl.status_code, 200)
+        self.assertEqual(dl.headers["content-type"], "application/dxf")
+        self.assertIn("attachment", dl.headers["content-disposition"])
+        self.assertIn(b"SECTION", dl.content[:200])
+        # independent readback on the downloaded bytes
+        tmp = Path(tempfile.mkdtemp(prefix="h007-dxf-"))
+        path = tmp / "dl.dxf"
+        path.write_bytes(dl.content)
+        ver = verify_dxf_export.verify_dxf_export(
+            path, (SAMPLES / "geometry.svg").read_text(encoding="utf-8"))
+        self.assertTrue(ver["passed"], ver["failures"])
+
+    def test_dxf_export_real_text(self):
+        meta = self.upload_sample("real_text.png")
+        body = self.client.post("/api/convert", json={
+            "file_id": meta["file_id"], "page": 1}).json()
+        rep = self.client.post(
+            f"/api/result/{body['conversion_id']}/dxf").json()
+        self.assertEqual(rep["status"], "ok")
+        self.assertGreaterEqual(rep["entity_counts"].get("TEXT", 0), 1)
+        self.assertTrue(rep["verification"]["passed"])
+        self.assertTrue(rep["verification"]["texts_ok"])
+
+    def test_dxf_export_without_svg_and_unknown(self):
+        meta = self.upload_sample("failure_input.png")
+        body = self.client.post("/api/convert", json={
+            "file_id": meta["file_id"], "page": 1}).json()
+        res = self.client.post(
+            f"/api/result/{body['conversion_id']}/dxf")
+        self.assertEqual(res.status_code, 409)
+        self.assertEqual(res.json()["error_code"], "no_svg")
+        self.assertEqual(self.client.post(
+            "/api/result/ffffffffffff/dxf").status_code, 404)
+
+    def test_dxf_blocked_risk_keeps_svg(self):
+        # inject a conversion with an unsupported visible <image>
+        cid = "abcabcabcabc"
+        conv_dir = h007_app.runtime_dir() / "conversions" / cid
+        conv_dir.mkdir(parents=True, exist_ok=True)
+        (conv_dir / "raw.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" '
+            'viewBox="0 0 512 512">'
+            '<line x1="0" y1="0" x2="10" y2="0" stroke="black"/>'
+            '<image href="x.png" x="0" y="0" width="10" height="10"/>'
+            '</svg>', encoding="utf-8")
+        rep = self.client.post(f"/api/result/{cid}/dxf").json()
+        self.assertEqual(rep["status"], "blocked")
+        self.assertIsNone(rep["download_url"])
+        self.assertTrue(any(r["blocking"] for r in rep["risks"]))
+        self.assertEqual(self.client.get(
+            f"/api/result/{cid}/download.dxf").status_code, 409)
+
+    def test_ui_exposes_dxf_controls(self):
+        html = self.client.get("/").text
+        self.assertIn('id="dxfBtn"', html)
+        self.assertIn('id="dxfBox"', html)
+
+
 class SanitizerTest(unittest.TestCase):
     def test_removes_active_content_and_keeps_geometry(self):
         hostile = (

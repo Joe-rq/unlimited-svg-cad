@@ -181,6 +181,9 @@ function clearConversionView() {
   $("structureGroups").innerHTML = "";
   $("statusDetail").textContent = "";
   $("retryBtn").hidden = true;
+  $("dxfBtn").hidden = true;
+  $("dxfBox").hidden = true;
+  $("dxfBox").innerHTML = "";
   setStatus("idle", "等待转换");
 }
 
@@ -254,6 +257,9 @@ function renderConversion(data) {
   const detail = $("statusDetail");
   $("candidatesBox").innerHTML = "";
   $("versionBox").textContent = "";
+  $("dxfBox").hidden = true;
+  $("dxfBox").innerHTML = "";
+  $("dxfBtn").hidden = true;
 
   if (inf.status === "ok") {
     const basis = BASIS_LABEL[selection.basis] || selection.basis || "—";
@@ -308,6 +314,7 @@ function renderConversion(data) {
       $("resultLayer").style.display = "";
       $("downloadLink").href = data.download_url;
       $("downloadLink").hidden = false;
+      $("dxfBtn").hidden = false;
     }
     $("retryBtn").hidden = true;
     renderStructure(data.structure);
@@ -578,6 +585,55 @@ $("pageSelect").addEventListener("change", async (e) => {
 
 $("convertBtn").addEventListener("click", convert);
 $("retryBtn").addEventListener("click", convert);
+
+async function runDxfExport() {
+  const conv = state.conversion;
+  if (!conv || !conv.conversion_id) return;
+  const box = $("dxfBox");
+  box.hidden = false;
+  box.innerHTML = "";
+  box.appendChild(el("div", "dxf-title", "DXF 导出检查中…"));
+  try {
+    const data = await api(`/api/result/${conv.conversion_id}/dxf`,
+                           { method: "POST" });
+    box.innerHTML = "";
+    box.appendChild(el("div", "dxf-title",
+      data.status === "ok"
+        ? "DXF 导出检查通过"
+        : "DXF 导出未通过（已保留 SVG 下载）"));
+    const units = data.units || {};
+    const counts = Object.entries(data.entity_counts || {})
+      .map(([k, v]) => `${k}×${v}`).join("、") || "无";
+    const note = data.status === "ok"
+      ? `实体：${counts}；单位：${
+        units.calibrated ? "mm（$INSUNITS=4）"
+          : "未校准（512px 归一化，非毫米）"}`
+      : "原因：" + ((data.risks || []).filter((r) => r.blocking)
+        .map((r) => r.message).join("；") || "未知");
+    box.appendChild(el("div", "small", note));
+    const risks = data.risks || [];
+    if (risks.length) {
+      const ul = el("ul", "risk-list");
+      for (const r of risks) {
+        ul.appendChild(el("li", r.blocking ? "risk-block" : "",
+                          `${r.code}: ${r.message}`));
+      }
+      box.appendChild(ul);
+    }
+    if (data.status === "ok" && data.download_url) {
+      const a = el("a", "btn small primary", "下载 DXF");
+      a.href = data.download_url;
+      a.setAttribute("download", "");
+      box.appendChild(a);
+    }
+  } catch (err) {
+    box.innerHTML = "";
+    box.appendChild(el("div", "dxf-title", "DXF 导出检查失败"));
+    box.appendChild(el("div", "small", err.message));
+  }
+}
+
+$("dxfBtn").addEventListener("click", runDxfExport);
 
 $("opacityRange").addEventListener("input", (e) => {
   const v = Number(e.target.value);

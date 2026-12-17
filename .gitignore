@@ -94,3 +94,9 @@ runs/h008/*
 # h007 prototype fixed demo samples (small png/svg fixtures)
 !research/h007-prototype/samples/*.png
 !research/h007-prototype/samples/*.svg
+
+# h008 DXF export acceptance samples (#29)
+!research/h008-dxf-export/samples/*.svg
+!runs/h008/dxf_acceptance.json
+!runs/h008/dxf_samples/
+!runs/h008/dxf_samples/**

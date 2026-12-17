@@ -57,6 +57,12 @@ USVG_INFER_MODE=vllm USVG_VLLM_URL=http://127.0.0.1:10000/v1 .venv/bin/python sc
 2. 在 100% 缩放时直接按下、松开图中红圈（不能用脚本触发 click 代替），应定位到该圈、放大至 300% 并选中对应列表项。拖动空白处仍可平移，复位后点击列表也可定位。若同一问题有多个圈，点击哪个就定位到哪个。
 3. 换成 `failure_input.png` 并转换：旧标记、下载入口均消失，出现重试；重试后仍为干净失败。换成 `real_text.png` 转换成功后重试消失，下载恢复。
 
+## DXF 导出入口（#29 接入）
+
+- 端点：`POST /api/result/{cid}/dxf`（导出 + 独立回读；返回 `status: ok|blocked`、风险、实体数、单位、校验结果、`download_url`）；`GET /api/result/{cid}/download.dxf` 仅在通过时给文件。
+- 界面：转换成功后出现“检查并导出 DXF”；通过时显示实体数与“单位未校准（512px 归一化）”提示及风险列表并给下载链接；未通过显示阻断原因并保留 SVG 下载；失败样例无 SVG 时返回 409 `no_svg`。
+- 样例验收（`runs/h007/prototype_acceptance.json` 的 `dxf_export`）：geometry 通过（LWPOLYLINE×5）；real_text 通过（LINE 56/LWPOLYLINE 19/CIRCLE 8/TEXT 52）；failure 409 no_svg。详见 `research/h008-dxf-export/README.md`。
+
 ## 人工复核（pending_human）
 
 1. 浏览器打开原型，对 geometry / real_text 样例核对：原图与生成结果叠加是否对齐；透明度、同步缩放平移、点击问题定位是否正常。

@@ -92,6 +92,13 @@ def main():
             out["retry_status"] = retry.json()["inference"]["status"]
             out["retry_reason"] = retry.json()["inference"]["reason"]
             out["structure_groups"] = "未检测（无生成结果）"
+            dxf_fail = client.post(
+                f"/api/result/{body['conversion_id']}/dxf")
+            out["dxf_export"] = {
+                "http_status": dxf_fail.status_code,
+                "error_code": dxf_fail.json().get("error_code"),
+            }
+            out["svg_retained"] = body["download_url"] is None
         else:
             st = body["structure"]
             assert inf["status"] == "ok", inf
@@ -129,6 +136,38 @@ def main():
                 "download_disposition":
                     raw.headers.get("content-disposition"),
             })
+            # #29 DXF export gate via the prototype endpoint
+            dxf_res = client.post(
+                f"/api/result/{body['conversion_id']}/dxf")
+            assert dxf_res.status_code == 200, dxf_res.text
+            dxf = dxf_res.json()
+            assert dxf["status"] == "ok", dxf
+            assert dxf["verification"]["passed"], dxf["verification"]
+            assert any(r["code"] == "unit_uncalibrated"
+                       for r in dxf["risks"])
+            dxf_dl = client.get(dxf["download_url"])
+            assert dxf_dl.status_code == 200
+            import verify_dxf_export
+            dxf_tmp = Path(tempfile.mkdtemp(prefix="h007-acc-")) / "x.dxf"
+            dxf_tmp.write_bytes(dxf_dl.content)
+            dxf_verify = verify_dxf_export.verify_dxf_export(
+                dxf_tmp, raw.content.decode("utf-8"))
+            assert dxf_verify["passed"], dxf_verify["failures"]
+            out["dxf_export"] = {
+                "status": dxf["status"],
+                "entity_counts": dxf["entity_counts"],
+                "units_calibrated": dxf["units"]["calibrated"],
+                "insunits": dxf["units"]["insunits"],
+                "risk_codes": [r["code"] for r in dxf["risks"]],
+                "verification_passed": dxf["verification"]["passed"],
+                "dxf_bytes": len(dxf_dl.content),
+                "dxf_sha256": h007_app.sha256_bytes(dxf_dl.content),
+                "max_dxf_to_svg_px":
+                    dxf["verification"]["max_dxf_to_svg_px"],
+                "max_svg_to_dxf_px":
+                    dxf["verification"]["max_svg_to_dxf_px"],
+                "audit_ok": dxf["verification"]["audit_ok"],
+            }
         record["cases"][label] = out
 
     case_ok("geometry_pure", "geometry.png")

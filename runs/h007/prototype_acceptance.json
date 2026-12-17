@@ -1,6 +1,6 @@
 {
   "schema": "usvg-h007-acceptance-v1",
-  "generated_at": "2026-12-16T19:55:23",
+  "generated_at": "2026-12-17T12:42:58",
   "infer_mode": "demo",
   "cases": {
     "geometry_pure": {
@@ -17,7 +17,7 @@
         512,
         512
       ],
-      "request_wall_s": 0.023,
+      "request_wall_s": 0.037,
       "inference_status": "ok",
       "inference_reason": null,
       "fallback_reason": null,
@@ -51,8 +51,8 @@
         }
       },
       "structure_evaluable": true,
-      "download_url": "/api/result/9b7648065fed/download.svg",
-      "preview_svg_url": "/api/result/9b7648065fed/preview.svg",
+      "download_url": "/api/result/97fb9fe33bd4/download.svg",
+      "preview_svg_url": "/api/result/97fb9fe33bd4/preview.svg",
       "raw_svg_bytes": 1191,
       "raw_svg_sha256": "67b5f44576c7ea4818056749a3ec2fbbde58535657b760d802d89b62f81f21f8",
       "raw_svg_path_elements": 6,
@@ -60,7 +60,25 @@
       "raw_svg_unmodified": true,
       "preview_svg_sanitized": true,
       "preview_csp": "default-src 'none'",
-      "download_disposition": "attachment; filename=\"result-9b7648065fed.svg\""
+      "download_disposition": "attachment; filename=\"result-97fb9fe33bd4.svg\"",
+      "dxf_export": {
+        "status": "ok",
+        "entity_counts": {
+          "LWPOLYLINE": 5
+        },
+        "units_calibrated": false,
+        "insunits": 0,
+        "risk_codes": [
+          "unit_uncalibrated",
+          "curve_to_polyline"
+        ],
+        "verification_passed": true,
+        "dxf_bytes": 18151,
+        "dxf_sha256": "c274614fe7bf50b24f79726374e6b5c0767251cec0c32fd0d2526afd929924f3",
+        "max_dxf_to_svg_px": 0.0,
+        "max_svg_to_dxf_px": 0.0,
+        "audit_ok": true
+      }
     },
     "real_text_drawing": {
       "label": "real_text_drawing",
@@ -76,7 +94,7 @@
         512,
         512
       ],
-      "request_wall_s": 0.035,
+      "request_wall_s": 0.0362,
       "inference_status": "ok",
       "inference_reason": null,
       "fallback_reason": null,
@@ -115,8 +133,8 @@
         }
       },
       "structure_evaluable": true,
-      "download_url": "/api/result/7419cdacefc5/download.svg",
-      "preview_svg_url": "/api/result/7419cdacefc5/preview.svg",
+      "download_url": "/api/result/a7f439f20906/download.svg",
+      "preview_svg_url": "/api/result/a7f439f20906/preview.svg",
       "raw_svg_bytes": 9645,
       "raw_svg_sha256": "28a93a55fed1e47eb7d432f2cb82f63552d662cae1c3cd3b489e51d8c07b89d9",
       "raw_svg_path_elements": 47,
@@ -124,7 +142,31 @@
       "raw_svg_unmodified": true,
       "preview_svg_sanitized": true,
       "preview_csp": "default-src 'none'",
-      "download_disposition": "attachment; filename=\"result-7419cdacefc5.svg\""
+      "download_disposition": "attachment; filename=\"result-a7f439f20906.svg\"",
+      "dxf_export": {
+        "status": "ok",
+        "entity_counts": {
+          "LWPOLYLINE": 19,
+          "LINE": 56,
+          "CIRCLE": 8,
+          "TEXT": 52
+        },
+        "units_calibrated": false,
+        "insunits": 0,
+        "risk_codes": [
+          "unit_uncalibrated",
+          "dash_not_mapped",
+          "marker_not_mapped",
+          "pattern_not_mapped",
+          "curve_to_polyline"
+        ],
+        "verification_passed": true,
+        "dxf_bytes": 35040,
+        "dxf_sha256": "b39877962869fbcbf67508db12875501e47aa380a6b6537f03b5428151c6a5e5",
+        "max_dxf_to_svg_px": 0.004263,
+        "max_svg_to_dxf_px": 0.004149,
+        "audit_ok": true
+      }
     },
     "inference_failure": {
       "label": "inference_failure",
@@ -140,7 +182,7 @@
         512,
         512
       ],
-      "request_wall_s": 0.0018,
+      "request_wall_s": 0.0015,
       "inference_status": "failed",
       "inference_reason": "base_fallback_failed",
       "fallback_reason": "no_valid_candidate",
@@ -164,7 +206,12 @@
       "preview_svg_url": null,
       "retry_status": "failed",
       "retry_reason": "base_fallback_failed",
-      "structure_groups": "未检测（无生成结果）"
+      "structure_groups": "未检测（无生成结果）",
+      "dxf_export": {
+        "http_status": 409,
+        "error_code": "no_svg"
+      },
+      "svg_retained": true
     },
     "error_input_and_pdf": {
       "errors": {

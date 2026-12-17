@@ -1,0 +1,330 @@
+{
+  "schema": "usvg-h008-dxf-acceptance-v1",
+  "generated_at": "2026-12-17T12:42:58",
+  "mapping_table": [
+    {
+      "feature": "line",
+      "entity": "LINE",
+      "notes": "endpoints after cumulative transform"
+    },
+    {
+      "feature": "polyline",
+      "entity": "LWPOLYLINE",
+      "notes": "open"
+    },
+    {
+      "feature": "polygon / rect",
+      "entity": "LWPOLYLINE",
+      "notes": "closed=True; rect -> 4 vertices"
+    },
+    {
+      "feature": "path straight subpath",
+      "entity": "LINE / LWPOLYLINE",
+      "notes": "1 segment -> LINE; multi-segment -> LWPOLYLINE; Z -> closed"
+    },
+    {
+      "feature": "circle",
+      "entity": "CIRCLE / ELLIPSE",
+      "notes": "similarity transform -> CIRCLE; anisotropic/skew -> ELLIPSE"
+    },
+    {
+      "feature": "ellipse",
+      "entity": "ELLIPSE / CIRCLE",
+      "notes": "singular values equal -> CIRCLE"
+    },
+    {
+      "feature": "path arc A/a",
+      "entity": "ARC / LWPOLYLINE",
+      "notes": "circular arc under similarity transform -> ARC; otherwise flattened within chord tolerance (degraded)"
+    },
+    {
+      "feature": "curve C/Q/S/T",
+      "entity": "LWPOLYLINE",
+      "notes": "flattened at flatten-chord tolerance (512-px space)"
+    },
+    {
+      "feature": "text",
+      "entity": "TEXT",
+      "notes": "insertion point transformed; height*scale; rotation from transformed x-axis; text-anchor approximated (0.6em/char); tspan positions ignored"
+    },
+    {
+      "feature": "use / symbol",
+      "entity": "expanded entities",
+      "notes": "same expansion as frozen eval_vector_metrics parser"
+    },
+    {
+      "feature": "hidden / zero-paint / white background",
+      "entity": "skipped",
+      "notes": "display:none, visibility hidden, fill=none+stroke=none, white fill without stroke"
+    },
+    {
+      "feature": "image / foreignObject",
+      "entity": "unsupported (blocking)",
+      "notes": "not exported; export gate blocked"
+    },
+    {
+      "feature": "clipPath / mask / filter / marker / dasharray",
+      "entity": "not applied (warning)",
+      "notes": "geometry exported unclipped"
+    },
+    {
+      "feature": "fill / stroke-width / gradients",
+      "entity": "not mapped",
+      "notes": "DXF is wireframe; fills, widths and gradients are not written"
+    }
+  ],
+  "tolerances": {
+    "unit_entity_tol_px": 0.01,
+    "curve_chord_tol_px": 0.5,
+    "geometry_tol_px": 0.51,
+    "length_ratio_tol": 0.02,
+    "flatten_chord_px": 0.5
+  },
+  "cases": {
+    "known_plate": {
+      "note": "已知尺寸测试板（嵌套变换/闭合轮廓/孔/弧方向/标注）参考长度 100px=50mm",
+      "svg": "research/h008-dxf-export/samples/known_plate.svg",
+      "svg_sha256": "be3ec148fe3785c37825142deff177ab335ba1235a990942d83dee69260520f9",
+      "dxf": "runs/h008/dxf_samples/known_plate.dxf",
+      "dxf_sha256": "a842d9a6857e187d0811ac38032b7607010e7b6db59c91d9be92c03fc9e0cb4d",
+      "dxf_bytes": 16350,
+      "verify_report": "runs/h008/dxf_samples/known_plate.verify.json",
+      "export_gate": {
+        "passed": true,
+        "reasons": []
+      },
+      "audit_ok": true,
+      "entity_counts": {
+        "LWPOLYLINE": 1,
+        "CIRCLE": 1,
+        "ARC": 1,
+        "LINE": 2,
+        "TEXT": 1
+      },
+      "entity_total": 6,
+      "units": {
+        "calibrated": true,
+        "scale_units_per_px": 0.5,
+        "insunits": 4,
+        "insunits_name": "mm",
+        "frame": "512px normalised (eval_vector_metrics)",
+        "origin": "bottom-left of the 512x512 canvas",
+        "y_axis": "DXF y up = 512 - svg_y (scaled)",
+        "calibration": {
+          "reference_px": 100.0,
+          "reference_mm": 50.0,
+          "hint": "源图缺少物理比例时：量取已知长度（px，512 空间），传 --reference-px PX --reference-mm MM 即可得到 mm 坐标（$INSUNITS=4）。"
+        }
+      },
+      "risks": [
+        {
+          "code": "dash_not_mapped",
+          "blocking": false,
+          "message": "stroke-dasharray present: exported as continuous lines"
+        }
+      ],
+      "degradations": [],
+      "verification": {
+        "passed": true,
+        "failures": [],
+        "audit_ok": true,
+        "units": {
+          "insunits": 4,
+          "expected_insunits": 4,
+          "calibrated": true,
+          "scale_units_per_px": 0.5,
+          "ok": true
+        },
+        "texts_ok": true,
+        "expected_n_text": 1,
+        "n_text": 1,
+        "max_dxf_to_svg_px": 0.042631,
+        "max_svg_to_dxf_px": 0.041485,
+        "bbox_error_px": 0.0,
+        "length_ratio": 1.000082,
+        "tolerances": {
+          "unit_entity_tol_px": 0.01,
+          "curve_chord_tol_px": 0.5,
+          "geometry_tol_px": 0.51,
+          "length_ratio_tol": 0.02
+        }
+      }
+    },
+    "geometry": {
+      "note": "h007 纯几何样例（h004 N=8 部署 smoke SVG）",
+      "svg": "research/h007-prototype/samples/geometry.svg",
+      "svg_sha256": "67b5f44576c7ea4818056749a3ec2fbbde58535657b760d802d89b62f81f21f8",
+      "dxf": "runs/h008/dxf_samples/geometry.dxf",
+      "dxf_sha256": "7f12bdea30c28eb535854b395620ce6d85bef6a04db5049047086debd66107f9",
+      "dxf_bytes": 18153,
+      "verify_report": "runs/h008/dxf_samples/geometry.verify.json",
+      "export_gate": {
+        "passed": true,
+        "reasons": []
+      },
+      "audit_ok": true,
+      "entity_counts": {
+        "LWPOLYLINE": 5
+      },
+      "entity_total": 5,
+      "units": {
+        "calibrated": false,
+        "scale_units_per_px": 1.0,
+        "insunits": 0,
+        "insunits_name": "unitless",
+        "frame": "512px normalised (eval_vector_metrics)",
+        "origin": "bottom-left of the 512x512 canvas",
+        "y_axis": "DXF y up = 512 - svg_y (scaled)",
+        "calibration": {
+          "reference_px": null,
+          "reference_mm": null,
+          "hint": "源图缺少物理比例时：量取已知长度（px，512 空间），传 --reference-px PX --reference-mm MM 即可得到 mm 坐标（$INSUNITS=4）。"
+        }
+      },
+      "risks": [
+        {
+          "code": "unit_uncalibrated",
+          "blocking": false,
+          "message": "单位未校准：坐标为 512px 归一化空间（$INSUNITS=0），不能当毫米/英寸使用；可用 --reference-px 与 --reference-mm 提供参考长度校准。"
+        },
+        {
+          "code": "curve_to_polyline",
+          "blocking": false,
+          "message": "Bezier/曲线已按 0.5 px 弦差容限转为多段线"
+        }
+      ],
+      "degradations": [
+        {
+          "code": "curve_to_polyline",
+          "count": null
+        }
+      ],
+      "verification": {
+        "passed": true,
+        "failures": [],
+        "audit_ok": true,
+        "units": {
+          "insunits": 0,
+          "expected_insunits": 0,
+          "calibrated": false,
+          "scale_units_per_px": 1.0,
+          "ok": true
+        },
+        "texts_ok": true,
+        "expected_n_text": 0,
+        "n_text": 0,
+        "max_dxf_to_svg_px": 0.0,
+        "max_svg_to_dxf_px": 0.0,
+        "bbox_error_px": 0.0,
+        "length_ratio": 1.0,
+        "tolerances": {
+          "unit_entity_tol_px": 0.01,
+          "curve_chord_tol_px": 0.5,
+          "geometry_tol_px": 0.51,
+          "length_ratio_tol": 0.02
+        }
+      }
+    },
+    "real_text": {
+      "note": "h007 带尺寸文字真实图样例（h006 OOD vLLM 贪心 SVG）",
+      "svg": "research/h007-prototype/samples/real_text.svg",
+      "svg_sha256": "28a93a55fed1e47eb7d432f2cb82f63552d662cae1c3cd3b489e51d8c07b89d9",
+      "dxf": "runs/h008/dxf_samples/real_text.dxf",
+      "dxf_sha256": "9ad3df11d729a05354365bab3a001bf78e6a3d52bf58f4135a6e3b921e68aaf9",
+      "dxf_bytes": 35042,
+      "verify_report": "runs/h008/dxf_samples/real_text.verify.json",
+      "export_gate": {
+        "passed": true,
+        "reasons": []
+      },
+      "audit_ok": true,
+      "entity_counts": {
+        "LWPOLYLINE": 19,
+        "LINE": 56,
+        "CIRCLE": 8,
+        "TEXT": 52
+      },
+      "entity_total": 135,
+      "units": {
+        "calibrated": false,
+        "scale_units_per_px": 1.0,
+        "insunits": 0,
+        "insunits_name": "unitless",
+        "frame": "512px normalised (eval_vector_metrics)",
+        "origin": "bottom-left of the 512x512 canvas",
+        "y_axis": "DXF y up = 512 - svg_y (scaled)",
+        "calibration": {
+          "reference_px": null,
+          "reference_mm": null,
+          "hint": "源图缺少物理比例时：量取已知长度（px，512 空间），传 --reference-px PX --reference-mm MM 即可得到 mm 坐标（$INSUNITS=4）。"
+        }
+      },
+      "risks": [
+        {
+          "code": "unit_uncalibrated",
+          "blocking": false,
+          "message": "单位未校准：坐标为 512px 归一化空间（$INSUNITS=0），不能当毫米/英寸使用；可用 --reference-px 与 --reference-mm 提供参考长度校准。"
+        },
+        {
+          "code": "dash_not_mapped",
+          "blocking": false,
+          "message": "stroke-dasharray present: exported as continuous lines"
+        },
+        {
+          "code": "marker_not_mapped",
+          "blocking": false,
+          "message": "<marker> present: geometry exported without applying it"
+        },
+        {
+          "code": "pattern_not_mapped",
+          "blocking": false,
+          "message": "<pattern> present: geometry exported without applying it"
+        },
+        {
+          "code": "curve_to_polyline",
+          "blocking": false,
+          "message": "Bezier/曲线已按 0.5 px 弦差容限转为多段线"
+        }
+      ],
+      "degradations": [
+        {
+          "code": "curve_to_polyline",
+          "count": null
+        }
+      ],
+      "verification": {
+        "passed": true,
+        "failures": [],
+        "audit_ok": true,
+        "units": {
+          "insunits": 0,
+          "expected_insunits": 0,
+          "calibrated": false,
+          "scale_units_per_px": 1.0,
+          "ok": true
+        },
+        "texts_ok": true,
+        "expected_n_text": 52,
+        "n_text": 52,
+        "max_dxf_to_svg_px": 0.004263,
+        "max_svg_to_dxf_px": 0.004149,
+        "bbox_error_px": 0.0,
+        "length_ratio": 1.000008,
+        "tolerances": {
+          "unit_entity_tol_px": 0.01,
+          "curve_chord_tol_px": 0.5,
+          "geometry_tol_px": 0.51,
+          "length_ratio_tol": 0.02
+        }
+      }
+    }
+  },
+  "manual_review": {
+    "status": "pending_human",
+    "items": [
+      "在 CAD 软件（AutoCAD/LibreCAD/QCAD 等）打开 runs/h008/dxf_samples/*.dxf，抽查选中/编辑实体",
+      "确认 known_plate 的 200×120 px 外框在 100px=50mm 校准下读作 100×60 mm、线长 50 mm、孔 r=10 mm",
+      "确认未校准样例只显示为无单位坐标，不作为毫米使用"
+    ]
+  }
+}

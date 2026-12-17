@@ -505,6 +505,82 @@ def result_download(cid: str):
             "X-Content-Type-Options": "nosniff"})
 
 
+@app.post("/api/result/{cid}/dxf")
+def result_dxf(cid: str):
+    """Export DXF + independent readback; withhold download on failure."""
+    folder = _conv_dir(cid)
+    if folder is None:
+        return api_error(404, "unknown_conversion", "找不到该转换记录。")
+    svg_path = folder / "raw.svg"
+    if not svg_path.is_file():
+        return api_error(409, "no_svg",
+                         "该转换没有生成 SVG，无法导出 DXF。")
+    import svg_to_dxf
+    import verify_dxf_export
+    svg_text = svg_path.read_text(encoding="utf-8")
+    dxf_path = folder / "export.dxf"
+    export_report = svg_to_dxf.export_svg_to_dxf(svg_text, dxf_path)
+    if dxf_path.is_file():
+        verify_report = verify_dxf_export.verify_dxf_export(
+            dxf_path, svg_text)
+    else:
+        verify_report = {"passed": False,
+                         "failures": ["dxf_not_written"]}
+    risks = [dict(r) for r in export_report.get("risks", [])]
+    if not verify_report.get("passed", False):
+        for failure in verify_report.get("failures", []):
+            risks.append({"code": f"verify:{failure}", "blocking": True,
+                          "message": f"回读验证失败：{failure}"})
+    gate_ok = bool(export_report.get("gate", {}).get("passed")
+                   and verify_report.get("passed"))
+    status = "ok" if gate_ok else "blocked"
+    summary = {
+        "schema": "usvg-dxf-export-check-v1",
+        "status": status, "conversion_id": cid,
+        "svg_sha256": export_report.get("svg_sha256"),
+        "dxf_sha256": export_report.get("dxf_sha256"),
+        "entity_counts": export_report.get("entity_counts"),
+        "units": export_report.get("units"),
+        "risks": risks,
+        "export_gate": export_report.get("gate"),
+        "verification": {
+            k: verify_report.get(k) for k in
+            ("passed", "failures", "max_dxf_to_svg_px",
+             "max_svg_to_dxf_px", "bbox_error_px", "length_ratio",
+             "audit_ok", "units", "texts_ok", "tolerances")},
+        "download_url": (f"/api/result/{cid}/download.dxf"
+                         if status == "ok" else None),
+    }
+    (folder / "dxf_record.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+    return summary
+
+
+@app.get("/api/result/{cid}/download.dxf")
+def result_dxf_download(cid: str):
+    folder = _conv_dir(cid)
+    if folder is None:
+        return api_error(404, "unknown_conversion", "找不到该转换记录。")
+    rec_path = folder / "dxf_record.json"
+    dxf_path = folder / "export.dxf"
+    if not rec_path.is_file() or not dxf_path.is_file():
+        return api_error(404, "no_dxf",
+                         "尚未检查/生成 DXF，请先调用 POST "
+                         "/api/result/{cid}/dxf。")
+    rec = json.loads(rec_path.read_text(encoding="utf-8"))
+    if rec.get("status") != "ok":
+        return api_error(409, "dxf_export_blocked",
+                         "DXF 导出未通过检查，已保留 SVG 下载。")
+    return Response(
+        content=dxf_path.read_bytes(),
+        media_type="application/dxf",
+        headers={
+            "Content-Disposition":
+                f'attachment; filename="result-{cid}.dxf"',
+            "X-Content-Type-Options": "nosniff"})
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host=os.environ.get("HOST", "127.0.0.1"),
