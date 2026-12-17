@@ -600,7 +600,7 @@
       "value": 3,
       "unit": "count",
       "source": "runs/h007/prototype_acceptance.json",
-      "source_sha256": "ebbac0f53cdb07993f55eea4faee85ecbce5c8e819eb993a0d10a479e28d327e"
+      "source_sha256": "af26113cd93e963b631364883ef3cddf4b55464610d114a27d4b2d5ff469060d"
     },
     {
       "id": "h007.proto.real_text_structure",
@@ -608,7 +608,7 @@
       "value": 36,
       "unit": "count",
       "source": "runs/h007/prototype_acceptance.json",
-      "source_sha256": "ebbac0f53cdb07993f55eea4faee85ecbce5c8e819eb993a0d10a479e28d327e"
+      "source_sha256": "af26113cd93e963b631364883ef3cddf4b55464610d114a27d4b2d5ff469060d"
     },
     {
       "id": "h007.proto.dxf_verified",
@@ -616,7 +616,7 @@
       "value": true,
       "unit": "bool",
       "source": "runs/h007/prototype_acceptance.json",
-      "source_sha256": "ebbac0f53cdb07993f55eea4faee85ecbce5c8e819eb993a0d10a479e28d327e"
+      "source_sha256": "af26113cd93e963b631364883ef3cddf4b55464610d114a27d4b2d5ff469060d"
     }
   ]
 }
