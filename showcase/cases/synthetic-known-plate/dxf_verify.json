@@ -1,0 +1,129 @@
+{
+  "schema": "usvg-dxf-verify-v1",
+  "dxf": "/Users/qrq/AI/code/02-work/unlimited-svg-cad/showcase/cases/synthetic-known-plate/dxf.dxf",
+  "audit_ok": true,
+  "audit_errors": [],
+  "units": {
+    "insunits": 4,
+    "expected_insunits": 4,
+    "calibrated": true,
+    "scale_units_per_px": 0.5,
+    "ok": true
+  },
+  "entity_counts": {
+    "LWPOLYLINE": 1,
+    "CIRCLE": 1,
+    "ARC": 1,
+    "LINE": 2,
+    "TEXT": 1
+  },
+  "n_geometry_segments": 276,
+  "expected_n_segments": 118,
+  "texts_ok": true,
+  "expected_n_text": 1,
+  "n_text": 1,
+  "max_dxf_to_svg_px": 0.042631,
+  "max_svg_to_dxf_px": 0.041485,
+  "bbox_svg": [
+    100.0,
+    80.0,
+    300.0,
+    400.0
+  ],
+  "bbox_dxf": [
+    100.0,
+    80.0,
+    300.0,
+    400.0
+  ],
+  "bbox_error_px": 0.0,
+  "length_ratio": 1.000082,
+  "tolerances": {
+    "unit_entity_tol_px": 0.01,
+    "curve_chord_tol_px": 0.5,
+    "geometry_tol_px": 0.51,
+    "length_ratio_tol": 0.02
+  },
+  "passed": true,
+  "failures": [],
+  "entities": {
+    "lines": [
+      {
+        "start": [
+          100.0,
+          260.0
+        ],
+        "end": [
+          200.0,
+          260.0
+        ]
+      },
+      {
+        "start": [
+          100.0,
+          400.0
+        ],
+        "end": [
+          200.0,
+          400.0
+        ]
+      }
+    ],
+    "circles": [
+      {
+        "center": [
+          160.0,
+          140.0
+        ],
+        "radius": 20.0
+      }
+    ],
+    "arcs": [
+      {
+        "center": [
+          220.0,
+          120.0
+        ],
+        "radius": 40.0,
+        "start_angle": 0.0,
+        "end_angle": 90.0
+      }
+    ],
+    "ellipses": [],
+    "polylines": [
+      {
+        "closed": true,
+        "n_vertices": 4,
+        "points": [
+          [
+            100.0,
+            80.0
+          ],
+          [
+            300.0,
+            80.0
+          ],
+          [
+            300.0,
+            200.0
+          ],
+          [
+            100.0,
+            200.0
+          ]
+        ]
+      }
+    ],
+    "texts": [
+      {
+        "text": "Ø20",
+        "insert": [
+          100.0,
+          360.0
+        ],
+        "height": 14.0,
+        "rotation": 0.0
+      }
+    ]
+  }
+}

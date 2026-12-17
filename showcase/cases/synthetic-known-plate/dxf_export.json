@@ -1,0 +1,188 @@
+{
+  "schema": "usvg-dxf-export-v1",
+  "svg_sha256": "be3ec148fe3785c37825142deff177ab335ba1235a990942d83dee69260520f9",
+  "dxf_sha256": "9052545eda5e25be329bf4a0efb931b4ea4e86eac8dd27af4d9e2c9db2584297",
+  "dxf_bytes": 16350,
+  "units": {
+    "calibrated": true,
+    "scale_units_per_px": 0.5,
+    "insunits": 4,
+    "insunits_name": "mm",
+    "frame": "512px normalised (eval_vector_metrics)",
+    "origin": "bottom-left of the 512x512 canvas",
+    "y_axis": "DXF y up = 512 - svg_y (scaled)",
+    "calibration": {
+      "reference_px": 100.0,
+      "reference_mm": 50.0,
+      "hint": "源图缺少物理比例时：量取已知长度（px，512 空间），传 --reference-px PX --reference-mm MM 即可得到 mm 坐标（$INSUNITS=4）。"
+    }
+  },
+  "tolerance": {
+    "flatten_chord_px": 0.5,
+    "coordinate_units_per_px": 0.5,
+    "text_anchor_em_per_char": 0.6
+  },
+  "mapping_table": [
+    {
+      "feature": "line",
+      "entity": "LINE",
+      "notes": "endpoints after cumulative transform"
+    },
+    {
+      "feature": "polyline",
+      "entity": "LWPOLYLINE",
+      "notes": "open"
+    },
+    {
+      "feature": "polygon / rect",
+      "entity": "LWPOLYLINE",
+      "notes": "closed=True; rect -> 4 vertices"
+    },
+    {
+      "feature": "path straight subpath",
+      "entity": "LINE / LWPOLYLINE",
+      "notes": "1 segment -> LINE; multi-segment -> LWPOLYLINE; Z -> closed"
+    },
+    {
+      "feature": "circle",
+      "entity": "CIRCLE / ELLIPSE",
+      "notes": "similarity transform -> CIRCLE; anisotropic/skew -> ELLIPSE"
+    },
+    {
+      "feature": "ellipse",
+      "entity": "ELLIPSE / CIRCLE",
+      "notes": "singular values equal -> CIRCLE"
+    },
+    {
+      "feature": "path arc A/a",
+      "entity": "ARC / LWPOLYLINE",
+      "notes": "circular arc under similarity transform -> ARC; otherwise flattened within chord tolerance (degraded)"
+    },
+    {
+      "feature": "curve C/Q/S/T",
+      "entity": "LWPOLYLINE",
+      "notes": "flattened at flatten-chord tolerance (512-px space)"
+    },
+    {
+      "feature": "text",
+      "entity": "TEXT",
+      "notes": "insertion point transformed; height*scale; rotation from transformed x-axis; text-anchor approximated (0.6em/char); tspan positions ignored"
+    },
+    {
+      "feature": "use / symbol",
+      "entity": "expanded entities",
+      "notes": "same expansion as frozen eval_vector_metrics parser"
+    },
+    {
+      "feature": "hidden / zero-paint / white background",
+      "entity": "skipped",
+      "notes": "display:none, visibility hidden, fill=none+stroke=none, white fill without stroke"
+    },
+    {
+      "feature": "image / foreignObject",
+      "entity": "unsupported (blocking)",
+      "notes": "not exported; export gate blocked"
+    },
+    {
+      "feature": "clipPath / mask / filter / marker / dasharray",
+      "entity": "not applied (warning)",
+      "notes": "geometry exported unclipped"
+    },
+    {
+      "feature": "fill / stroke-width / gradients",
+      "entity": "not mapped",
+      "notes": "DXF is wireframe; fills, widths and gradients are not written"
+    }
+  ],
+  "entity_counts": {
+    "LWPOLYLINE": 1,
+    "CIRCLE": 1,
+    "ARC": 1,
+    "LINE": 2,
+    "TEXT": 1
+  },
+  "entity_total": 6,
+  "degradations": [],
+  "risks": [
+    {
+      "code": "dash_not_mapped",
+      "blocking": false,
+      "message": "stroke-dasharray present: exported as continuous lines"
+    }
+  ],
+  "unsupported": [],
+  "audit_ok": true,
+  "audit_errors": [],
+  "gate": {
+    "passed": true,
+    "reasons": []
+  },
+  "per_element": [
+    {
+      "element": {
+        "index": 2,
+        "id": null,
+        "tag": "rect"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 3,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 4,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "ARC"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": null,
+        "tag": "line"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 7,
+        "id": null,
+        "tag": "line"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 9,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    }
+  ]
+}

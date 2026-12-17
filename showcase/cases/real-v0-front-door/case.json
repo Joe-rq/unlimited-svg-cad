@@ -1,0 +1,77 @@
+{
+  "id": "real-v0-front-door",
+  "title": "Voron 0.2 前门板（简单）",
+  "kind": "real_text",
+  "visibility": "public",
+  "input": {
+    "file": "input.png",
+    "sha256": "1c10515576755cebf3394a4d011d80a70ba7b839c92f197e0327aaf8ffc89f5b",
+    "bytes": 95198
+  },
+  "generated_svg": {
+    "file": "generated.svg",
+    "sha256": "dcde39cd1983eb63d606ef2df2cc57dad8493f356efb0dfb2d3acd0439ddb6a3",
+    "bytes": 1970
+  },
+  "provenance": {
+    "kind": "h006_ood_vllm_greedy",
+    "note": "h006 OOD 盲测：vLLM 贪心生成（真实 Voron 工程图）",
+    "source_file": "runs/h006/ood_report.json"
+  },
+  "license": {
+    "name": "GPL-3.0",
+    "status": "redistributable_with_terms",
+    "note": "VoronDesign/Voron-0 Drawings（GPL-3.0），需保留来源与许可"
+  },
+  "metrics": {
+    "renderable": true,
+    "line_f1": 0.8814589665653495,
+    "ink_gt": 2373,
+    "ink_gen": 3496,
+    "text_present": true,
+    "n_text_elems": 2,
+    "token_recall": 0.5,
+    "numeric_recall": 1.0,
+    "node_redundancy": 0.0,
+    "dup_seg_len_ratio": 0.0,
+    "source_file": "runs/h006/ood_report.json"
+  },
+  "structure": {
+    "evaluable": true,
+    "n_issues": 0,
+    "by_type": {},
+    "by_severity": {}
+  },
+  "dxf": {
+    "export_gate": {
+      "passed": true,
+      "reasons": []
+    },
+    "audit_ok": true,
+    "entity_counts": {
+      "LWPOLYLINE": 20,
+      "LINE": 6,
+      "TEXT": 2
+    },
+    "units_calibrated": false,
+    "insunits": 0,
+    "risk_codes": [
+      "unit_uncalibrated",
+      "curve_to_polyline",
+      "text_anchor_approx"
+    ],
+    "verify_passed": true,
+    "verify_failures": [],
+    "max_dxf_to_svg_px": 0.0,
+    "max_svg_to_dxf_px": 0.0,
+    "bbox_error_px": 0.0,
+    "length_ratio": 1.0
+  },
+  "source_drawing": {
+    "repo": "VoronDesign/Voron-0",
+    "commit": "a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10",
+    "url": "https://github.com/VoronDesign/Voron-0/blob/a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10/Drawings/Front_Door_v0.2.PDF",
+    "license": "GPL-3.0",
+    "pdf_sha256": "bf1134bacfae8655bad4520cf858acddb3b976d2fd1fb6be3b8dac729138f691"
+  }
+}

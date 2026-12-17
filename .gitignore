@@ -101,3 +101,9 @@ runs/h008/*
 !runs/h008/dxf_acceptance.json
 !runs/h008/dxf_samples/
 !runs/h008/dxf_samples/**
+
+# showcase assets (作品包): case images/SVG/DXF + screenshots
+!showcase/cases/**/*.png
+!showcase/cases/**/*.svg
+!showcase/cases/**/*.dxf
+!showcase/screenshots/**/*.png

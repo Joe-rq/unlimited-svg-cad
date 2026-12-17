@@ -1,0 +1,86 @@
+{
+  "id": "real-v0-mid-panel",
+  "title": "Voron 0.2 中板（较难案例，F1 0.705）",
+  "kind": "real_text",
+  "visibility": "public",
+  "input": {
+    "file": "input.png",
+    "sha256": "d51e0a61d3968c1e25e5a4c9842613d04ad7c292fbc173da3cd19d4de5223157",
+    "bytes": 137933
+  },
+  "generated_svg": {
+    "file": "generated.svg",
+    "sha256": "d76167389d49791b27bc7e45a6edc1ac99fe5ca472aba4172e02557f138aa180",
+    "bytes": 3602
+  },
+  "provenance": {
+    "kind": "h006_ood_vllm_greedy",
+    "note": "h006 OOD 盲测：vLLM 贪心生成（真实 Voron 工程图）",
+    "source_file": "runs/h006/ood_report.json"
+  },
+  "license": {
+    "name": "GPL-3.0",
+    "status": "redistributable_with_terms",
+    "note": "VoronDesign/Voron-0 Drawings（GPL-3.0），需保留来源与许可"
+  },
+  "metrics": {
+    "renderable": true,
+    "line_f1": 0.7051921938896449,
+    "ink_gt": 1047,
+    "ink_gen": 3366,
+    "text_present": true,
+    "n_text_elems": 10,
+    "token_recall": 0.8462,
+    "numeric_recall": 1.0,
+    "node_redundancy": 0.6956521739130435,
+    "dup_seg_len_ratio": 0.010566919459810111,
+    "source_file": "runs/h006/ood_report.json"
+  },
+  "structure": {
+    "evaluable": true,
+    "n_issues": 8,
+    "by_type": {
+      "contour_gap": 1,
+      "duplicate_segments": 5,
+      "endpoint_off_segment": 2
+    },
+    "by_severity": {
+      "warning": 8
+    }
+  },
+  "dxf": {
+    "export_gate": {
+      "passed": true,
+      "reasons": []
+    },
+    "audit_ok": true,
+    "entity_counts": {
+      "LWPOLYLINE": 18,
+      "LINE": 47,
+      "ARC": 16,
+      "CIRCLE": 2,
+      "TEXT": 10
+    },
+    "units_calibrated": false,
+    "insunits": 0,
+    "risk_codes": [
+      "unit_uncalibrated",
+      "dash_not_mapped",
+      "mixed_subpath_split",
+      "text_anchor_approx"
+    ],
+    "verify_passed": true,
+    "verify_failures": [],
+    "max_dxf_to_svg_px": 0.014582,
+    "max_svg_to_dxf_px": 0.014582,
+    "bbox_error_px": 0.0,
+    "length_ratio": 1.000092
+  },
+  "source_drawing": {
+    "repo": "VoronDesign/Voron-0",
+    "commit": "a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10",
+    "url": "https://github.com/VoronDesign/Voron-0/blob/a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10/Drawings/Mid_Panel_v0.2.PDF",
+    "license": "GPL-3.0",
+    "pdf_sha256": "8af8dc713e24ddc0da867ce453a52998b4b2e29fcf8776d84971f02119394ceb"
+  }
+}

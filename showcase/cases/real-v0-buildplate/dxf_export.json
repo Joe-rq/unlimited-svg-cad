@@ -1,0 +1,617 @@
+{
+  "schema": "usvg-dxf-export-v1",
+  "svg_sha256": "3faed78dab5a2e60f0add982e16a525ff58692b204340c728a179aeaf742fe37",
+  "dxf_sha256": "10dcca9afea7f9c8af39f8c4b1fa4bc03b3b98d3330fe9180a6f4b96eafb4be4",
+  "dxf_bytes": 22967,
+  "units": {
+    "calibrated": false,
+    "scale_units_per_px": 1.0,
+    "insunits": 0,
+    "insunits_name": "unitless",
+    "frame": "512px normalised (eval_vector_metrics)",
+    "origin": "bottom-left of the 512x512 canvas",
+    "y_axis": "DXF y up = 512 - svg_y (scaled)",
+    "calibration": {
+      "reference_px": null,
+      "reference_mm": null,
+      "hint": "源图缺少物理比例时：量取已知长度（px，512 空间），传 --reference-px PX --reference-mm MM 即可得到 mm 坐标（$INSUNITS=4）。"
+    }
+  },
+  "tolerance": {
+    "flatten_chord_px": 0.5,
+    "coordinate_units_per_px": 1.0,
+    "text_anchor_em_per_char": 0.6
+  },
+  "mapping_table": [
+    {
+      "feature": "line",
+      "entity": "LINE",
+      "notes": "endpoints after cumulative transform"
+    },
+    {
+      "feature": "polyline",
+      "entity": "LWPOLYLINE",
+      "notes": "open"
+    },
+    {
+      "feature": "polygon / rect",
+      "entity": "LWPOLYLINE",
+      "notes": "closed=True; rect -> 4 vertices"
+    },
+    {
+      "feature": "path straight subpath",
+      "entity": "LINE / LWPOLYLINE",
+      "notes": "1 segment -> LINE; multi-segment -> LWPOLYLINE; Z -> closed"
+    },
+    {
+      "feature": "circle",
+      "entity": "CIRCLE / ELLIPSE",
+      "notes": "similarity transform -> CIRCLE; anisotropic/skew -> ELLIPSE"
+    },
+    {
+      "feature": "ellipse",
+      "entity": "ELLIPSE / CIRCLE",
+      "notes": "singular values equal -> CIRCLE"
+    },
+    {
+      "feature": "path arc A/a",
+      "entity": "ARC / LWPOLYLINE",
+      "notes": "circular arc under similarity transform -> ARC; otherwise flattened within chord tolerance (degraded)"
+    },
+    {
+      "feature": "curve C/Q/S/T",
+      "entity": "LWPOLYLINE",
+      "notes": "flattened at flatten-chord tolerance (512-px space)"
+    },
+    {
+      "feature": "text",
+      "entity": "TEXT",
+      "notes": "insertion point transformed; height*scale; rotation from transformed x-axis; text-anchor approximated (0.6em/char); tspan positions ignored"
+    },
+    {
+      "feature": "use / symbol",
+      "entity": "expanded entities",
+      "notes": "same expansion as frozen eval_vector_metrics parser"
+    },
+    {
+      "feature": "hidden / zero-paint / white background",
+      "entity": "skipped",
+      "notes": "display:none, visibility hidden, fill=none+stroke=none, white fill without stroke"
+    },
+    {
+      "feature": "image / foreignObject",
+      "entity": "unsupported (blocking)",
+      "notes": "not exported; export gate blocked"
+    },
+    {
+      "feature": "clipPath / mask / filter / marker / dasharray",
+      "entity": "not applied (warning)",
+      "notes": "geometry exported unclipped"
+    },
+    {
+      "feature": "fill / stroke-width / gradients",
+      "entity": "not mapped",
+      "notes": "DXF is wireframe; fills, widths and gradients are not written"
+    }
+  ],
+  "entity_counts": {
+    "LWPOLYLINE": 16,
+    "LINE": 22,
+    "CIRCLE": 6,
+    "TEXT": 9
+  },
+  "entity_total": 53,
+  "degradations": [
+    {
+      "code": "text_anchor_approx",
+      "count": null
+    }
+  ],
+  "risks": [
+    {
+      "code": "unit_uncalibrated",
+      "blocking": false,
+      "message": "单位未校准：坐标为 512px 归一化空间（$INSUNITS=0），不能当毫米/英寸使用；可用 --reference-px 与 --reference-mm 提供参考长度校准。"
+    },
+    {
+      "code": "dash_not_mapped",
+      "blocking": false,
+      "message": "stroke-dasharray present: exported as continuous lines"
+    },
+    {
+      "code": "text_anchor_approx",
+      "blocking": false,
+      "message": "文本对齐按 0.6em/字符近似偏移"
+    }
+  ],
+  "unsupported": [],
+  "audit_ok": true,
+  "audit_errors": [],
+  "gate": {
+    "passed": true,
+    "reasons": []
+  },
+  "per_element": [
+    {
+      "element": {
+        "index": 9,
+        "id": null,
+        "tag": "rect"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 11,
+        "id": null,
+        "tag": "rect"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 13,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 14,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 3,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 4,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 5,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 3,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 4,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 5,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 3,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 4,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 5,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 23,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 26,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 29,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 32,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 35,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 39,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 41,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 44,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": [
+        "text_anchor_approx"
+      ]
+    },
+    {
+      "element": {
+        "index": 45,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": [
+        "text_anchor_approx"
+      ]
+    },
+    {
+      "element": {
+        "index": 46,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": [
+        "text_anchor_approx"
+      ]
+    },
+    {
+      "element": {
+        "index": 47,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": [
+        "text_anchor_approx"
+      ]
+    },
+    {
+      "element": {
+        "index": 49,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 50,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 51,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 52,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 53,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    }
+  ]
+}

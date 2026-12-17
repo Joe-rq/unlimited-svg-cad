@@ -153,3 +153,7 @@ select {
 .dxf-box .dxf-title { font-weight: 600; margin-bottom: 4px; }
 .dxf-box .risk-list { margin: 4px 0 6px; padding-left: 18px; }
 .dxf-box .risk-block { color: var(--danger); }
+
+.sample-box { margin-top: 8px; }
+.sample-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.sample-btn { text-align: left; }

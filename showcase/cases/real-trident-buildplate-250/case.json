@@ -1,0 +1,89 @@
+{
+  "id": "real-trident-buildplate-250",
+  "title": "Voron Trident 250 热床板（复杂，52 条文字）",
+  "kind": "real_text",
+  "visibility": "public",
+  "input": {
+    "file": "input.png",
+    "sha256": "23b07aaa5739f5297999ee437b53c6ce0318c43c471c015fa3780503078b7bcd",
+    "bytes": 373758
+  },
+  "generated_svg": {
+    "file": "generated.svg",
+    "sha256": "28a93a55fed1e47eb7d432f2cb82f63552d662cae1c3cd3b489e51d8c07b89d9",
+    "bytes": 9645
+  },
+  "provenance": {
+    "kind": "h006_ood_vllm_greedy",
+    "note": "h006 OOD 盲测：vLLM 贪心生成（真实 Voron 工程图）",
+    "source_file": "runs/h006/ood_report.json"
+  },
+  "license": {
+    "name": "GPL-3.0",
+    "status": "redistributable_with_terms",
+    "note": "VoronDesign/Voron-Trident Drawings（GPL-3.0），需保留来源与许可"
+  },
+  "metrics": {
+    "renderable": true,
+    "line_f1": 0.9311013599030872,
+    "ink_gt": 7944,
+    "ink_gen": 12076,
+    "text_present": true,
+    "n_text_elems": 52,
+    "token_recall": 0.9159,
+    "numeric_recall": 1.0,
+    "node_redundancy": 0.6689895470383276,
+    "dup_seg_len_ratio": 0.03456493009241654,
+    "source_file": "runs/h006/ood_report.json"
+  },
+  "structure": {
+    "evaluable": true,
+    "n_issues": 36,
+    "by_type": {
+      "contour_gap": 2,
+      "duplicate_segments": 7,
+      "endpoint_gap": 6,
+      "endpoint_off_segment": 19,
+      "open_contour_not_closed": 2
+    },
+    "by_severity": {
+      "warning": 34,
+      "info": 2
+    }
+  },
+  "dxf": {
+    "export_gate": {
+      "passed": true,
+      "reasons": []
+    },
+    "audit_ok": true,
+    "entity_counts": {
+      "LWPOLYLINE": 19,
+      "LINE": 56,
+      "CIRCLE": 8,
+      "TEXT": 52
+    },
+    "units_calibrated": false,
+    "insunits": 0,
+    "risk_codes": [
+      "unit_uncalibrated",
+      "dash_not_mapped",
+      "marker_not_mapped",
+      "pattern_not_mapped",
+      "curve_to_polyline"
+    ],
+    "verify_passed": true,
+    "verify_failures": [],
+    "max_dxf_to_svg_px": 0.004263,
+    "max_svg_to_dxf_px": 0.004149,
+    "bbox_error_px": 0.0,
+    "length_ratio": 1.000008
+  },
+  "source_drawing": {
+    "repo": "VoronDesign/Voron-Trident",
+    "commit": "7fcb3257a3063225934d9608f82037aa6587d844",
+    "url": "https://github.com/VoronDesign/Voron-Trident/blob/7fcb3257a3063225934d9608f82037aa6587d844/Drawings_DXFs/Build_Plate/VRN-BP-VT-250-R0_-_VORON_Trident_Build_Plate_250mm.pdf",
+    "license": "GPL-3.0",
+    "pdf_sha256": "0bb2a759d9fbf382d2c212c1e4beb652d4fec9f79d078636151f0e4715219b86"
+  }
+}

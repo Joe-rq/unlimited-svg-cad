@@ -1,0 +1,79 @@
+{
+  "schema": "usvg-structure-v1",
+  "coordinate_space": "512px normalised (eval_vector_metrics frame; origin top-left, y down)",
+  "input": {
+    "name": "synthetic-known-plate.svg",
+    "sha256": "be3ec148fe3785c37825142deff177ab335ba1235a990942d83dee69260520f9"
+  },
+  "evaluable": true,
+  "not_evaluable_reason": null,
+  "parse_error": null,
+  "thresholds": {
+    "point_px": 0.5,
+    "angle_deg": 0.5,
+    "group_offset_px": 0.5,
+    "overlap_px": 1.0,
+    "gap_window_px": 4.0,
+    "join_align_deg": 20.0,
+    "arc_radial_tol_px": 1.0,
+    "arc_radial_tol_rel": 0.02,
+    "arc_vertex_tol_px": 0.5,
+    "arc_vertex_tol_rel": 0.0,
+    "arc_detect_abs_px": 1.0,
+    "arc_detect_rel": 0.1,
+    "arc_min_segments": 4,
+    "arc_min_span_deg": 30.0,
+    "circle_anisotropy_tol": 1.02
+  },
+  "geometry": {
+    "n_elements": 6,
+    "n_subpaths": 5,
+    "n_segments": 118,
+    "seg_total_len": 1028.4043,
+    "n_parse_failed": 0
+  },
+  "metrics": {
+    "duplicate_segments": {
+      "status": "ok",
+      "dup_len": 0.0,
+      "total_len": 1028.4043,
+      "ratio": 0.0,
+      "denominator": "total segment length (512-px normalised)"
+    },
+    "contour_closure": {
+      "status": "ok",
+      "denominator": 5,
+      "n_closed": 2,
+      "n_open": 3,
+      "n_intentional_open": 3,
+      "n_contour_gap": 0,
+      "n_open_not_closed": 0
+    },
+    "endpoint_connectivity": {
+      "status": "ok",
+      "denominator": 6,
+      "n_join_nodes": 6,
+      "n_endpoint_gap": 0,
+      "n_off_segment": 0
+    },
+    "circle_arc": {
+      "status": "ok",
+      "n_recognized": 2,
+      "n_black_arcs": 1,
+      "n_closed_loops": 1,
+      "n_distorted": 0,
+      "max_radial_deviation_px": 0.003,
+      "primitives": {
+        "circle": 1,
+        "ellipse": 0,
+        "arc_cmd": 1
+      }
+    }
+  },
+  "issues": [],
+  "summary": {
+    "n_issues": 0,
+    "by_type": {},
+    "by_severity": {}
+  }
+}

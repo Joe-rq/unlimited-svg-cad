@@ -180,7 +180,13 @@ def _load_demo_manifest():
     path = SAMPLES_DIR / "manifest.json"
     if not path.is_file():
         return {"samples": []}
-    return json.loads(path.read_text(encoding="utf-8"))
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if os.environ.get("USVG_H007_PUBLIC_ONLY", "").lower() in (
+            "1", "true", "yes", "on"):
+        manifest = dict(manifest)
+        manifest["samples"] = [s for s in manifest.get("samples", [])
+                               if s.get("public", True)]
+    return manifest
 
 
 _vllm_backend_cache = {}
@@ -385,17 +391,7 @@ class ConvertRequest(BaseModel):
     page: int = 1
 
 
-@app.post("/api/convert")
-def convert(req: ConvertRequest):
-    meta, folder = _load_meta(req.file_id)
-    if meta is None:
-        return api_error(404, "unknown_file", "找不到该文件，请重新上传。")
-    page = int(req.page or 1)
-    page_count = len(meta["pages"])
-    if page < 1 or page > page_count:
-        return api_error(
-            400, "invalid_page",
-            f"页码超出范围：该文件共 {page_count} 页，收到第 {page} 页。")
+def _run_conversion(meta, folder, page):
     if meta["kind"] == "pdf":
         try:
             img = _page_image(folder, meta, page)
@@ -440,7 +436,7 @@ def convert(req: ConvertRequest):
             (conv_dir / "preview.svg").write_text(sanitized, encoding="utf-8")
             preview_ok = True
     record = {
-        "conversion_id": cid, "file_id": req.file_id, "page": page,
+        "conversion_id": cid, "file_id": meta["file_id"], "page": page,
         "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "infer_wall_s": round(infer_wall, 4),
         "inference": summary, "structure": structure,
@@ -450,7 +446,7 @@ def convert(req: ConvertRequest):
         json.dumps(record, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
     return {
-        "conversion_id": cid, "file_id": req.file_id, "page": page,
+        "conversion_id": cid, "file_id": meta["file_id"], "page": page,
         "infer_wall_s": round(infer_wall, 4),
         "inference": summary, "structure": structure,
         "has_svg": bool(svg_text),
@@ -461,6 +457,89 @@ def convert(req: ConvertRequest):
         "preview_svg_url": (f"/api/result/{cid}/preview.svg"
                             if preview_ok else None),
     }
+
+
+@app.post("/api/convert")
+def convert(req: ConvertRequest):
+    meta, folder = _load_meta(req.file_id)
+    if meta is None:
+        return api_error(404, "unknown_file", "找不到该文件，请重新上传。")
+    page = int(req.page or 1)
+    page_count = len(meta["pages"])
+    if page < 1 or page > page_count:
+        return api_error(
+            400, "invalid_page",
+            f"页码超出范围：该文件共 {page_count} 页，收到第 {page} 页。")
+    result = _run_conversion(meta, folder, page)
+    if isinstance(result, JSONResponse):
+        return result
+    result["file_meta"] = meta
+    return result
+
+
+def _make_image_upload(data, name):
+    with Image.open(io.BytesIO(data)) as im:
+        fmt = im.format
+        if fmt not in ("PNG", "JPEG"):
+            raise ValueError(f"unexpected image format {fmt}")
+        im.load()
+        base = _flatten_alpha(ImageOps.exif_transpose(im))
+        width, height = base.size
+    file_id = uuid.uuid4().hex[:12]
+    folder = runtime_dir() / "uploads" / file_id
+    folder.mkdir(parents=True, exist_ok=False)
+    orientation = _orientation(width, height)
+    meta = {
+        "file_id": file_id, "kind": "image", "filename": name,
+        "format": fmt.lower(), "byte_size": len(data),
+        "sha256": sha256_bytes(data),
+        "width": width, "height": height,
+        "orientation": orientation,
+        "pages": [{"page": 1, "width_pt": None, "height_pt": None,
+                   "rotation_deg": 0, "width_px": width,
+                   "height_px": height, "orientation": orientation}],
+    }
+    (folder / "original.bin").write_bytes(data)
+    pad512(base).save(folder / "preview_1.png")
+    (folder / "meta.json").write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+    return meta, folder
+
+
+@app.get("/api/samples")
+def samples():
+    manifest = _load_demo_manifest()
+    return {"samples": [{
+        "id": s["id"], "role": s.get("role", s["id"]),
+        "note": s.get("note", ""), "public": bool(s.get("public", True)),
+        "filename": s.get("input"),
+        "input_sha256": s.get("input_sha256"),
+    } for s in manifest.get("samples", [])]}
+
+
+@app.post("/api/samples/{sample_id}/convert")
+def sample_convert(sample_id: str):
+    manifest = _load_demo_manifest()
+    sample = next((s for s in manifest.get("samples", [])
+                   if s.get("id") == sample_id), None)
+    if sample is None:
+        return api_error(404, "unknown_sample", "找不到该固定样例。")
+    input_path = SAMPLES_DIR / sample["input"]
+    if not input_path.is_file():
+        return api_error(404, "sample_file_missing", "样例输入文件缺失。")
+    data = input_path.read_bytes()
+    try:
+        meta, folder = _make_image_upload(data, sample["input"])
+    except Exception as exc:
+        return api_error(400, "corrupt_image",
+                         f"样例图片无法解码（{type(exc).__name__}）。")
+    result = _run_conversion(meta, folder, 1)
+    if isinstance(result, JSONResponse):
+        return result
+    result["file_meta"] = meta
+    result["sample_id"] = sample_id
+    return result
 
 
 def _conv_dir(cid):

@@ -16,6 +16,7 @@ const BASIS_LABEL = {
   greedy_fallback: "无有效候选，贪心兜底",
   fixed_sample_n8_deploy_smoke: "固定样例（h004 N=8 部署 smoke）",
   fixed_sample_h006_ood_greedy: "固定样例（h006 OOD 贪心）",
+  synthetic_demo_reference: "自建合成测试板（参考矢量，非模型输出）",
 };
 
 const REASON_LABEL = {
@@ -220,6 +221,35 @@ async function handleFile(file) {
 }
 
 /* --------------------------------------------------------- convert */
+
+async function convertSample(smp) {
+  if (state.busy) return;
+  state.busy = true;
+  $("convertBtn").disabled = true;
+  showUploadError("");
+  clearConversionView();
+  setStatus("processing", `处理中… 正在载入示例「${smp.role}」并转换`);
+  try {
+    const data = await api(`/api/samples/${encodeURIComponent(smp.id)}/convert`,
+                           { method: "POST" });
+    const meta = data.file_meta;
+    state.fileMeta = meta;
+    state.page = 1;
+    renderFileInfo(meta);
+    setupPages(meta);
+    await loadPreview(1);
+    state.conversion = data;
+    renderConversion(data);
+  } catch (err) {
+    state.conversion = null;
+    setStatus("failed", "示例转换失败");
+    $("statusDetail").textContent = err.message;
+    renderStructure(null);
+  } finally {
+    state.busy = false;
+    $("convertBtn").disabled = !state.fileMeta;
+  }
+}
 
 async function convert() {
   const meta = state.fileMeta;
@@ -694,6 +724,27 @@ window.addEventListener("resize", () => {
   applyTransform();
 });
 
+async function initSamples() {
+  try {
+    const d = await api("/api/samples");
+    const box = $("sampleButtons");
+    box.innerHTML = "";
+    if (!d.samples || !d.samples.length) {
+      $("sampleBox").hidden = true;
+      return;
+    }
+    $("sampleBox").hidden = false;
+    for (const s of d.samples) {
+      const btn = el("button", "btn small sample-btn", s.role || s.id);
+      btn.title = s.note || "";
+      btn.addEventListener("click", () => convertSample(s));
+      box.appendChild(btn);
+    }
+  } catch (err) {
+    $("sampleBox").hidden = true;
+  }
+}
+
 async function init() {
   centerCanvas();
   try {
@@ -704,5 +755,6 @@ async function init() {
   } catch (err) {
     $("modeBadge").textContent = "服务未就绪";
   }
+  initSamples();
 }
 init();

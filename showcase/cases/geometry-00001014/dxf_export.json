@@ -1,0 +1,193 @@
+{
+  "schema": "usvg-dxf-export-v1",
+  "svg_sha256": "67b5f44576c7ea4818056749a3ec2fbbde58535657b760d802d89b62f81f21f8",
+  "dxf_sha256": "56c34c7f6e96bea30e1bc052a546c285b7d7cec1b43ec999a1d922b437a6d225",
+  "dxf_bytes": 18153,
+  "units": {
+    "calibrated": false,
+    "scale_units_per_px": 1.0,
+    "insunits": 0,
+    "insunits_name": "unitless",
+    "frame": "512px normalised (eval_vector_metrics)",
+    "origin": "bottom-left of the 512x512 canvas",
+    "y_axis": "DXF y up = 512 - svg_y (scaled)",
+    "calibration": {
+      "reference_px": null,
+      "reference_mm": null,
+      "hint": "源图缺少物理比例时：量取已知长度（px，512 空间），传 --reference-px PX --reference-mm MM 即可得到 mm 坐标（$INSUNITS=4）。"
+    }
+  },
+  "tolerance": {
+    "flatten_chord_px": 0.5,
+    "coordinate_units_per_px": 1.0,
+    "text_anchor_em_per_char": 0.6
+  },
+  "mapping_table": [
+    {
+      "feature": "line",
+      "entity": "LINE",
+      "notes": "endpoints after cumulative transform"
+    },
+    {
+      "feature": "polyline",
+      "entity": "LWPOLYLINE",
+      "notes": "open"
+    },
+    {
+      "feature": "polygon / rect",
+      "entity": "LWPOLYLINE",
+      "notes": "closed=True; rect -> 4 vertices"
+    },
+    {
+      "feature": "path straight subpath",
+      "entity": "LINE / LWPOLYLINE",
+      "notes": "1 segment -> LINE; multi-segment -> LWPOLYLINE; Z -> closed"
+    },
+    {
+      "feature": "circle",
+      "entity": "CIRCLE / ELLIPSE",
+      "notes": "similarity transform -> CIRCLE; anisotropic/skew -> ELLIPSE"
+    },
+    {
+      "feature": "ellipse",
+      "entity": "ELLIPSE / CIRCLE",
+      "notes": "singular values equal -> CIRCLE"
+    },
+    {
+      "feature": "path arc A/a",
+      "entity": "ARC / LWPOLYLINE",
+      "notes": "circular arc under similarity transform -> ARC; otherwise flattened within chord tolerance (degraded)"
+    },
+    {
+      "feature": "curve C/Q/S/T",
+      "entity": "LWPOLYLINE",
+      "notes": "flattened at flatten-chord tolerance (512-px space)"
+    },
+    {
+      "feature": "text",
+      "entity": "TEXT",
+      "notes": "insertion point transformed; height*scale; rotation from transformed x-axis; text-anchor approximated (0.6em/char); tspan positions ignored"
+    },
+    {
+      "feature": "use / symbol",
+      "entity": "expanded entities",
+      "notes": "same expansion as frozen eval_vector_metrics parser"
+    },
+    {
+      "feature": "hidden / zero-paint / white background",
+      "entity": "skipped",
+      "notes": "display:none, visibility hidden, fill=none+stroke=none, white fill without stroke"
+    },
+    {
+      "feature": "image / foreignObject",
+      "entity": "unsupported (blocking)",
+      "notes": "not exported; export gate blocked"
+    },
+    {
+      "feature": "clipPath / mask / filter / marker / dasharray",
+      "entity": "not applied (warning)",
+      "notes": "geometry exported unclipped"
+    },
+    {
+      "feature": "fill / stroke-width / gradients",
+      "entity": "not mapped",
+      "notes": "DXF is wireframe; fills, widths and gradients are not written"
+    }
+  ],
+  "entity_counts": {
+    "LWPOLYLINE": 5
+  },
+  "entity_total": 5,
+  "degradations": [
+    {
+      "code": "curve_to_polyline",
+      "count": null
+    }
+  ],
+  "risks": [
+    {
+      "code": "unit_uncalibrated",
+      "blocking": false,
+      "message": "单位未校准：坐标为 512px 归一化空间（$INSUNITS=0），不能当毫米/英寸使用；可用 --reference-px 与 --reference-mm 提供参考长度校准。"
+    },
+    {
+      "code": "curve_to_polyline",
+      "blocking": false,
+      "message": "Bezier/曲线已按 0.5 px 弦差容限转为多段线"
+    }
+  ],
+  "unsupported": [],
+  "audit_ok": true,
+  "audit_errors": [],
+  "gate": {
+    "passed": true,
+    "reasons": []
+  },
+  "per_element": [
+    {
+      "element": {
+        "index": 4,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": [
+        "curve_to_polyline"
+      ]
+    },
+    {
+      "element": {
+        "index": 6,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": [
+        "curve_to_polyline"
+      ]
+    },
+    {
+      "element": {
+        "index": 8,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": [
+        "curve_to_polyline"
+      ]
+    },
+    {
+      "element": {
+        "index": 10,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": [
+        "curve_to_polyline"
+      ]
+    },
+    {
+      "element": {
+        "index": 12,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": [
+        "curve_to_polyline"
+      ]
+    }
+  ]
+}

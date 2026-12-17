@@ -1,0 +1,84 @@
+{
+  "id": "real-v0-buildplate",
+  "title": "Voron 0.2 热床板（中等）",
+  "kind": "real_text",
+  "visibility": "public",
+  "input": {
+    "file": "input.png",
+    "sha256": "951f1a1babcbeec32cdbf76453a432e29d1accf5ecca0e33b9fb135d2ac3aa49",
+    "bytes": 171237
+  },
+  "generated_svg": {
+    "file": "generated.svg",
+    "sha256": "3faed78dab5a2e60f0add982e16a525ff58692b204340c728a179aeaf742fe37",
+    "bytes": 3639
+  },
+  "provenance": {
+    "kind": "h006_ood_vllm_greedy",
+    "note": "h006 OOD 盲测：vLLM 贪心生成（真实 Voron 工程图）",
+    "source_file": "runs/h006/ood_report.json"
+  },
+  "license": {
+    "name": "GPL-3.0",
+    "status": "redistributable_with_terms",
+    "note": "VoronDesign/Voron-0 Drawings（GPL-3.0），需保留来源与许可"
+  },
+  "metrics": {
+    "renderable": true,
+    "line_f1": 0.8879093914905308,
+    "ink_gt": 1476,
+    "ink_gen": 2564,
+    "text_present": true,
+    "n_text_elems": 9,
+    "token_recall": 1.0,
+    "numeric_recall": 1.0,
+    "node_redundancy": 0.7539267015706806,
+    "dup_seg_len_ratio": 0.007865557540804206,
+    "source_file": "runs/h006/ood_report.json"
+  },
+  "structure": {
+    "evaluable": true,
+    "n_issues": 21,
+    "by_type": {
+      "duplicate_segments": 4,
+      "endpoint_gap": 4,
+      "endpoint_off_segment": 13
+    },
+    "by_severity": {
+      "warning": 21
+    }
+  },
+  "dxf": {
+    "export_gate": {
+      "passed": true,
+      "reasons": []
+    },
+    "audit_ok": true,
+    "entity_counts": {
+      "LWPOLYLINE": 16,
+      "LINE": 22,
+      "CIRCLE": 6,
+      "TEXT": 9
+    },
+    "units_calibrated": false,
+    "insunits": 0,
+    "risk_codes": [
+      "unit_uncalibrated",
+      "dash_not_mapped",
+      "text_anchor_approx"
+    ],
+    "verify_passed": true,
+    "verify_failures": [],
+    "max_dxf_to_svg_px": 0.00746,
+    "max_svg_to_dxf_px": 0.00726,
+    "bbox_error_px": 0.0,
+    "length_ratio": 1.000027
+  },
+  "source_drawing": {
+    "repo": "VoronDesign/Voron-0",
+    "commit": "a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10",
+    "url": "https://github.com/VoronDesign/Voron-0/blob/a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10/Drawings/Buildplate_v0.2.PDF",
+    "license": "GPL-3.0",
+    "pdf_sha256": "a4260f6065f95cf05e01dc78b7447a1866d98696b86703f6837818eeaa14cd41"
+  }
+}

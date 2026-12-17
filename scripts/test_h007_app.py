@@ -308,6 +308,51 @@ class DxfExportEndpointTest(AppTestBase):
         self.assertIn('id="dxfBox"', html)
 
 
+class SampleGalleryTest(AppTestBase):
+    def test_samples_list_and_convert(self):
+        res = self.client.get("/api/samples")
+        self.assertEqual(res.status_code, 200)
+        samples = {s["id"]: s for s in res.json()["samples"]}
+        for sid in ("real_text", "v0_front_door", "v0_buildplate",
+                    "v0_mid_panel", "synthetic_plate", "geometry",
+                    "failure"):
+            self.assertIn(sid, samples)
+        self.assertFalse(samples["geometry"]["public"])
+        self.assertTrue(samples["v0_buildplate"]["public"])
+        conv = self.client.post("/api/samples/v0_buildplate/convert")
+        self.assertEqual(conv.status_code, 200, conv.text)
+        body = conv.json()
+        self.assertEqual(body["inference"]["status"], "ok")
+        self.assertEqual(body["sample_id"], "v0_buildplate")
+        self.assertEqual(body["file_meta"]["filename"], "v0_buildplate.png")
+        self.assertTrue(body["structure"]["evaluable"])
+        self.assertTrue(body["has_svg"])
+        pv = self.client.get(
+            f"/api/preview/{body['file_meta']['file_id']}?page=1")
+        self.assertEqual(pv.status_code, 200)
+        self.assertEqual(self.client.get(body["download_url"]).status_code,
+                         200)
+
+    def test_public_only_filter(self):
+        os.environ["USVG_H007_PUBLIC_ONLY"] = "1"
+        try:
+            ids = [s["id"] for s in
+                   self.client.get("/api/samples").json()["samples"]]
+            self.assertNotIn("geometry", ids)
+            self.assertNotIn("failure", ids)
+            self.assertIn("v0_front_door", ids)
+            self.assertIn("synthetic_plate", ids)
+            res = self.client.post("/api/samples/geometry/convert")
+            self.assertEqual(res.status_code, 404)
+            self.assertEqual(res.json()["error_code"], "unknown_sample")
+        finally:
+            os.environ.pop("USVG_H007_PUBLIC_ONLY", None)
+
+    def test_unknown_sample_404(self):
+        res = self.client.post("/api/samples/nope/convert")
+        self.assertEqual(res.status_code, 404)
+
+
 class SanitizerTest(unittest.TestCase):
     def test_removes_active_content_and_keeps_geometry(self):
         hostile = (

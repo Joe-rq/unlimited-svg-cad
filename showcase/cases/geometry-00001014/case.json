@@ -1,0 +1,69 @@
+{
+  "id": "geometry-00001014",
+  "title": "纯几何零件图 00001014",
+  "kind": "geometry",
+  "visibility": "internal",
+  "input": {
+    "file": "input.png",
+    "sha256": "1f8440a645a0676ead3075b533b4cb019adebbbfb0258de1240c3e69ee3d8765",
+    "bytes": 87768
+  },
+  "generated_svg": {
+    "file": "generated.svg",
+    "sha256": "67b5f44576c7ea4818056749a3ec2fbbde58535657b760d802d89b62f81f21f8",
+    "bytes": 1191
+  },
+  "provenance": {
+    "kind": "h004_deploy_smoke_n8",
+    "note": "h004 部署接口 N=8 smoke：从 8 个候选里按 selector 选中 sample 7",
+    "selected_sample": 7,
+    "selected_selector": 0.9780263502062628,
+    "base_selector": 0.7239249532661695,
+    "source_file": "runs/h004-bestofn/deploy_smoke_n8.json",
+    "timings_s": {
+      "candidates_total": null,
+      "base": 19.6
+    }
+  },
+  "license": {
+    "name": "CAD-VGDrawing / DeepCAD",
+    "status": "unclear",
+    "note": "数据许可未明确，仅仓内展示，不进入公开材料"
+  },
+  "metrics": {
+    "selector": 0.9780263502062628,
+    "note": "该 smoke 输出未记录 GT F1；h004 同图早停口径另测 F1=1.0"
+  },
+  "structure": {
+    "evaluable": true,
+    "n_issues": 3,
+    "by_type": {
+      "duplicate_segments": 3
+    },
+    "by_severity": {
+      "warning": 3
+    }
+  },
+  "dxf": {
+    "export_gate": {
+      "passed": true,
+      "reasons": []
+    },
+    "audit_ok": true,
+    "entity_counts": {
+      "LWPOLYLINE": 5
+    },
+    "units_calibrated": false,
+    "insunits": 0,
+    "risk_codes": [
+      "unit_uncalibrated",
+      "curve_to_polyline"
+    ],
+    "verify_passed": true,
+    "verify_failures": [],
+    "max_dxf_to_svg_px": 0.0,
+    "max_svg_to_dxf_px": 0.0,
+    "bbox_error_px": 0.0,
+    "length_ratio": 1.0
+  }
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="background">
+    <path d="M0 0H1024V1024H0Z" fill="#ffffff"/>
+  </g>
+  <g id="panel-top">
+    <path d="M317 207 339 191Q342 190 344 191L706 399 680 416Z" fill="#ffffff" stroke="#000000" stroke-linejoin="round" stroke-width="4"/>
+  </g>
+  <g id="panel-side">
+    <path d="M680 416 706 399V686Q706 688 705 690L680 707Z" fill="#ffffff" stroke="#000000" stroke-linejoin="round" stroke-width="4"/>
+  </g>
+  <g id="panel-front">
+    <path d="M317 207 680 416V833L318 624Q317 623 317 622Z" fill="#ffffff" stroke="#000000" stroke-linejoin="round" stroke-width="4"/>
+  </g>
+  <g id="elliptical-opening">
+    <path d="M445 399C481 388 528 422 563 473 598 524 607 583 581 618 555 653 508 645 463 600 419 556 394 492 406 444 412 418 427 403 445 399Z" fill="#ffffff" stroke="#000000" stroke-width="4"/>
+  </g>
+  <g id="opening-inner-edge">
+    <path d="M443 399 447 400C431 423 428 452 436 486 443 520 461 554 484 580 507 606 534 624 558 626 566 627 573 626 580 622L582 625C574 630 566 630 557 629 532 627 504 609 481 582 458 555 440 521 433 487 424 453 427 422 443 399Z" fill="#000000"/>
+  </g>
+</svg>

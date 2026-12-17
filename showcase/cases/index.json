@@ -1,0 +1,485 @@
+{
+  "schema": "usvg-showcase-cases-v1",
+  "generated": "2026-12-17",
+  "n_cases": 6,
+  "public_cases": [
+    "real-v0-front-door",
+    "real-v0-buildplate",
+    "real-trident-buildplate-250",
+    "real-v0-mid-panel",
+    "synthetic-known-plate"
+  ],
+  "internal_cases": [
+    "geometry-00001014"
+  ],
+  "cases": [
+    {
+      "id": "geometry-00001014",
+      "title": "纯几何零件图 00001014",
+      "kind": "geometry",
+      "visibility": "internal",
+      "input": {
+        "file": "input.png",
+        "sha256": "1f8440a645a0676ead3075b533b4cb019adebbbfb0258de1240c3e69ee3d8765",
+        "bytes": 87768
+      },
+      "generated_svg": {
+        "file": "generated.svg",
+        "sha256": "67b5f44576c7ea4818056749a3ec2fbbde58535657b760d802d89b62f81f21f8",
+        "bytes": 1191
+      },
+      "provenance": {
+        "kind": "h004_deploy_smoke_n8",
+        "note": "h004 部署接口 N=8 smoke：从 8 个候选里按 selector 选中 sample 7",
+        "selected_sample": 7,
+        "selected_selector": 0.9780263502062628,
+        "base_selector": 0.7239249532661695,
+        "source_file": "runs/h004-bestofn/deploy_smoke_n8.json",
+        "timings_s": {
+          "candidates_total": null,
+          "base": 19.6
+        }
+      },
+      "license": {
+        "name": "CAD-VGDrawing / DeepCAD",
+        "status": "unclear",
+        "note": "数据许可未明确，仅仓内展示，不进入公开材料"
+      },
+      "metrics": {
+        "selector": 0.9780263502062628,
+        "note": "该 smoke 输出未记录 GT F1；h004 同图早停口径另测 F1=1.0"
+      },
+      "structure": {
+        "evaluable": true,
+        "n_issues": 3,
+        "by_type": {
+          "duplicate_segments": 3
+        },
+        "by_severity": {
+          "warning": 3
+        }
+      },
+      "dxf": {
+        "export_gate": {
+          "passed": true,
+          "reasons": []
+        },
+        "audit_ok": true,
+        "entity_counts": {
+          "LWPOLYLINE": 5
+        },
+        "units_calibrated": false,
+        "insunits": 0,
+        "risk_codes": [
+          "unit_uncalibrated",
+          "curve_to_polyline"
+        ],
+        "verify_passed": true,
+        "verify_failures": [],
+        "max_dxf_to_svg_px": 0.0,
+        "max_svg_to_dxf_px": 0.0,
+        "bbox_error_px": 0.0,
+        "length_ratio": 1.0
+      }
+    },
+    {
+      "id": "real-v0-front-door",
+      "title": "Voron 0.2 前门板（简单）",
+      "kind": "real_text",
+      "visibility": "public",
+      "input": {
+        "file": "input.png",
+        "sha256": "1c10515576755cebf3394a4d011d80a70ba7b839c92f197e0327aaf8ffc89f5b",
+        "bytes": 95198
+      },
+      "generated_svg": {
+        "file": "generated.svg",
+        "sha256": "dcde39cd1983eb63d606ef2df2cc57dad8493f356efb0dfb2d3acd0439ddb6a3",
+        "bytes": 1970
+      },
+      "provenance": {
+        "kind": "h006_ood_vllm_greedy",
+        "note": "h006 OOD 盲测：vLLM 贪心生成（真实 Voron 工程图）",
+        "source_file": "runs/h006/ood_report.json"
+      },
+      "license": {
+        "name": "GPL-3.0",
+        "status": "redistributable_with_terms",
+        "note": "VoronDesign/Voron-0 Drawings（GPL-3.0），需保留来源与许可"
+      },
+      "metrics": {
+        "renderable": true,
+        "line_f1": 0.8814589665653495,
+        "ink_gt": 2373,
+        "ink_gen": 3496,
+        "text_present": true,
+        "n_text_elems": 2,
+        "token_recall": 0.5,
+        "numeric_recall": 1.0,
+        "node_redundancy": 0.0,
+        "dup_seg_len_ratio": 0.0,
+        "source_file": "runs/h006/ood_report.json"
+      },
+      "structure": {
+        "evaluable": true,
+        "n_issues": 0,
+        "by_type": {},
+        "by_severity": {}
+      },
+      "dxf": {
+        "export_gate": {
+          "passed": true,
+          "reasons": []
+        },
+        "audit_ok": true,
+        "entity_counts": {
+          "LWPOLYLINE": 20,
+          "LINE": 6,
+          "TEXT": 2
+        },
+        "units_calibrated": false,
+        "insunits": 0,
+        "risk_codes": [
+          "unit_uncalibrated",
+          "curve_to_polyline",
+          "text_anchor_approx"
+        ],
+        "verify_passed": true,
+        "verify_failures": [],
+        "max_dxf_to_svg_px": 0.0,
+        "max_svg_to_dxf_px": 0.0,
+        "bbox_error_px": 0.0,
+        "length_ratio": 1.0
+      },
+      "source_drawing": {
+        "repo": "VoronDesign/Voron-0",
+        "commit": "a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10",
+        "url": "https://github.com/VoronDesign/Voron-0/blob/a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10/Drawings/Front_Door_v0.2.PDF",
+        "license": "GPL-3.0",
+        "pdf_sha256": "bf1134bacfae8655bad4520cf858acddb3b976d2fd1fb6be3b8dac729138f691"
+      }
+    },
+    {
+      "id": "real-v0-buildplate",
+      "title": "Voron 0.2 热床板（中等）",
+      "kind": "real_text",
+      "visibility": "public",
+      "input": {
+        "file": "input.png",
+        "sha256": "951f1a1babcbeec32cdbf76453a432e29d1accf5ecca0e33b9fb135d2ac3aa49",
+        "bytes": 171237
+      },
+      "generated_svg": {
+        "file": "generated.svg",
+        "sha256": "3faed78dab5a2e60f0add982e16a525ff58692b204340c728a179aeaf742fe37",
+        "bytes": 3639
+      },
+      "provenance": {
+        "kind": "h006_ood_vllm_greedy",
+        "note": "h006 OOD 盲测：vLLM 贪心生成（真实 Voron 工程图）",
+        "source_file": "runs/h006/ood_report.json"
+      },
+      "license": {
+        "name": "GPL-3.0",
+        "status": "redistributable_with_terms",
+        "note": "VoronDesign/Voron-0 Drawings（GPL-3.0），需保留来源与许可"
+      },
+      "metrics": {
+        "renderable": true,
+        "line_f1": 0.8879093914905308,
+        "ink_gt": 1476,
+        "ink_gen": 2564,
+        "text_present": true,
+        "n_text_elems": 9,
+        "token_recall": 1.0,
+        "numeric_recall": 1.0,
+        "node_redundancy": 0.7539267015706806,
+        "dup_seg_len_ratio": 0.007865557540804206,
+        "source_file": "runs/h006/ood_report.json"
+      },
+      "structure": {
+        "evaluable": true,
+        "n_issues": 21,
+        "by_type": {
+          "duplicate_segments": 4,
+          "endpoint_gap": 4,
+          "endpoint_off_segment": 13
+        },
+        "by_severity": {
+          "warning": 21
+        }
+      },
+      "dxf": {
+        "export_gate": {
+          "passed": true,
+          "reasons": []
+        },
+        "audit_ok": true,
+        "entity_counts": {
+          "LWPOLYLINE": 16,
+          "LINE": 22,
+          "CIRCLE": 6,
+          "TEXT": 9
+        },
+        "units_calibrated": false,
+        "insunits": 0,
+        "risk_codes": [
+          "unit_uncalibrated",
+          "dash_not_mapped",
+          "text_anchor_approx"
+        ],
+        "verify_passed": true,
+        "verify_failures": [],
+        "max_dxf_to_svg_px": 0.00746,
+        "max_svg_to_dxf_px": 0.00726,
+        "bbox_error_px": 0.0,
+        "length_ratio": 1.000027
+      },
+      "source_drawing": {
+        "repo": "VoronDesign/Voron-0",
+        "commit": "a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10",
+        "url": "https://github.com/VoronDesign/Voron-0/blob/a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10/Drawings/Buildplate_v0.2.PDF",
+        "license": "GPL-3.0",
+        "pdf_sha256": "a4260f6065f95cf05e01dc78b7447a1866d98696b86703f6837818eeaa14cd41"
+      }
+    },
+    {
+      "id": "real-trident-buildplate-250",
+      "title": "Voron Trident 250 热床板（复杂，52 条文字）",
+      "kind": "real_text",
+      "visibility": "public",
+      "input": {
+        "file": "input.png",
+        "sha256": "23b07aaa5739f5297999ee437b53c6ce0318c43c471c015fa3780503078b7bcd",
+        "bytes": 373758
+      },
+      "generated_svg": {
+        "file": "generated.svg",
+        "sha256": "28a93a55fed1e47eb7d432f2cb82f63552d662cae1c3cd3b489e51d8c07b89d9",
+        "bytes": 9645
+      },
+      "provenance": {
+        "kind": "h006_ood_vllm_greedy",
+        "note": "h006 OOD 盲测：vLLM 贪心生成（真实 Voron 工程图）",
+        "source_file": "runs/h006/ood_report.json"
+      },
+      "license": {
+        "name": "GPL-3.0",
+        "status": "redistributable_with_terms",
+        "note": "VoronDesign/Voron-Trident Drawings（GPL-3.0），需保留来源与许可"
+      },
+      "metrics": {
+        "renderable": true,
+        "line_f1": 0.9311013599030872,
+        "ink_gt": 7944,
+        "ink_gen": 12076,
+        "text_present": true,
+        "n_text_elems": 52,
+        "token_recall": 0.9159,
+        "numeric_recall": 1.0,
+        "node_redundancy": 0.6689895470383276,
+        "dup_seg_len_ratio": 0.03456493009241654,
+        "source_file": "runs/h006/ood_report.json"
+      },
+      "structure": {
+        "evaluable": true,
+        "n_issues": 36,
+        "by_type": {
+          "contour_gap": 2,
+          "duplicate_segments": 7,
+          "endpoint_gap": 6,
+          "endpoint_off_segment": 19,
+          "open_contour_not_closed": 2
+        },
+        "by_severity": {
+          "warning": 34,
+          "info": 2
+        }
+      },
+      "dxf": {
+        "export_gate": {
+          "passed": true,
+          "reasons": []
+        },
+        "audit_ok": true,
+        "entity_counts": {
+          "LWPOLYLINE": 19,
+          "LINE": 56,
+          "CIRCLE": 8,
+          "TEXT": 52
+        },
+        "units_calibrated": false,
+        "insunits": 0,
+        "risk_codes": [
+          "unit_uncalibrated",
+          "dash_not_mapped",
+          "marker_not_mapped",
+          "pattern_not_mapped",
+          "curve_to_polyline"
+        ],
+        "verify_passed": true,
+        "verify_failures": [],
+        "max_dxf_to_svg_px": 0.004263,
+        "max_svg_to_dxf_px": 0.004149,
+        "bbox_error_px": 0.0,
+        "length_ratio": 1.000008
+      },
+      "source_drawing": {
+        "repo": "VoronDesign/Voron-Trident",
+        "commit": "7fcb3257a3063225934d9608f82037aa6587d844",
+        "url": "https://github.com/VoronDesign/Voron-Trident/blob/7fcb3257a3063225934d9608f82037aa6587d844/Drawings_DXFs/Build_Plate/VRN-BP-VT-250-R0_-_VORON_Trident_Build_Plate_250mm.pdf",
+        "license": "GPL-3.0",
+        "pdf_sha256": "0bb2a759d9fbf382d2c212c1e4beb652d4fec9f79d078636151f0e4715219b86"
+      }
+    },
+    {
+      "id": "real-v0-mid-panel",
+      "title": "Voron 0.2 中板（较难案例，F1 0.705）",
+      "kind": "real_text",
+      "visibility": "public",
+      "input": {
+        "file": "input.png",
+        "sha256": "d51e0a61d3968c1e25e5a4c9842613d04ad7c292fbc173da3cd19d4de5223157",
+        "bytes": 137933
+      },
+      "generated_svg": {
+        "file": "generated.svg",
+        "sha256": "d76167389d49791b27bc7e45a6edc1ac99fe5ca472aba4172e02557f138aa180",
+        "bytes": 3602
+      },
+      "provenance": {
+        "kind": "h006_ood_vllm_greedy",
+        "note": "h006 OOD 盲测：vLLM 贪心生成（真实 Voron 工程图）",
+        "source_file": "runs/h006/ood_report.json"
+      },
+      "license": {
+        "name": "GPL-3.0",
+        "status": "redistributable_with_terms",
+        "note": "VoronDesign/Voron-0 Drawings（GPL-3.0），需保留来源与许可"
+      },
+      "metrics": {
+        "renderable": true,
+        "line_f1": 0.7051921938896449,
+        "ink_gt": 1047,
+        "ink_gen": 3366,
+        "text_present": true,
+        "n_text_elems": 10,
+        "token_recall": 0.8462,
+        "numeric_recall": 1.0,
+        "node_redundancy": 0.6956521739130435,
+        "dup_seg_len_ratio": 0.010566919459810111,
+        "source_file": "runs/h006/ood_report.json"
+      },
+      "structure": {
+        "evaluable": true,
+        "n_issues": 8,
+        "by_type": {
+          "contour_gap": 1,
+          "duplicate_segments": 5,
+          "endpoint_off_segment": 2
+        },
+        "by_severity": {
+          "warning": 8
+        }
+      },
+      "dxf": {
+        "export_gate": {
+          "passed": true,
+          "reasons": []
+        },
+        "audit_ok": true,
+        "entity_counts": {
+          "LWPOLYLINE": 18,
+          "LINE": 47,
+          "ARC": 16,
+          "CIRCLE": 2,
+          "TEXT": 10
+        },
+        "units_calibrated": false,
+        "insunits": 0,
+        "risk_codes": [
+          "unit_uncalibrated",
+          "dash_not_mapped",
+          "mixed_subpath_split",
+          "text_anchor_approx"
+        ],
+        "verify_passed": true,
+        "verify_failures": [],
+        "max_dxf_to_svg_px": 0.014582,
+        "max_svg_to_dxf_px": 0.014582,
+        "bbox_error_px": 0.0,
+        "length_ratio": 1.000092
+      },
+      "source_drawing": {
+        "repo": "VoronDesign/Voron-0",
+        "commit": "a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10",
+        "url": "https://github.com/VoronDesign/Voron-0/blob/a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10/Drawings/Mid_Panel_v0.2.PDF",
+        "license": "GPL-3.0",
+        "pdf_sha256": "8af8dc713e24ddc0da867ce453a52998b4b2e29fcf8776d84971f02119394ceb"
+      }
+    },
+    {
+      "id": "synthetic-known-plate",
+      "title": "自建合成测试板（结构检查 + 校准 DXF 演示）",
+      "kind": "synthetic",
+      "visibility": "public",
+      "input": {
+        "file": "input.png",
+        "sha256": "b952806ccdc1dee0d2a37ba37ba0c6dde91e51978d5d1aa085cb545e158d8d75",
+        "bytes": 3168
+      },
+      "generated_svg": {
+        "file": "generated.svg",
+        "sha256": "be3ec148fe3785c37825142deff177ab335ba1235a990942d83dee69260520f9",
+        "bytes": 922
+      },
+      "provenance": {
+        "kind": "synthetic_reference",
+        "note": "项目自制合成测试板；输出为手写参考 SVG，非模型推理"
+      },
+      "license": {
+        "name": "Project MIT",
+        "status": "own",
+        "note": "本项目自制，仓内 MIT 许可"
+      },
+      "metrics": {
+        "note": "合成测试板：矩形 200×120 px、孔 r20、弧 r40、嵌套变换线 100 px；校准 100px=50mm"
+      },
+      "structure": {
+        "evaluable": true,
+        "n_issues": 0,
+        "by_type": {},
+        "by_severity": {}
+      },
+      "dxf": {
+        "export_gate": {
+          "passed": true,
+          "reasons": []
+        },
+        "audit_ok": true,
+        "entity_counts": {
+          "LWPOLYLINE": 1,
+          "CIRCLE": 1,
+          "ARC": 1,
+          "LINE": 2,
+          "TEXT": 1
+        },
+        "units_calibrated": true,
+        "insunits": 4,
+        "risk_codes": [
+          "dash_not_mapped"
+        ],
+        "verify_passed": true,
+        "verify_failures": [],
+        "max_dxf_to_svg_px": 0.042631,
+        "max_svg_to_dxf_px": 0.041485,
+        "bbox_error_px": 0.0,
+        "length_ratio": 1.000082,
+        "calibration": {
+          "reference_px": 100.0,
+          "reference_mm": 50.0
+        }
+      }
+    }
+  ]
+}

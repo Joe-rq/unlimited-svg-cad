@@ -1,0 +1,894 @@
+{
+  "schema": "usvg-structure-v1",
+  "coordinate_space": "512px normalised (eval_vector_metrics frame; origin top-left, y down)",
+  "input": {
+    "name": "real-v0-buildplate.svg",
+    "sha256": "3faed78dab5a2e60f0add982e16a525ff58692b204340c728a179aeaf742fe37"
+  },
+  "evaluable": true,
+  "not_evaluable_reason": null,
+  "parse_error": null,
+  "thresholds": {
+    "point_px": 0.5,
+    "angle_deg": 0.5,
+    "group_offset_px": 0.5,
+    "overlap_px": 1.0,
+    "gap_window_px": 4.0,
+    "join_align_deg": 20.0,
+    "arc_radial_tol_px": 1.0,
+    "arc_radial_tol_rel": 0.02,
+    "arc_vertex_tol_px": 0.5,
+    "arc_vertex_tol_rel": 0.0,
+    "arc_detect_abs_px": 1.0,
+    "arc_detect_rel": 0.1,
+    "arc_min_segments": 4,
+    "arc_min_span_deg": 30.0,
+    "circle_anisotropy_tol": 1.02
+  },
+  "geometry": {
+    "n_elements": 16,
+    "n_subpaths": 44,
+    "n_segments": 359,
+    "seg_total_len": 2574.0338,
+    "n_parse_failed": 0
+  },
+  "metrics": {
+    "duplicate_segments": {
+      "status": "ok",
+      "dup_len": 20.2462,
+      "total_len": 2574.0338,
+      "ratio": 0.007866,
+      "denominator": "total segment length (512-px normalised)"
+    },
+    "contour_closure": {
+      "status": "ok",
+      "denominator": 44,
+      "n_closed": 21,
+      "n_open": 23,
+      "n_intentional_open": 23,
+      "n_contour_gap": 0,
+      "n_open_not_closed": 0
+    },
+    "endpoint_connectivity": {
+      "status": "ok",
+      "denominator": 46,
+      "n_join_nodes": 45,
+      "n_endpoint_gap": 4,
+      "n_off_segment": 13
+    },
+    "circle_arc": {
+      "status": "ok",
+      "n_recognized": 6,
+      "n_black_arcs": 0,
+      "n_closed_loops": 6,
+      "n_distorted": 0,
+      "max_radial_deviation_px": null,
+      "primitives": {
+        "circle": 6,
+        "ellipse": 0,
+        "arc_cmd": 2
+      }
+    }
+  },
+  "issues": [
+    {
+      "type": "duplicate_segments",
+      "severity": "warning",
+      "message": "duplicate ink: 10.00 px over 2 segments",
+      "element": {
+        "index": 7,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 7,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        2,
+        15
+      ],
+      "position": [
+        255.0,
+        315.5
+      ],
+      "measure": {
+        "duplicate_length_px": 10.0,
+        "total_length_px": 2574.0338,
+        "ratio": 0.003885,
+        "n_segments": 2,
+        "positions": [
+          [
+            255.0,
+            315.5
+          ]
+        ]
+      },
+      "threshold": {
+        "overlap_px": 1.0,
+        "group_offset_px": 0.5,
+        "angle_deg": 0.5
+      }
+    },
+    {
+      "type": "duplicate_segments",
+      "severity": "warning",
+      "message": "duplicate ink: 4.12 px over 3 segments",
+      "element": {
+        "index": 3,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 3,
+          "id": "dimension-arrow",
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        37,
+        40,
+        41
+      ],
+      "position": [
+        184.0,
+        345.5
+      ],
+      "measure": {
+        "duplicate_length_px": 4.1231,
+        "total_length_px": 2574.0338,
+        "ratio": 0.001602,
+        "n_segments": 3,
+        "positions": [
+          [
+            184.0,
+            345.5
+          ]
+        ]
+      },
+      "threshold": {
+        "overlap_px": 1.0,
+        "group_offset_px": 0.5,
+        "angle_deg": 0.5
+      }
+    },
+    {
+      "type": "duplicate_segments",
+      "severity": "warning",
+      "message": "duplicate ink: 2.00 px over 2 segments",
+      "element": {
+        "index": 3,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 3,
+          "id": "dimension-arrow",
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        37,
+        41
+      ],
+      "position": [
+        186.0,
+        346.0
+      ],
+      "measure": {
+        "duplicate_length_px": 2.0,
+        "total_length_px": 2574.0338,
+        "ratio": 0.000777,
+        "n_segments": 2,
+        "positions": [
+          [
+            186.0,
+            346.0
+          ]
+        ]
+      },
+      "threshold": {
+        "overlap_px": 1.0,
+        "group_offset_px": 0.5,
+        "angle_deg": 0.5
+      }
+    },
+    {
+      "type": "duplicate_segments",
+      "severity": "warning",
+      "message": "duplicate ink: 4.12 px over 3 segments",
+      "element": {
+        "index": 3,
+        "id": "dimension-arrow",
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 3,
+          "id": "dimension-arrow",
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        37,
+        40,
+        41
+      ],
+      "position": [
+        184.0,
+        346.5
+      ],
+      "measure": {
+        "duplicate_length_px": 4.1231,
+        "total_length_px": 2574.0338,
+        "ratio": 0.001602,
+        "n_segments": 3,
+        "positions": [
+          [
+            184.0,
+            346.5
+          ]
+        ]
+      },
+      "threshold": {
+        "overlap_px": 1.0,
+        "group_offset_px": 0.5,
+        "angle_deg": 0.5
+      }
+    },
+    {
+      "type": "endpoint_gap",
+      "severity": "warning",
+      "message": "collinear open endpoints are 2.000 px apart (<= 4.0 px)",
+      "element": {
+        "index": 2,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 9,
+          "id": null,
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        7,
+        19
+      ],
+      "position": [
+        188.0,
+        175.0
+      ],
+      "measure": {
+        "gap_px": 2.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5,
+        "join_align_deg": 20.0
+      }
+    },
+    {
+      "type": "endpoint_gap",
+      "severity": "warning",
+      "message": "collinear open endpoints are 2.000 px apart (<= 4.0 px)",
+      "element": {
+        "index": 2,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 9,
+          "id": null,
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        11,
+        20
+      ],
+      "position": [
+        322.5,
+        175.0
+      ],
+      "measure": {
+        "gap_px": 2.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5,
+        "join_align_deg": 20.0
+      }
+    },
+    {
+      "type": "endpoint_gap",
+      "severity": "warning",
+      "message": "collinear open endpoints are 1.581 px apart (<= 4.0 px)",
+      "element": {
+        "index": 2,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 11,
+          "id": null,
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        10,
+        29
+      ],
+      "position": [
+        328.25,
+        181.25
+      ],
+      "measure": {
+        "gap_px": 1.5811
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5,
+        "join_align_deg": 20.0
+      }
+    },
+    {
+      "type": "endpoint_gap",
+      "severity": "warning",
+      "message": "collinear open endpoints are 2.000 px apart (<= 4.0 px)",
+      "element": {
+        "index": 2,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 11,
+          "id": null,
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        14,
+        30
+      ],
+      "position": [
+        261.0,
+        315.5
+      ],
+      "measure": {
+        "gap_px": 2.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5,
+        "join_align_deg": 20.0
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 2.500 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 7,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 7,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 9,
+          "id": null,
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        2,
+        21
+      ],
+      "position": [
+        255.0,
+        167.0
+      ],
+      "measure": {
+        "extension_px": 2.5
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 3.375 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 10,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 10,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 3,
+          "id": "dimension-arrow",
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        16,
+        24
+      ],
+      "position": [
+        158.125,
+        175.0
+      ],
+      "measure": {
+        "extension_px": 3.375
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 1.000 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 2,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 5,
+          "id": null,
+          "tag": "rect"
+        }
+      ],
+      "subpaths": [
+        0,
+        7
+      ],
+      "position": [
+        188.0,
+        175.0
+      ],
+      "measure": {
+        "extension_px": 1.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 1.000 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 9,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 9,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 5,
+          "id": null,
+          "tag": "rect"
+        }
+      ],
+      "subpaths": [
+        0,
+        19
+      ],
+      "position": [
+        188.0,
+        175.0
+      ],
+      "measure": {
+        "extension_px": 1.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 1.000 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 2,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 5,
+          "id": null,
+          "tag": "rect"
+        }
+      ],
+      "subpaths": [
+        0,
+        11
+      ],
+      "position": [
+        322.5,
+        175.0
+      ],
+      "measure": {
+        "extension_px": 1.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 1.000 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 9,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 9,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 5,
+          "id": null,
+          "tag": "rect"
+        }
+      ],
+      "subpaths": [
+        0,
+        20
+      ],
+      "position": [
+        322.5,
+        175.0
+      ],
+      "measure": {
+        "extension_px": 1.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 1.000 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 2,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 5,
+          "id": null,
+          "tag": "rect"
+        }
+      ],
+      "subpaths": [
+        0,
+        6
+      ],
+      "position": [
+        182.0,
+        181.0
+      ],
+      "measure": {
+        "extension_px": 1.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 3.450 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 14,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 14,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        10,
+        42
+      ],
+      "position": [
+        323.2973,
+        181.0
+      ],
+      "measure": {
+        "extension_px": 3.4495
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 1.000 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 11,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 11,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 5,
+          "id": null,
+          "tag": "rect"
+        }
+      ],
+      "subpaths": [
+        0,
+        29
+      ],
+      "position": [
+        328.0,
+        181.5
+      ],
+      "measure": {
+        "extension_px": 1.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 4.000 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 8,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 8,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 11,
+          "id": null,
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        3,
+        31
+      ],
+      "position": [
+        340.5,
+        248.5
+      ],
+      "measure": {
+        "extension_px": 4.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 1.000 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 2,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 6,
+          "id": null,
+          "tag": "rect"
+        }
+      ],
+      "subpaths": [
+        1,
+        15
+      ],
+      "position": [
+        255.0,
+        309.5
+      ],
+      "measure": {
+        "extension_px": 1.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 1.000 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 2,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 2,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 5,
+          "id": null,
+          "tag": "rect"
+        }
+      ],
+      "subpaths": [
+        0,
+        15
+      ],
+      "position": [
+        255.0,
+        321.5
+      ],
+      "measure": {
+        "extension_px": 1.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    },
+    {
+      "type": "endpoint_off_segment",
+      "severity": "warning",
+      "message": "open endpoint extension of 4.000 px hits another segment interior (<= 4.0 px)",
+      "element": {
+        "index": 12,
+        "id": null,
+        "tag": "path"
+      },
+      "elements": [
+        {
+          "index": 12,
+          "id": null,
+          "tag": "path"
+        },
+        {
+          "index": 3,
+          "id": "dimension-arrow",
+          "tag": "path"
+        }
+      ],
+      "subpaths": [
+        36,
+        40
+      ],
+      "position": [
+        178.0,
+        346.0
+      ],
+      "measure": {
+        "extension_px": 4.0
+      },
+      "threshold": {
+        "gap_window_px": 4.0,
+        "pt_eps_px": 0.5
+      }
+    }
+  ],
+  "summary": {
+    "n_issues": 21,
+    "by_type": {
+      "duplicate_segments": 4,
+      "endpoint_gap": 4,
+      "endpoint_off_segment": 13
+    },
+    "by_severity": {
+      "warning": 21
+    }
+  }
+}

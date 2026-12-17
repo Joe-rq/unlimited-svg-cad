@@ -8,4 +8,5 @@
 | star-vector | Apache 2.0 | 训练范式与评测指标参考 |
 | academic-paper-workflow（Joe-rq） | MIT | 研究外框 skill 来源 |
 | aias-meta / aias-rd / aias-dev（42ailab） | 42plugin Team License | skill 来源；内容为方法论与脚本 |
+| Voron 真实工程图（h006 OOD / showcase 公开案例） | GPL-3.0 | VoronDesign/Voron-0、Voron-Trident 图纸；需保留来源与许可（见 showcase/LICENSES.md） |
 | 本项目（unlimited-svg-cad） | MIT | 见根目录 LICENSE |

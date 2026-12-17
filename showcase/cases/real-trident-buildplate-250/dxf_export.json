@@ -1,0 +1,1373 @@
+{
+  "schema": "usvg-dxf-export-v1",
+  "svg_sha256": "28a93a55fed1e47eb7d432f2cb82f63552d662cae1c3cd3b489e51d8c07b89d9",
+  "dxf_sha256": "c88b7de15eea4ff57404a33aea061ca5d2a570fe4741531ea6000679fa1a18a3",
+  "dxf_bytes": 35042,
+  "units": {
+    "calibrated": false,
+    "scale_units_per_px": 1.0,
+    "insunits": 0,
+    "insunits_name": "unitless",
+    "frame": "512px normalised (eval_vector_metrics)",
+    "origin": "bottom-left of the 512x512 canvas",
+    "y_axis": "DXF y up = 512 - svg_y (scaled)",
+    "calibration": {
+      "reference_px": null,
+      "reference_mm": null,
+      "hint": "源图缺少物理比例时：量取已知长度（px，512 空间），传 --reference-px PX --reference-mm MM 即可得到 mm 坐标（$INSUNITS=4）。"
+    }
+  },
+  "tolerance": {
+    "flatten_chord_px": 0.5,
+    "coordinate_units_per_px": 1.0,
+    "text_anchor_em_per_char": 0.6
+  },
+  "mapping_table": [
+    {
+      "feature": "line",
+      "entity": "LINE",
+      "notes": "endpoints after cumulative transform"
+    },
+    {
+      "feature": "polyline",
+      "entity": "LWPOLYLINE",
+      "notes": "open"
+    },
+    {
+      "feature": "polygon / rect",
+      "entity": "LWPOLYLINE",
+      "notes": "closed=True; rect -> 4 vertices"
+    },
+    {
+      "feature": "path straight subpath",
+      "entity": "LINE / LWPOLYLINE",
+      "notes": "1 segment -> LINE; multi-segment -> LWPOLYLINE; Z -> closed"
+    },
+    {
+      "feature": "circle",
+      "entity": "CIRCLE / ELLIPSE",
+      "notes": "similarity transform -> CIRCLE; anisotropic/skew -> ELLIPSE"
+    },
+    {
+      "feature": "ellipse",
+      "entity": "ELLIPSE / CIRCLE",
+      "notes": "singular values equal -> CIRCLE"
+    },
+    {
+      "feature": "path arc A/a",
+      "entity": "ARC / LWPOLYLINE",
+      "notes": "circular arc under similarity transform -> ARC; otherwise flattened within chord tolerance (degraded)"
+    },
+    {
+      "feature": "curve C/Q/S/T",
+      "entity": "LWPOLYLINE",
+      "notes": "flattened at flatten-chord tolerance (512-px space)"
+    },
+    {
+      "feature": "text",
+      "entity": "TEXT",
+      "notes": "insertion point transformed; height*scale; rotation from transformed x-axis; text-anchor approximated (0.6em/char); tspan positions ignored"
+    },
+    {
+      "feature": "use / symbol",
+      "entity": "expanded entities",
+      "notes": "same expansion as frozen eval_vector_metrics parser"
+    },
+    {
+      "feature": "hidden / zero-paint / white background",
+      "entity": "skipped",
+      "notes": "display:none, visibility hidden, fill=none+stroke=none, white fill without stroke"
+    },
+    {
+      "feature": "image / foreignObject",
+      "entity": "unsupported (blocking)",
+      "notes": "not exported; export gate blocked"
+    },
+    {
+      "feature": "clipPath / mask / filter / marker / dasharray",
+      "entity": "not applied (warning)",
+      "notes": "geometry exported unclipped"
+    },
+    {
+      "feature": "fill / stroke-width / gradients",
+      "entity": "not mapped",
+      "notes": "DXF is wireframe; fills, widths and gradients are not written"
+    }
+  ],
+  "entity_counts": {
+    "LWPOLYLINE": 19,
+    "LINE": 56,
+    "CIRCLE": 8,
+    "TEXT": 52
+  },
+  "entity_total": 135,
+  "degradations": [
+    {
+      "code": "curve_to_polyline",
+      "count": null
+    }
+  ],
+  "risks": [
+    {
+      "code": "unit_uncalibrated",
+      "blocking": false,
+      "message": "单位未校准：坐标为 512px 归一化空间（$INSUNITS=0），不能当毫米/英寸使用；可用 --reference-px 与 --reference-mm 提供参考长度校准。"
+    },
+    {
+      "code": "dash_not_mapped",
+      "blocking": false,
+      "message": "stroke-dasharray present: exported as continuous lines"
+    },
+    {
+      "code": "marker_not_mapped",
+      "blocking": false,
+      "message": "<marker> present: geometry exported without applying it"
+    },
+    {
+      "code": "pattern_not_mapped",
+      "blocking": false,
+      "message": "<pattern> present: geometry exported without applying it"
+    },
+    {
+      "code": "curve_to_polyline",
+      "blocking": false,
+      "message": "Bezier/曲线已按 0.5 px 弦差容限转为多段线"
+    }
+  ],
+  "unsupported": [],
+  "audit_ok": true,
+  "audit_errors": [],
+  "gate": {
+    "passed": true,
+    "reasons": []
+  },
+  "per_element": [
+    {
+      "element": {
+        "index": 16,
+        "id": null,
+        "tag": "rect"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 18,
+        "id": null,
+        "tag": "rect"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 20,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 21,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 9,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 10,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 11,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 9,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 10,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 11,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 9,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 10,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 11,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 13,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 14,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 13,
+        "id": null,
+        "tag": "circle"
+      },
+      "entities": [
+        "CIRCLE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 14,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 28,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE",
+        "LWPOLYLINE"
+      ],
+      "degradations": [
+        "curve_to_polyline"
+      ]
+    },
+    {
+      "element": {
+        "index": 30,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 32,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 33,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 34,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 35,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 37,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 39,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 40,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 41,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 42,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 43,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 44,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 45,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 46,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 47,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 48,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 49,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 50,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 51,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 52,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 53,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 54,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 55,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 56,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 57,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 58,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 59,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 60,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 61,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 64,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 66,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 68,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 70,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 72,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 74,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 76,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 78,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 80,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 82,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 83,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 84,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 86,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 87,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 90,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 91,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 93,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 94,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 96,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 97,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 98,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 99,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 101,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 102,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 103,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 104,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 105,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 106,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 108,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 111,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 112,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 114,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 115,
+        "id": null,
+        "tag": "path"
+      },
+      "entities": [
+        "LWPOLYLINE",
+        "LWPOLYLINE",
+        "LWPOLYLINE"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 116,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 117,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 119,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 120,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 121,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 122,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 123,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 124,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 125,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 126,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 127,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 128,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 129,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 130,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 132,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 133,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 134,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 135,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 136,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 137,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 138,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 140,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 141,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 142,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 143,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 144,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 145,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 146,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    },
+    {
+      "element": {
+        "index": 147,
+        "id": null,
+        "tag": "text"
+      },
+      "entities": [
+        "TEXT"
+      ],
+      "degradations": []
+    }
+  ]
+}

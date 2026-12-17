@@ -1,0 +1,63 @@
+{
+  "id": "synthetic-known-plate",
+  "title": "自建合成测试板（结构检查 + 校准 DXF 演示）",
+  "kind": "synthetic",
+  "visibility": "public",
+  "input": {
+    "file": "input.png",
+    "sha256": "b952806ccdc1dee0d2a37ba37ba0c6dde91e51978d5d1aa085cb545e158d8d75",
+    "bytes": 3168
+  },
+  "generated_svg": {
+    "file": "generated.svg",
+    "sha256": "be3ec148fe3785c37825142deff177ab335ba1235a990942d83dee69260520f9",
+    "bytes": 922
+  },
+  "provenance": {
+    "kind": "synthetic_reference",
+    "note": "项目自制合成测试板；输出为手写参考 SVG，非模型推理"
+  },
+  "license": {
+    "name": "Project MIT",
+    "status": "own",
+    "note": "本项目自制，仓内 MIT 许可"
+  },
+  "metrics": {
+    "note": "合成测试板：矩形 200×120 px、孔 r20、弧 r40、嵌套变换线 100 px；校准 100px=50mm"
+  },
+  "structure": {
+    "evaluable": true,
+    "n_issues": 0,
+    "by_type": {},
+    "by_severity": {}
+  },
+  "dxf": {
+    "export_gate": {
+      "passed": true,
+      "reasons": []
+    },
+    "audit_ok": true,
+    "entity_counts": {
+      "LWPOLYLINE": 1,
+      "CIRCLE": 1,
+      "ARC": 1,
+      "LINE": 2,
+      "TEXT": 1
+    },
+    "units_calibrated": true,
+    "insunits": 4,
+    "risk_codes": [
+      "dash_not_mapped"
+    ],
+    "verify_passed": true,
+    "verify_failures": [],
+    "max_dxf_to_svg_px": 0.042631,
+    "max_svg_to_dxf_px": 0.041485,
+    "bbox_error_px": 0.0,
+    "length_ratio": 1.000082,
+    "calibration": {
+      "reference_px": 100.0,
+      "reference_mm": 50.0
+    }
+  }
+}

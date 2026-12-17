@@ -1,10 +1,12 @@
 {
-  "schema": "usvg-h007-demo-samples-v1",
-  "note": "Modal spend limit 期间的固定演示样例；非本次服务实时推理。",
+  "schema": "usvg-h007-demo-samples-v2",
+  "note": "真实模型输出固定样例（h004 部署 smoke / h006 OOD 贪心）+ 自制合成测试板 + 失败桩；非本服务实时推理。public=false 的样例（CAD-VGDrawing 来源）仅仓内演示，不进入公开创空间。",
   "samples": [
     {
       "id": "geometry",
-      "role": "纯几何图",
+      "role": "纯几何图（00001014，仓内）",
+      "note": "h004 部署 smoke N=8 选中 sample 7",
+      "public": false,
       "input": "geometry.png",
       "input_sha256": "1f8440a645a0676ead3075b533b4cb019adebbbfb0258de1240c3e69ee3d8765",
       "svg": "geometry.svg",
@@ -88,7 +90,7 @@
           "model": "baidu/Unlimited-SVG",
           "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
           "protocol": "fixed-sample-deploy-smoke-n8",
-          "service_code_sha256": "756780628e185762fe9fdc990ec41c7fc4073dcb20b44d52a879843a677bdf96"
+          "service_code_sha256": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7"
         },
         "timings": {
           "preprocess_s": null,
@@ -105,7 +107,9 @@
     },
     {
       "id": "real_text",
-      "role": "带尺寸文字的真实图",
+      "role": "真实图：Voron Trident 250（复杂）",
+      "note": "h006 OOD 贪心，52 条文字，F1 0.931",
+      "public": true,
       "input": "real_text.png",
       "input_sha256": "23b07aaa5739f5297999ee437b53c6ce0318c43c471c015fa3780503078b7bcd",
       "svg": "real_text.svg",
@@ -140,7 +144,223 @@
           "model": "baidu/Unlimited-SVG",
           "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
           "protocol": "fixed-sample-h006-ood-greedy",
-          "service_code_sha256": "756780628e185762fe9fdc990ec41c7fc4073dcb20b44d52a879843a677bdf96"
+          "service_code_sha256": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7"
+        },
+        "timings": {
+          "preprocess_s": null,
+          "generate_s": null,
+          "scoring_s": null,
+          "total_s": null,
+          "stages": {
+            "first_batch_s": null,
+            "supplement_s": null,
+            "greedy_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "v0_front_door",
+      "role": "真实图：Voron 0.2 前门板（简单）",
+      "note": "h006 OOD 贪心，2 条文字，F1 0.881",
+      "public": true,
+      "input": "v0_front_door.png",
+      "input_sha256": "1c10515576755cebf3394a4d011d80a70ba7b839c92f197e0327aaf8ffc89f5b",
+      "svg": "v0_front_door.svg",
+      "result": {
+        "schema": "usvg-infer-v1",
+        "status": "ok",
+        "reason": null,
+        "detail": null,
+        "id": "v0_front_door",
+        "attempt": 1,
+        "selected": {
+          "sample": null,
+          "selector": null,
+          "has_svg": true,
+          "source": "fixed_sample",
+          "stage": "fixed_sample"
+        },
+        "candidates": [],
+        "selection": {
+          "basis": "fixed_sample_h006_ood_greedy",
+          "stopped_at_4": false,
+          "candidates_generated": 0,
+          "generations": 0,
+          "tau": 0.9,
+          "tie_break": "lowest_sample"
+        },
+        "fallback_reason": null,
+        "warnings": [
+          "固定样例：h006 OOD vLLM 贪心生成结果（_tmp/20261209-issue18/ood-eval/gen），非本服务实时推理"
+        ],
+        "version": {
+          "model": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "protocol": "fixed-sample-h006-ood-greedy",
+          "service_code_sha256": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7"
+        },
+        "timings": {
+          "preprocess_s": null,
+          "generate_s": null,
+          "scoring_s": null,
+          "total_s": null,
+          "stages": {
+            "first_batch_s": null,
+            "supplement_s": null,
+            "greedy_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "v0_buildplate",
+      "role": "真实图：Voron 0.2 热床板（中等）",
+      "note": "h006 OOD 贪心，9 条文字，F1 0.888",
+      "public": true,
+      "input": "v0_buildplate.png",
+      "input_sha256": "951f1a1babcbeec32cdbf76453a432e29d1accf5ecca0e33b9fb135d2ac3aa49",
+      "svg": "v0_buildplate.svg",
+      "result": {
+        "schema": "usvg-infer-v1",
+        "status": "ok",
+        "reason": null,
+        "detail": null,
+        "id": "v0_buildplate",
+        "attempt": 1,
+        "selected": {
+          "sample": null,
+          "selector": null,
+          "has_svg": true,
+          "source": "fixed_sample",
+          "stage": "fixed_sample"
+        },
+        "candidates": [],
+        "selection": {
+          "basis": "fixed_sample_h006_ood_greedy",
+          "stopped_at_4": false,
+          "candidates_generated": 0,
+          "generations": 0,
+          "tau": 0.9,
+          "tie_break": "lowest_sample"
+        },
+        "fallback_reason": null,
+        "warnings": [
+          "固定样例：h006 OOD vLLM 贪心生成结果（_tmp/20261209-issue18/ood-eval/gen），非本服务实时推理"
+        ],
+        "version": {
+          "model": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "protocol": "fixed-sample-h006-ood-greedy",
+          "service_code_sha256": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7"
+        },
+        "timings": {
+          "preprocess_s": null,
+          "generate_s": null,
+          "scoring_s": null,
+          "total_s": null,
+          "stages": {
+            "first_batch_s": null,
+            "supplement_s": null,
+            "greedy_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "v0_mid_panel",
+      "role": "真实图：Voron 0.2 中板（较难）",
+      "note": "h006 OOD 贪心，10 条文字，F1 0.705",
+      "public": true,
+      "input": "v0_mid_panel.png",
+      "input_sha256": "d51e0a61d3968c1e25e5a4c9842613d04ad7c292fbc173da3cd19d4de5223157",
+      "svg": "v0_mid_panel.svg",
+      "result": {
+        "schema": "usvg-infer-v1",
+        "status": "ok",
+        "reason": null,
+        "detail": null,
+        "id": "v0_mid_panel",
+        "attempt": 1,
+        "selected": {
+          "sample": null,
+          "selector": null,
+          "has_svg": true,
+          "source": "fixed_sample",
+          "stage": "fixed_sample"
+        },
+        "candidates": [],
+        "selection": {
+          "basis": "fixed_sample_h006_ood_greedy",
+          "stopped_at_4": false,
+          "candidates_generated": 0,
+          "generations": 0,
+          "tau": 0.9,
+          "tie_break": "lowest_sample"
+        },
+        "fallback_reason": null,
+        "warnings": [
+          "固定样例：h006 OOD vLLM 贪心生成结果（_tmp/20261209-issue18/ood-eval/gen），非本服务实时推理"
+        ],
+        "version": {
+          "model": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "protocol": "fixed-sample-h006-ood-greedy",
+          "service_code_sha256": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7"
+        },
+        "timings": {
+          "preprocess_s": null,
+          "generate_s": null,
+          "scoring_s": null,
+          "total_s": null,
+          "stages": {
+            "first_batch_s": null,
+            "supplement_s": null,
+            "greedy_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "synthetic_plate",
+      "role": "自建合成测试板（演示结构检查/DXF）",
+      "note": "项目自制，非模型推理；含校准 100px=50mm DXF 示例",
+      "public": true,
+      "input": "synthetic_plate.png",
+      "input_sha256": "b952806ccdc1dee0d2a37ba37ba0c6dde91e51978d5d1aa085cb545e158d8d75",
+      "svg": "synthetic_plate.svg",
+      "result": {
+        "schema": "usvg-infer-v1",
+        "status": "ok",
+        "reason": null,
+        "detail": null,
+        "id": "synthetic_plate",
+        "attempt": 1,
+        "selected": {
+          "sample": null,
+          "selector": null,
+          "has_svg": true,
+          "source": "fixed_sample",
+          "stage": "fixed_sample"
+        },
+        "candidates": [],
+        "selection": {
+          "basis": "synthetic_demo_reference",
+          "stopped_at_4": false,
+          "candidates_generated": 0,
+          "generations": 0,
+          "tau": 0.9,
+          "tie_break": "lowest_sample"
+        },
+        "fallback_reason": null,
+        "warnings": [
+          "自建合成测试板参考输出（非模型推理），用于演示结构检查与 DXF 导出"
+        ],
+        "version": {
+          "model": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "protocol": "synthetic-demo-reference",
+          "service_code_sha256": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7"
         },
         "timings": {
           "preprocess_s": null,
@@ -157,7 +377,9 @@
     },
     {
       "id": "failure",
-      "role": "推理失败样例",
+      "role": "推理失败样例（仓内）",
+      "note": "固定失败桩：展示失败/重试状态",
+      "public": false,
       "input": "failure_input.png",
       "input_sha256": "3c504e223ab0a6d09d400e30d03a954546994f0f8b36bd353a7ea2fa5bf084b4",
       "svg": null,
@@ -238,7 +460,7 @@
           "model": "baidu/Unlimited-SVG",
           "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
           "protocol": "vllm-early4-8-tau0.90-v1",
-          "service_code_sha256": "756780628e185762fe9fdc990ec41c7fc4073dcb20b44d52a879843a677bdf96"
+          "service_code_sha256": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7"
         },
         "timings": {
           "preprocess_s": 0.04,

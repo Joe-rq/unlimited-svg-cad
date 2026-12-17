@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <path id="slot" d="M-5 147H5A4 4 0 0 1 5 155H-5A4 4 0 0 1-5 147Z"/>
+    <g id="hole">
+      <circle r="4" fill="none" stroke="#000" cy="150" stroke-width="1"/>
+      <path d="M-9 150H9M0 141V158" fill="none" stroke="#000" stroke-dasharray="5 2 1 2" stroke-width="1"/>
+    </g>
+  </defs>
+
+  <g id="sheet-border-and-frame" fill="none" stroke="#000" stroke-width="1">
+    <rect x="227" y="290" width="561" height="414" rx="5"/>
+  </g>
+
+  <g id="centerlines" fill="none" stroke="#b8b8b8" stroke-width="1">
+    <path d="M507 275V722" stroke-dasharray="25 3 3 3"/>
+    <path d="M472 651H542" stroke-dasharray="13 2 2 2"/>
+  </g>
+
+  <g id="mounting-slots" fill="none" stroke="#000" font-size="8" stroke-width="1">
+    <use href="#slot" transform="translate(423 157)"/>
+    <use href="#slot" transform="translate(591 157)"/>
+    <use href="#slot" transform="translate(591 245)"/>
+    <use href="#slot" transform="translate(591 295)"/>
+    <use href="#slot" transform="translate(423 346)"/>
+    <use href="#slot" transform="translate(591 346)"/>
+    <use href="#slot" transform="translate(423 501)"/>
+    <use href="#slot" transform="translate(591 501)"/>
+    <use href="#hole" transform="translate(483 501)"/>
+    <use href="#hole" transform="translate(531 501)"/>
+  </g>
+
+  <g id="dimension-extension-lines" fill="none" stroke="#858585" stroke-width="1">
+    <path d="M423 263V303M591 263V303"/>
+    <path d="M170 290H227M170 704H227"/>
+    <path d="M227 704V745M788 704V745"/>
+    <path d="M386 308H415M386 496H415M386 651H415M386 704H392"/>
+    <path d="M561 384V512"/>
+    <path d="M561 394H584M561 445H584M561 496H584"/>
+    <path d="M483 617V644M531 617V644"/>
+  </g>
+
+  <g id="dimension-lines" fill="none" stroke="#858585" stroke-width="1">
+    <path d="M423 265H591M173 290V704M227 743H788"/>
+    <path d="M389 308V496M389 496V651M389 651V704"/>
+    <path d="M563 380V512"/>
+    <path d="M446 619H531"/>
+    <path d="M783 293 840 236"/>
+  </g>
+
+  <g id="dimension-arrowheads" fill="#858585">
+    <path d="M423 265 430 264V266ZM591 265 584 264V266Z"/>
+    <path d="M173 290V297L172 296ZM173 704V697L174 698Z"/>
+    <path d="M227 743 234 742V744ZM788 743 781 742V744Z"/>
+    <path d="M389 308 388 315 390 315ZM389 496 388 489 390 489Z"/>
+    <path d="M389 496 388 503 390 503ZM389 651 388 644 390 644Z"/>
+    <path d="M389 704 388 711 390 711Z"/>
+    <path d="M563 394 562 387 564 387ZM563 445 562 452 564 452ZM563 496 562 489 564 489Z"/>
+    <path d="M483 619 490 618V620ZM531 619 524 618V620Z"/>
+    <path d="M783 293 787 286 789 288Z"/>
+  </g>
+
+  <g id="dimension-labels" fill="#858585" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="400">
+    <text x="504" y="263" text-anchor="middle">69.00</text>
+    <text x="170" y="487" text-anchor="middle" transform="rotate(-90 170 487)">170.00</text>
+    <text x="496" y="741" text-anchor="middle">230.00</text>
+    <text x="386" y="408" text-anchor="middle" transform="rotate(-90 386 408)">77.50</text>
+    <text x="386" y="571" text-anchor="middle" transform="rotate(-90 386 571)">63.00</text>
+    <text x="386" y="674" text-anchor="middle" transform="rotate(-90 386 674)">22.00</text>
+    <text x="561" y="421" text-anchor="middle" transform="rotate(-90 561 421)">21.00</text>
+    <text x="561" y="474" text-anchor="middle" transform="rotate(-90 561 474)">20.95</text>
+    <text x="463" y="616" text-anchor="middle">20.00</text>
+    <text x="802" y="272" transform="translate(45 653) rotate(-45)">R2.00 THR</text>
+  </g>
+</svg>

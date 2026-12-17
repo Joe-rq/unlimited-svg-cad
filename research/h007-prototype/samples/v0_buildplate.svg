@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <g id="bolt-hole" fill="none">
+      <circle r="7" stroke="#000" cy="150" stroke-width="1"/>
+      <circle r="4" stroke="#000" cy="150" stroke-width="1"/>
+      <path d="M-10 150H10M0 140V160" stroke="#000" stroke-dasharray="5 2 1 2" stroke-width="1"/>
+    </g>
+    <path id="dimension-arrow" d="M0 150 8 148 8 152Z" fill="#808080"/>
+    <path id="leader-dot" d="M0 150A1 1 0 1 0 0 150 1 1 0 1 0 0 150" fill="#000"/>
+  </defs>
+
+  <g id="sheet-border-and-frame" fill="none" stroke="#000" stroke-width="1">
+    <rect x="364" y="350" width="292" height="293"/>
+  </g>
+
+  <g id="inner-square" fill="none" stroke="#bdbdbd" stroke-width="1">
+    <rect x="388" y="375" width="243" height="244"/>
+  </g>
+
+  <g id="centerlines" fill="none" stroke="#bdbdbd" stroke-dasharray="50 3 3 3" stroke-width="1">
+    <path d="M510 339V653"/>
+    <path d="M352 497H673"/>
+  </g>
+
+  <g id="holes-and-fasteners" font-size="8">
+    <use href="#bolt-hole" x="376" y="212"/>
+    <use href="#bolt-hole" x="645" y="212"/>
+    <use href="#bolt-hole" x="510" y="481"/>
+    <use href="#dimension-arrow" transform="rotate(-90 260 95)"/>
+    <use href="#dimension-arrow" transform="rotate(90 -8 489)"/>
+    <use href="#dimension-arrow" transform="rotate(180 182 300)"/>
+  </g>
+
+  <g id="dimensions" fill="none" stroke="#808080" font-size="8" stroke-width="1">
+    <path d="M376 348V331M645 348V331M376 334H645"/>
+    <use href="#dimension-arrow" stroke="none" transform="translate(376 184)"/>
+    <use href="#dimension-arrow" stroke="none" transform="rotate(180 322.5 242)"/>
+
+    <path d="M362 350H323M362 643H323M325 350V643"/>
+    <use href="#dimension-arrow" stroke="none" transform="rotate(90 80.5 430.5)"/>
+    <use href="#dimension-arrow" stroke="none" transform="rotate(-90 401 242)"/>
+
+    <path d="M658 363H683M524 631H683M681 363V631"/>
+    <use href="#dimension-arrow" stroke="none" transform="rotate(90 240 603)"/>
+    <use href="#dimension-arrow" stroke="none" transform="rotate(-90 580 51)"/>
+
+    <path d="M364 646V695M656 646V695M364 692H656"/>
+    <use href="#dimension-arrow" stroke="none" transform="translate(364 542)"/>
+    <use href="#dimension-arrow" stroke="none" transform="rotate(180 328 421)"/>
+
+    <path d="M262 692H364"/>
+    <use href="#dimension-arrow" stroke="none" transform="rotate(180 182 421)"/>
+    <use href="#dimension-arrow" stroke="none" transform="translate(364 542)"/>
+  </g>
+
+  <g id="annotation-leaders" fill="none" stroke="#000" font-size="8" stroke-width="1">
+    <path d="M686 319H671L650 356"/>
+    <use href="#leader-dot" transform="translate(550 248) rotate(-60)"/>
+    <path d="M698 607 606 568"/>
+    <use href="#leader-dot" transform="translate(606 418)"/>
+  </g>
+
+  <g id="dimension-labels" fill="#808080" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="400">
+    <text x="500" y="331" text-anchor="middle">110.00</text>
+    <text x="323" y="490" text-anchor="middle" transform="rotate(-90 322.5 489.5)">120.00</text>
+    <text x="679" y="490" text-anchor="middle" transform="rotate(-90 678.5 489.5)">110.00</text>
+    <text x="512" y="670" text-anchor="middle">120.00</text>
+  </g>
+
+  <g id="annotations" fill="#000" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="400">
+    <text x="687" y="324">Drill Through and Counter-Bore for M3 SHCS</text>
+    <text x="687" y="335">3 Places</text>
+    <text x="700" y="611">Thermal Fuse Hole Must</text>
+    <text x="700" y="622">Be Outside This Area</text>
+    <text x="266" y="690">10.00 All Around</text>
+  </g>
+</svg>

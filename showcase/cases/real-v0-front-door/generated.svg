@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <path id="letter-r" fill-rule="evenodd" d="M0 150H16C24 150 27 153 27 160V163C27 168 25 170 21 171L29 184H23L16 172H5V184H0ZM5 154V168H16C20 168 22 166 22 163V160C22 156 20 154 16 154Z"/>
+    <path id="letter-o" fill-rule="evenodd" d="M13 150C22 150 26 154 26 162V173C26 181 22 185 13 185 4 185 0 181 0 173V162C0 154 4 150 13 150ZM13 154C7 154 5 156 5 162V173C5 179 7 181 13 181 19 181 21 179 21 173V162C21 156 19 154 13 154Z"/>
+  </defs>
+  <g id="sheet-border">
+    <rect x="255" y="237" width="519" height="582" rx="5" fill="#fff" stroke="#000" stroke-width="1"/>
+  </g>
+  <g id="front-title" fill="#000">
+    <path d="M360 491H384V495H365V504H382V508H365V525H360Z"/>
+    <use href="#letter-r" x="388" y="342"/>
+    <use href="#letter-o" x="422" y="342"/>
+    <path d="M457 525V491H463L481 519V491H486V525H480L462 497V525Z"/>
+    <path d="M492 491H520V495H508V525H503V495H492Z"/>
+    <path fill-rule="evenodd" d="M537 491H551C560 491 564 495 564 503V513C564 521 560 525 551 525H537ZM542 495V521H551C557 521 559 518 559 513V503C559 497 557 495 551 495Z"/>
+    <use href="#letter-o" x="572" y="342"/>
+    <use href="#letter-o" x="607" y="342"/>
+    <use href="#letter-r" x="643" y="342"/>
+  </g>
+  <g id="dimension-lines" fill="none" stroke="#000" stroke-width="1">
+    <path d="M255 195V234M773 195V234M255 198H773"/>
+    <path d="M214 237H253M214 819H253M217 237V819"/>
+  </g>
+  <g id="dimension-arrowheads" fill="#000">
+    <path d="M255 198 263 196V200Z"/>
+    <path d="M773 198 764 196V200Z"/>
+    <path d="M217 237 215 245H219Z"/>
+    <path d="M217 819 215 811H219Z"/>
+  </g>
+  <g id="dimension-labels" fill="#000" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="400">
+    <text x="490" y="196" text-anchor="middle">212.00</text>
+    <text x="214" y="523" text-anchor="middle" transform="rotate(-90 214 523)">239.00</text>
+  </g>
+</svg>
