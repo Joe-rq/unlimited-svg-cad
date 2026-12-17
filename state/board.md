@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-17 · 收尾：接受自动证据关闭 #26/#28/#29；#25 保持关闭；本轮暂停（未提交）
+> Sato 决策：#26/#28/#29 的人工复核项（#26 抽查 6 件、#28 矢量编辑器打开 SVG、#29 CAD 软件抽查）不执行，接受自动验证证据直接关闭，并在各自文档登记为限制；#25 的 vLLM 部署路径计时保持已知限制不再追；下一步优先本轮收尾（#27 继续暂缓、#13 暂停钩子、#31 路线图保持 OPEN）。已评论并关闭 #26/#28/#29；文档同步 `research/h008-structure-eval/README.md`、`research/h007-prototype/README.md`、`research/h008-dxf-export/README.md`。
+
 > ## 2026-12-17 · #25 魔搭免费 GPU 固定测试集计时完成；实例已关闭（未提交）
 > 浏览器驱动魔搭 Notebook（免费 24GB GPU / NVIDIA A10）：上传补测包 → 复用 `/mnt/workspace/venv-usvg` 依赖 → v1 遇 snapshot API 超时，v2 改为优先本地 snapshot 离线加载 → 冒烟 1 件通过 → 全量 confirm36 36 件完成（`rows_confirm.jsonl` 断点续跑；2223 秒 ≈37.2 min）。结果 `runs/h007/bench_confirm_modelscope.json`（SHA `d191d2e0a230…`）：**n_ok 36/36、可渲染率 1.0、mean F1 0.972918、严重退化 0/36**；端到端 P50/P95 **41.73/120.17 s**（预处理 0.16/0.17、生成 41.44/119.87、评分 0.13/0.31；冷启动本地快照加载 13.61 s）；33 件首批≥0.90 早停、3 件补采、0 兜底。口径：HF 兼容入口顺序采样（backend hf-compatible，模型 ModelScope master 本地 snapshot，revision_used=null），非 vLLM 部署路径；Modal spend limit 仍挡 vLLM 计时。`scripts/h007_modelscope_bench.py` 本地 snapshot 回退修复与 `research/h007-infer-service/{README,MODELSCOPE-BENCH}.md` 结果已更新；#25 评论并关闭。魔搭实例已关闭（剩余 31h0m）。
 

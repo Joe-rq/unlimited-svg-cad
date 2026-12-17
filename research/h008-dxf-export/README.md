@@ -84,4 +84,4 @@
 - 曲线/非相似弧按 0.5 px 弦差平坦化，非圆弧精确实体（降级列表逐项记录）。
 - 文本只映射位置/高度/旋转/内容；字体、对齐（0.6em 近似）、文本宽度与 `<tspan>` 位置不精确。
 - 未做自动校准 UI（界面导出为未校准 512px 坐标）；需物理尺寸时用 CLI/函数带参考长度。
-- **人工抽检（pending_human）**：在 CAD 软件（AutoCAD/LibreCAD/QCAD）打开 `runs/h008/dxf_samples/*.dxf` 选中/编辑实体；确认 known_plate 校准后外框 100×60 mm、线长 50 mm、孔 r=10 mm；未校准样例不作为毫米使用。自动化部分（ezdxf 重开 + audit + 几何回读）已全部通过。
+- **人工抽检（未执行，登记为限制）**：原计划的 CAD 软件（AutoCAD/LibreCAD/QCAD）打开 `runs/h008/dxf_samples/*.dxf` 选中/编辑实体未执行；2026-12-17 Sato 决定接受自动验证证据关闭 #29。自动化部分（ezdxf 重开 + audit + 几何回读：known_plate 校准 0.5 mm/px 外框 100×60 mm/线长 50 mm/孔 r=10 mm，最大偏差 0.043 px；geometry 0.0 px；real_text 0.0043 px）已全部通过；未校准样例不得当毫米使用。

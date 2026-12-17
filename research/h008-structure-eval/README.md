@@ -54,11 +54,11 @@
 - **误报/漏报结论**：重复线在 `add_lines` / `split_dup` 有效扰动行 20/20、36/36 检出，且其中 19/34 行渲染 F1=1.0（复现 h006 的 F1 盲区）；`clean` 无新增问题。`delete_lines` 新增 gap 仅 2 行（删段后多为大开口，超过 4 px 窗口，属设计边界而非漏报）。
 - **重平坦化效应**：`flatten_only/translate/rotate/add_lines/split_dup` 都经 `h006_perturbation._rewrite_subpaths` 重写并重平坦化（在未缩放的 viewBox 空间用 0.5 px 容差），所以这三类都会带出同一组 1 个 gap + 5 个 arc_distorted 表示效应；不是变换敏感（translate/rotate 的新增 duplicate 为 0）。
 
-## 真实图（自动结果，人工复核待做）
+## 真实图（自动结果；人工复核未执行，Sato 2026-12-17 决定接受自动证据关闭）
 
 - **confirm36 GT**（36 件，35 件有 warning）：warning 30 条 = duplicate 9、endpoint_off_segment 9、endpoint_gap 3、contour_gap 2、arc_distorted 2；info 91 条 `open_contour_not_closed`（CAD-VGDrawing 导出器常用“回到起点”而非 Z 闭合，故降为 info）。这些是待复核嫌疑，含潜在误报。
 - **OOD 20 件 Voron GT**（PDF 向量提取，含大量 `<use>` 字形轮廓）：warning 合计 8247 条（duplicate 3464、contour_gap 1518、endpoint_gap 2030、endpoint_off_segment 1235；info 2469）——稠密字形轮廓与 PDF 提取产生的微小缝隙使检测器噪点高，**不能直接当缺陷清单**。文档化限制：`<use>` 展开的字形路径与 CAD 几何未分层。
-- **人工抽查**：`runs/h008/structure_replay.json` 的 `manual_review` 给出 `random.Random(42)` 抽的 6 件（3 件 confirm36 + 3 件 ood20），`status=pending_human`；需叠加查看并逐项记真/误报与漏报。
+- **人工抽查（未执行，登记为限制）**：`runs/h008/structure_replay.json` 的 `manual_review` 给出 `random.Random(42)` 抽的 6 件（3 件 confirm36 + 3 件 ood20），状态保持 `pending_human`；2026-12-17 Sato 决定接受自动验证证据关闭 #26，人工记真/误报与漏报留待未来真实使用反馈。
 
 ## 限制
 

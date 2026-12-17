@@ -65,6 +65,8 @@ USVG_INFER_MODE=vllm USVG_VLLM_URL=http://127.0.0.1:10000/v1 .venv/bin/python sc
 
 ## 人工复核（pending_human）
 
+> 2026-12-17 Sato 决定接受自动验证证据关闭 #28；以下人工项未执行，登记为限制（自动化已验证：下载 SVG 与原始字节一致、XML 可解析、path 元素存在、无检查标记；ego-browser 界面回归通过）。
+
 1. 浏览器打开原型，对 geometry / real_text 样例核对：原图与生成结果叠加是否对齐；透明度、同步缩放平移、点击问题定位是否正常。
 2. 将下载的原始 SVG 在矢量编辑器（Inkscape / Illustrator 等）打开并选中路径（自动化已验证 XML 可解析、path 元素存在、字节未改）。
 3. 结构检查 warning 真/误报复核见 `research/h008-structure-eval/README.md` 待抽查清单。
