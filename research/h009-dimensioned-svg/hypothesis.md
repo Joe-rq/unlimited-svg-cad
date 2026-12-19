@@ -14,7 +14,7 @@ status: open
 
 **这一步不是假设检验**：被判决的对象是底模，不是我们的干预。所以不走 prereg + receipt（Sato 2026-12-19 拍板）；跑前写死的是抽样规则、准入规则、评分口径、决策阈值与 kill criteria，见 `docs/experiments/exp003-dimensioned-baseline/README.md`，单独 commit 冻结。需要三态宣判的假设在训练探针（#35），那一步才出 `prereg.md`。
 
-**参照系**：同一台魔搭 A10、同一条 HF 串行贪心路径在 confirm36 上的 base line F1 均值 **0.9357**（`runs/h007/bench_confirm_modelscope.json` 的 `base_f1` 列，中位 0.9555、最低 0.7087）。另一个同域读数 h002 heldout50 为 0.8565，两个参照相差 0.08，所以决策阈值对 F1 设了较宽的不确定带。
+**参照系**：h007 在魔搭 A10 上、HF 串行贪心 base 臂（`greedy_reference()`：带一次重试与 selector 可用性过滤、120 s 时限、ModelScope master 快照、无模型文件哈希）于 confirm36 上的 line F1 均值 **0.9357**（`runs/h007/bench_confirm_modelscope.json` 的 `rows[].base_f1` 聚合，中位 0.9555、最低 0.7087）。h009 的 GPU 是魔搭免费 24GB GPU（型号未定），与参照臂共享同一条贪心请求（T=0 / seed 42 / 12,288）但不共享失败处理；只作量级参照。另一个同域读数 h002 heldout50 为 0.8565，两个参照相差 0.08，所以决策阈值对 F1 设了较宽的不确定带。
 
 ## 跑前预测（先验，不进决策规则；跑完逐条对照）
 

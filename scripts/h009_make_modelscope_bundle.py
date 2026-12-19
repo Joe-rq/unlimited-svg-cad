@@ -51,8 +51,12 @@ def main() -> int:
         shutil.rmtree(BUNDLE)
     (BUNDLE / "images").mkdir(parents=True)
 
-    items = [json.loads(l) for l in (subset / "items.jsonl").read_text(encoding="utf-8").splitlines()
-             if l.strip()]
+    items_bytes = (subset / "items.jsonl").read_bytes()
+    summary_path = ROOT / "docs/experiments/exp003-dimensioned-baseline/subset.json"
+    frozen_sha = json.loads(summary_path.read_text(encoding="utf-8"))["files"]["items_sha256"]
+    if hashlib.sha256(items_bytes).hexdigest() != frozen_sha:
+        raise SystemExit(f"{subset / 'items.jsonl'} does not match the frozen subset hash {frozen_sha[:16]}")
+    items = [json.loads(l) for l in items_bytes.decode("utf-8").splitlines() if l.strip()]
     packed = [{k: it[k] for k in ITEM_FIELDS} for it in items]
     items_bytes = ("".join(json.dumps(it, ensure_ascii=False) + "\n" for it in packed)).encode()
     (BUNDLE / "items.jsonl").write_bytes(items_bytes)

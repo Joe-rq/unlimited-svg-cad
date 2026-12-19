@@ -111,7 +111,7 @@ def _get(url: str, dest: Path | None = None, retries: int = 3):
 
 
 def obtain(family: str, out_root: Path, seed_from: Path | None, expected: dict) -> str:
-    """Bring the shard to out_root/<tag>/<family>/<name>; returns how ('link', 'copy', 'download', 'kept').
+    """Bring the shard to out_root/<tag>/<family>/<name>; returns how ('copy', 'download', 'kept').
     A corrupt file already at the destination is discarded and fetched again; every write goes
     through a .part file that is verified before os.replace, so a killed run leaves no half shard."""
     rel = shard_path(family)
@@ -130,14 +130,11 @@ def obtain(family: str, out_root: Path, seed_from: Path | None, expected: dict) 
         if os.path.getsize(seed) != expected["size"]:
             raise ValueError(f"{seed}: size differs from pointer")
         dest.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            os.link(seed, dest)
-            return "link"
-        except OSError:
-            shutil.copyfile(seed, part)
-            verify_sha(sha256_file(part), expected["sha256"])
-            os.replace(part, dest)
-            return "copy"
+        # always a real copy: a hard link would make dest and seed share later corruption
+        shutil.copyfile(seed, part)
+        verify_sha(sha256_file(part), expected["sha256"])
+        os.replace(part, dest)
+        return "copy"
     dest.parent.mkdir(parents=True, exist_ok=True)
     url = f"{BASE_URL}/resolve/{COMMIT}/{rel}"
     digest, nbytes = _get(url, part)

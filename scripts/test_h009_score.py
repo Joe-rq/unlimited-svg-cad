@@ -7,6 +7,7 @@ rendered from it. The truth plays the model, then known perturbations are scored
 Run: DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy \\
          python scripts/test_h009_score.py
 """
+import hashlib
 import itertools
 import sys
 import unittest
@@ -111,6 +112,54 @@ class ScoreItemTests(unittest.TestCase):
         self.assertEqual(row["numeric_recall"], 0.0)
         self.assertLessEqual(row["line_f1"], self.score(self.t)["line_f1"])
         self.assertGreaterEqual(row["geom_f1"], 0.99)         # geometry and dimension lines intact
+
+
+class UnrenderableRecallTests(unittest.TestCase):
+    def test_xml_valid_but_unrenderable_output_gets_zero_recall(self):
+        """README: 'unrenderable = 0' applies to B as well as A — an XML-valid SVG that cairo
+        cannot draw keeps no text hits."""
+        t = target()
+        bad = t.replace('viewBox="0 0 200 150"', 'viewBox="0 0 bad bad"')
+        png = png_of(t)
+        row = sc.score_item(bad, t, png, (200, 150))
+        self.assertTrue(row["xml_valid"])
+        self.assertFalse(row["renderable"])
+        self.assertEqual(row["dim_numeric_recall"], 0.0)
+        self.assertEqual(row["dim_token_recall"], 0.0)
+        self.assertEqual(row["dim_exact_recall"], 0.0)
+        self.assertEqual(row["numeric_recall"], 0.0)
+        self.assertEqual(row["exact_text_recall"], 0.0)
+        good = sc.score_item(t, t, png, (200, 150))
+        self.assertEqual(good["dim_numeric_recall"], 1.0)
+
+
+class ItemHashTests(unittest.TestCase):
+    def test_subset_files_must_match_the_frozen_item_hashes(self):
+        it = {"item_id": "x", "input_sha256": hashlib.sha256(b"png").hexdigest(),
+              "target_sha256": hashlib.sha256(b"<svg/>").hexdigest()}
+        sc.check_item_hashes(it, b"<svg/>", b"png")
+        with self.assertRaises(SystemExit):
+            sc.check_item_hashes(it, b"<svg/>x", b"png")
+        with self.assertRaises(SystemExit):
+            sc.check_item_hashes(it, b"<svg/>", b"pngx")
+
+    def test_frozen_constants_are_the_documented_ones(self):
+        self.assertEqual(len(sc.FROZEN_ITEMS_SHA256), 64)
+        self.assertIn((100, 20), sc.ALLOWED_PLANS)
+        self.assertIn((60, 12), sc.ALLOWED_PLANS)
+        self.assertEqual(len(sc.ALLOWED_PLANS), 2)
+
+    def test_only_the_frozen_plans_are_accepted(self):
+        counts = {"smoke": 3, "L1": 100, "L2": 20}
+        sc.check_plans({"L1", "L2"}, 100, 20, counts)
+        sc.check_plans({"L1", "L2"}, 60, 12, counts)
+        sc.check_plans({"L1"}, 60, 20, counts)           # L1-only reduced run keeps L2 default
+        sc.check_plans({"smoke"}, 100, 20, counts)
+        sc.check_plans({"L2"}, 60, 12, counts)           # L2-only reduced run is the same pair
+        for want, l1, l2 in (({"L1", "L2"}, 60, 20), ({"L1", "L2"}, 100, 12), ({"L1"}, 70, 20),
+                             ({"L2"}, 100, 19), ({"L1"}, 0, 20), ({"L1"}, 101, 20)):
+            with self.assertRaises(SystemExit, msg=(want, l1, l2)):
+                sc.check_plans(want, l1, l2, counts)
 
 
 class DimensionReferenceTests(unittest.TestCase):
