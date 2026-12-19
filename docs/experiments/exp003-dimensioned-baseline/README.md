@@ -4,6 +4,8 @@
 > 偏离登记：`research/h009-dimensioned-svg/implementation-notes.md`。
 > **从「假设」到「冒烟白名单」是跑前写死的判据，由单独一个 commit 冻结（轻量冻结，Sato 2026-12-19 拍板，
 > 不走 prereg + receipt）。冻结之后只许在「结论」与「复跑记录」两节追加。**
+> **状态：已冻结（2026-12-19）。冻结 commit 即写入本行的 commit；各判据文件的 SHA-256、冻结 commit 哈希、
+> 评审产物与登记限制见 `freeze-receipt.json`（下一提交）。**
 > 过程产物（裁图、目标 SVG、模型输出）在 `data/draftforge-subset/` 与 `_tmp/`，不入库；入库的是本文件、
 > `draftforge-test-manifest.json`、`subset.json`、`ruler_selftest.json`、`real_scores.json`、`bundle.json`、`scores.json`。
 
