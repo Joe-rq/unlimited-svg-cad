@@ -62,6 +62,12 @@ NEAR_NUMERIC, NEAR_F1 = 0.97, 0.916
 MIN_SHARE = 0.90          # fewer scored L1 items than this share of the planned size -> uncertain
 MIN_DIM_SHARE = 0.60      # fewer L1 items with a numeric-dimension reading than this share -> uncertain
 LAYERS = ("smoke", "L1", "L2")
+# The frozen subset (items.jsonl) is bound by hash: scoring refuses any other subset. The only
+# allowed plans are the full draw (100 / 20) and the smoke-time reduced draw (60 / 12).
+FROZEN_ITEMS_SHA256 = "f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14"
+ALLOWED_L1_PLANS = (100, 60)
+ALLOWED_L2_PLANS = (20, 12)
+ALLOWED_PLANS = ((100, 20), (60, 12))   # the pair used when both layers are scored
 
 
 def min_scored(l1_plan: int) -> int:
@@ -126,6 +132,14 @@ def dimension_pieces(svg: str) -> list:
     return h6.gen_text_pieces(ET.tostring(root, encoding="unicode"))
 
 
+def check_item_hashes(it: dict, target_bytes: bytes, png_bytes: bytes) -> None:
+    """Refuse to score a subset whose files do not match the frozen item hashes."""
+    if ms.sha256_bytes(png_bytes) != it["input_sha256"]:
+        raise SystemExit(f"{it['item_id']}: input image hash differs from items.jsonl")
+    if ms.sha256_bytes(target_bytes) != it["target_sha256"]:
+        raise SystemExit(f"{it['item_id']}: target hash differs from items.jsonl")
+
+
 def score_item(gen_svg: str | None, target_svg: str, input_png: bytes | None,
                crop_wh, diag: dict | None = None, diagnostics: bool = True) -> dict:
     """One item. Unrenderable / missing outputs score line_f1 = None (counted 0 in aggregates).
@@ -154,6 +168,13 @@ def score_item(gen_svg: str | None, target_svg: str, input_png: bytes | None,
                token_recall=text["token_recall"], numeric_recall=text["numeric_recall"],
                ref_numeric_unique=text["ref_numeric_unique"],
                exact_text_recall=exact_text_recall(gen_svg, ref_pieces))
+    if not geom["renderable"]:
+        # "unrenderable = 0" applies to every recall, not only to line F1: an XML-valid output
+        # that cairo cannot draw must not keep text hits (a reference-less view stays None)
+        for key in ("dim_token_recall", "dim_numeric_recall", "dim_exact_recall",
+                    "token_recall", "numeric_recall", "exact_text_recall"):
+            if row[key] is not None:
+                row[key] = 0.0
     # diagnostics
     row["geom_f1"] = row["f1_vs_input"] = None
     if diagnostics and geom["renderable"]:
@@ -223,6 +244,18 @@ def summarize(rows: list) -> dict:
 
 def bucket_upscale(u: float) -> str:
     return "<=3x" if u <= 3 else ("3-6x" if u <= 6 else ">6x")
+
+
+def check_plans(want: set, l1_plan: int, l2_plan: int, counts: dict) -> None:
+    """The only allowed plans are the full draw and the smoke-time reduced draw."""
+    for layer, plan in (("L1", l1_plan), ("L2", l2_plan)):
+        if not 1 <= plan <= counts[layer]:
+            raise SystemExit(f"--{layer.lower()}-plan {plan} is outside 1..{counts[layer]}")
+    if l1_plan not in ALLOWED_L1_PLANS or l2_plan not in ALLOWED_L2_PLANS:
+        raise SystemExit(f"plan ({l1_plan}, {l2_plan}) is not allowed: "
+                         f"L1 in {ALLOWED_L1_PLANS}, L2 in {ALLOWED_L2_PLANS}")
+    if {"L1", "L2"} <= want and (l1_plan, l2_plan) not in ALLOWED_PLANS:
+        raise SystemExit(f"plan pair ({l1_plan}, {l2_plan}) is not one of {ALLOWED_PLANS}")
 
 
 def plan_items(items: list, layers: set, plans: dict) -> list:
@@ -452,6 +485,9 @@ def score_real(gen_dir: Path, ood_dir: Path, pymupdf_dir: Path, h006_report: Pat
     if missing or len(rows) != len(old):
         raise SystemExit(f"real arm: gen_dir has {len(rows)} outputs, the h006 report has {len(old)} "
                          f"parts; missing {missing[:5]}")
+    no_py = sorted(r["part"] for r in rows if "line_f1_pymupdf" not in r)
+    if no_py:
+        raise SystemExit(f"real arm: no PyMuPDF ground-truth SVG for {len(no_py)} parts: {no_py[:5]}")
 
     old_all = [r["geometry"]["line_f1"] if r["geometry"]["line_f1"] is not None else 0.0
                for r in old.values()]
@@ -474,6 +510,8 @@ def score_real(gen_dir: Path, ood_dir: Path, pymupdf_dir: Path, h006_report: Pat
             "numeric_recall_pymupdf_mean": _mean_key(rows, "numeric_recall_pymupdf"),
             "exact_text_recall_pymupdf_mean": _mean_key(rows, "exact_text_recall_pymupdf"),
             "n_text_ref_pymupdf_total": sum(r.get("n_text_ref_pymupdf", 0) for r in rows),
+            "n_pymupdf_readings": sum(1 for r in rows if "line_f1_pymupdf" in r),
+            "n_cairo_readings": sum(1 for r in rows if "line_f1_cairo" in r),
         },
         "reproduces_h006": True,   # any mismatch raised above
         "rows": rows,
@@ -562,7 +600,11 @@ def main() -> int:
         return 0
 
     subset = Path(args.subset or ROOT / "data/draftforge-subset")
-    items = [json.loads(l) for l in (subset / "items.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    items_bytes = (subset / "items.jsonl").read_bytes()
+    if ms.sha256_bytes(items_bytes) != FROZEN_ITEMS_SHA256:
+        raise SystemExit(f"{subset / 'items.jsonl'} is not the frozen subset "
+                         f"(sha256 {ms.sha256_bytes(items_bytes)[:16]} != {FROZEN_ITEMS_SHA256[:16]})")
+    items = [json.loads(l) for l in items_bytes.decode("utf-8").splitlines() if l.strip()]
 
     if args.selftest:
         table = selftest(items, subset)
@@ -582,14 +624,13 @@ def main() -> int:
     counts = {layer: sum(1 for it in items if it["layer"] == layer) for layer in LAYERS}
     l1_plan = args.l1_plan if args.l1_plan is not None else counts["L1"]
     l2_plan = args.l2_plan if args.l2_plan is not None else counts["L2"]
-    for layer, plan in (("L1", l1_plan), ("L2", l2_plan)):
-        if not 1 <= plan <= counts[layer]:
-            raise SystemExit(f"--{layer.lower()}-plan {plan} is outside 1..{counts[layer]}")
+    check_plans(want, l1_plan, l2_plan, counts)
     plans = {"smoke": counts["smoke"], "L1": l1_plan, "L2": l2_plan}
     selected = plan_items(items, want, plans)
     rows = []
     for it in selected:
         gen_path = gen_dir / f"{it['item_id']}.svg"
+        diag = load_diag(gen_dir, it["item_id"], it["input_sha256"])
         gen = None
         if gen_path.is_file():
             try:
@@ -597,14 +638,20 @@ def main() -> int:
             except (UnicodeDecodeError, OSError):
                 text = ""
             gen = text if text.strip() else None       # an empty / undecodable file = missing output
-        target = (subset / it["target_file"]).read_text(encoding="utf-8")
+            if gen is not None and diag.get("svg_sha256") and \
+                    ms.sha256_bytes(gen.encode("utf-8")) != diag["svg_sha256"]:
+                gen = None                             # svg changed after the sidecar was written
+            if gen is not None and diag and diag.get("status") != "ok":
+                gen = None                             # a sidecar that recorded a failure owns no SVG
+        target_bytes = (subset / it["target_file"]).read_bytes()
         png = (subset / it["image_file"]).read_bytes()
+        check_item_hashes(it, target_bytes, png)
+        target = target_bytes.decode("utf-8")
         row = {"item_id": it["item_id"], "layer": it["layer"], "family": it["family"],
                "view": it["view"], "view_kind": it["view_kind"], "projection": it["projection"],
                "tokens_view": it["tokens_view"], "upscale": it["upscale"],
                "n_annotations": it["n_annotations"], "gt_gt_f1": it["gt_gt_f1"]}
-        row.update(score_item(gen, target, png, it["crop_wh"],
-                              load_diag(gen_dir, it["item_id"], it["input_sha256"])))
+        row.update(score_item(gen, target, png, it["crop_wh"], diag))
         rows.append(row)
 
     layers = {}
@@ -618,7 +665,7 @@ def main() -> int:
         layers[layer] = s
     report = {
         "schema": "h009-scores-v1",
-        "subset": {"items_sha256": ms.sha256_bytes((subset / "items.jsonl").read_bytes()),
+        "subset": {"items_sha256": ms.sha256_bytes(items_bytes),
                    "n_items": len(items)},
         "gen_dir": _display_path(gen_dir),
         "metrics": {"line_f1": f"eval_render.score_one {SIZE}px / {TOL}px / ink {INK}, unrenderable = 0",

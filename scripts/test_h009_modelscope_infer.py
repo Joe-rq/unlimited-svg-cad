@@ -86,6 +86,7 @@ class InferOneTests(unittest.TestCase):
     def test_timeout_is_reported_with_its_token_count(self):
         out = inf.infer_one(FakeBackend(tokens=3100, raises=svc.BackendTimeout("time limit")), b"png", "a.png")
         self.assertEqual(out["status"], "timeout")
+        self.assertIs(out["timeout"], True)
         self.assertEqual(out["generated_tokens"], 3100)
         self.assertIsNone(out["svg"])
 
@@ -103,6 +104,8 @@ class InferOneTests(unittest.TestCase):
         self.assertIn("bad image", out["detail"])
         self.assertIsNone(out["svg"])
         self.assertIsNone(out["generated_tokens"])
+        self.assertIsNone(out["prepare_seconds"])
+        self.assertIsNone(out["generation_seconds"])
 
     def test_stale_counter_from_the_previous_item_is_not_read(self):
         backend = FakeBackend()
@@ -112,20 +115,17 @@ class InferOneTests(unittest.TestCase):
         self.assertIsNone(out["generated_tokens"])
         self.assertIsNone(out["hit_token_limit"])
 
-    def test_slow_but_complete_result_flags_timeout_and_is_kept(self):
-        """deploy_bestofn.run_one flags `timeout` purely by wall time (>= 0.98 * limit). A request
-        that returns on its own just under the limit still holds a complete SVG: keep it (ok) and
-        let the flag show it ran close to the limit. A request actually cut off arrives as
-        BackendTimeout (no closing tag), which is the timeout status above. Note: the frozen
-        HFBackend.generate raises BackendTimeout whenever run_one reports timeout=True
-        (infer_service.py:606-610), so a real run never returns ok with timeout=True — this test
-        pins the flag arithmetic only."""
-        slow = FakeBackend(tokens=900, seconds=0.08)
+    def test_successful_return_is_never_flagged_timeout_and_timings_are_separate(self):
+        """timeout=True comes only from BackendTimeout (the frozen HFBackend raises it when
+        run_one's own wall clock reaches 0.98 x timeout_s); a successful generate() is ok."""
+        slow = FakeBackend(tokens=900, seconds=0.06)
         slow.timeout_s = 0.05
         out = inf.infer_one(slow, b"png", "a.png")
-        self.assertIs(out["timeout"], True)
+        self.assertIs(out["timeout"], False)
         self.assertEqual(out["status"], "ok")
-        self.assertIsNotNone(out["svg"])
+        self.assertIsInstance(out["prepare_seconds"], float)
+        self.assertGreaterEqual(out["generation_seconds"], 0.05)
+        self.assertLess(out["generation_seconds"], out["prepare_seconds"] + 0.06 + 0.05)
 
 
 class PickItemsTests(unittest.TestCase):
@@ -160,8 +160,11 @@ class BundleTests(unittest.TestCase):
         (self.base / "items.jsonl").write_text('{"item_id": "a"}\n')
         (self.base / "images" / "a.png").write_bytes(b"png-bytes")
         (self.base / "tool.py").write_text("print(1)\n")
-        files = {rel: inf.sha256_file(self.base / rel)
-                 for rel in ("items.jsonl", "images/a.png", "tool.py")}
+        for name in inf.REQUIRED:
+            if name != "items.jsonl":
+                (self.base / name).write_text(f"# {name}\n")
+        files = {p.relative_to(self.base).as_posix(): inf.sha256_file(p)
+                 for p in sorted(self.base.rglob("*")) if p.is_file()}
         (self.base / "manifest.json").write_text(json.dumps({"files": files}))
         if tamper:
             tamper(self.base)
@@ -169,7 +172,7 @@ class BundleTests(unittest.TestCase):
 
     def test_intact_bundle_passes(self):
         manifest = inf.verify_bundle(self.make_bundle())
-        self.assertEqual(len(manifest["files"]), 3)
+        self.assertEqual(len(manifest["files"]), 8)
 
     def test_one_changed_byte_is_refused(self):
         def tamper(base):
@@ -199,12 +202,33 @@ class BundleTests(unittest.TestCase):
             inf.verify_bundle(self.make_bundle(tamper))
         self.assertIn("not in the manifest", str(ctx.exception))
 
-    def test_bytecode_cache_from_importing_bundle_modules_is_ignored(self):
+    def test_bytecode_cache_in_the_bundle_is_refused(self):
         def tamper(base):
             (base / "__pycache__").mkdir()
             (base / "__pycache__" / "tool.cpython-312.pyc").write_bytes(b"pyc")
-        manifest = inf.verify_bundle(self.make_bundle(tamper))
-        self.assertEqual(len(manifest["files"]), 3)
+        with self.assertRaises(SystemExit) as ctx:
+            inf.verify_bundle(self.make_bundle(tamper))
+        self.assertIn("not in the manifest", str(ctx.exception))
+
+    def test_symlink_is_refused_even_when_its_hash_matches(self):
+        def tamper(base):
+            (base / "alias.py").symlink_to(base / "tool.py")
+            m = json.loads((base / "manifest.json").read_text())
+            m["files"]["alias.py"] = m["files"]["tool.py"]
+            (base / "manifest.json").write_text(json.dumps(m))
+        with self.assertRaises(SystemExit) as ctx:
+            inf.verify_bundle(self.make_bundle(tamper))
+        self.assertIn("symlink", str(ctx.exception))
+
+    def test_missing_required_script_is_refused(self):
+        def tamper(base):
+            m = json.loads((base / "manifest.json").read_text())
+            del m["files"]["eval_render.py"]
+            (base / "eval_render.py").unlink()
+            (base / "manifest.json").write_text(json.dumps(m))
+        with self.assertRaises(SystemExit) as ctx:
+            inf.verify_bundle(self.make_bundle(tamper))
+        self.assertIn("required file", str(ctx.exception))
 
     def test_unsafe_manifest_path_is_refused(self):
         def tamper(base):
@@ -228,52 +252,82 @@ class ResumeTests(unittest.TestCase):
 
     def write_rec(self, svg_text, **over):
         rec = {"item_id": self.item["item_id"], "input_sha256": "in-sha", "status": "ok",
-               "generated_tokens": 100, "generation_seconds": 1.0, "svg_sha256": None}
+               "generated_tokens": 100, "generation_seconds": 1.0, "svg_sha256": None,
+               "config_fingerprint": "fp"}
         if svg_text is not None:
             (self.out / "gen" / f"{self.item['item_id']}.svg").write_text(svg_text)
             rec["svg_sha256"] = inf.sha256_file(self.out / "gen" / f"{self.item['item_id']}.svg")
         rec.update(over)
         (self.out / "gen" / f"{self.item['item_id']}.json").write_text(json.dumps(rec))
 
+    def done(self, retry_failed=False, fingerprint="fp"):
+        return inf.load_done(self.out, self.item, retry_failed, fingerprint)
+
     def test_complete_item_is_resumed(self):
         self.write_rec("<svg></svg>")
-        self.assertIsNotNone(inf.load_done(self.out, self.item, False))
+        self.assertIsNotNone(self.done())
 
     def test_corrupt_sidecar_counts_as_not_done(self):
         (self.out / "gen" / f"{self.item['item_id']}.json").write_text('{"status": "ok", "gen')
-        self.assertIsNone(inf.load_done(self.out, self.item, False))
+        self.assertIsNone(self.done())
 
     def test_missing_svg_or_hash_mismatch_counts_as_not_done(self):
         self.write_rec("<svg></svg>")
         (self.out / "gen" / f"{self.item['item_id']}.svg").unlink()
-        self.assertIsNone(inf.load_done(self.out, self.item, False))
+        self.assertIsNone(self.done())
         (self.out / "gen" / f"{self.item['item_id']}.svg").write_text("<svg>other</svg>")
-        self.assertIsNone(inf.load_done(self.out, self.item, False))
+        self.assertIsNone(self.done())
 
-    def test_sidecar_of_another_input_is_not_trusted(self):
+    def test_ok_record_without_svg_sha256_is_not_trusted(self):
+        self.write_rec("<svg></svg>", svg_sha256=None)
+        self.assertIsNone(self.done())
+
+    def test_sidecar_of_another_input_or_configuration_is_not_trusted(self):
         self.write_rec("<svg></svg>", input_sha256="other")
-        self.assertIsNone(inf.load_done(self.out, self.item, False))
+        self.assertIsNone(self.done())
+        self.write_rec("<svg></svg>", config_fingerprint="other-config")
+        self.assertIsNone(self.done())
+        self.assertIsNotNone(self.done(fingerprint="other-config"))
+
+    def test_sidecar_with_missing_fields_is_not_trusted(self):
+        self.write_rec("<svg></svg>")
+        rec = json.loads((self.out / "gen" / f"{self.item['item_id']}.json").read_text())
+        del rec["status"]
+        (self.out / "gen" / f"{self.item['item_id']}.json").write_text(json.dumps(rec))
+        self.assertIsNone(self.done())
 
     def test_retry_failed_reruns_timeout_and_error(self):
         self.write_rec(None, status="timeout")
-        self.assertIsNotNone(inf.load_done(self.out, self.item, False))
-        self.assertIsNone(inf.load_done(self.out, self.item, True))
+        self.assertIsNotNone(self.done())
+        self.assertIsNone(self.done(retry_failed=True))
 
 
 class LockTests(unittest.TestCase):
-    def test_second_run_is_refused_and_a_stale_lock_is_taken_over(self):
+    def test_second_run_is_refused_until_the_lock_fd_is_closed(self):
         import os
         with tempfile.TemporaryDirectory() as d:
             out = Path(d)
-            lock = inf.acquire_lock(out)
-            self.assertEqual(lock.read_text().strip(), str(os.getpid()))
-            with self.assertRaises(SystemExit):
-                inf.acquire_lock(out)                      # this process is alive
-            lock.unlink()
-            (out / "run.lock").write_text("999999999\n")  # a dead pid
-            lock = inf.acquire_lock(out)
-            self.assertEqual(lock.read_text().strip(), str(os.getpid()))
-            lock.unlink()
+            fd = inf.acquire_lock(out)
+            self.assertEqual((out / "run.lock").read_text().strip(), str(os.getpid()))
+            with self.assertRaises(SystemExit) as ctx:
+                inf.acquire_lock(out)                      # held by this process
+            self.assertIn("another run", str(ctx.exception))
+            os.close(fd)                                   # releases the flock
+            fd2 = inf.acquire_lock(out)
+            os.close(fd2)
+
+    def test_lock_is_taken_over_after_the_holder_process_dies(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            code = ("import sys; from pathlib import Path\n"
+                    "sys.path.insert(0, %r)\n"
+                    "import h009_modelscope_infer as inf\n"
+                    "inf.acquire_lock(Path(%r))\n" % (str(ROOT / "scripts"), d))
+            done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            fd = inf.acquire_lock(Path(d))                 # child exited -> flock released
+            import os
+            os.close(fd)
 
 
 class ModelDigestTests(unittest.TestCase):

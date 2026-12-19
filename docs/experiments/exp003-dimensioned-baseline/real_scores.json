@@ -17,7 +17,9 @@
   "token_recall_pymupdf_mean": 0.933215,
   "numeric_recall_pymupdf_mean": 0.99487,
   "exact_text_recall_pymupdf_mean": 0.832264,
-  "n_text_ref_pymupdf_total": 458
+  "n_text_ref_pymupdf_total": 458,
+  "n_pymupdf_readings": 20,
+  "n_cairo_readings": 20
  },
  "reproduces_h006": true,
  "rows": [

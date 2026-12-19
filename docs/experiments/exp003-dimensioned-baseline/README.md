@@ -42,7 +42,8 @@
 
 一个视图入样须同时满足：
 
-1. **邻视图墨占比 ≤ 3%**：裁图框内、由别的视图或图框画出的墨 ÷ 框内全部墨。
+1. **邻视图墨占比 ≤ 3%**：裁图框内、不属于本视图组掩码的整页墨（去插图后整页光栅化与本视图组掩码的逐像素差；
+   两视图重叠的像素归本视图）÷ 框内全部墨。
 2. **真值对真值 line F1 ≥ 0.95**：裁出 PNG 的掩码对目标 SVG 的渲染（512 px / 2 px / ink 200，
    PNG 经 cairosvg 同一条路径缩放居中，两侧同构）。
 
@@ -51,8 +52,10 @@
 
 ## 抽样规则（跑之前写死）
 
-种子 `20261219`。层内先按 `sha256(种子|图纸 id|视图名)` 排序，再按族等额取；一张图纸只取一个视图，
-同一 `part_id` 全局只用一次。层与规模：
+种子 `20261219`。层内先按 `sha256(种子|图纸 id|视图名)` 排序，再按族等额取：配额按每层候选视图数用 `allocate()` 分——
+总数等额，余数给候选池更大的族（并列按族名字典序）；某族因 `part_id` 已用而跳过的名额不补额；三层按 smoke → L1 → L2
+顺序取，`part_id` 全局只用一次（同一 part 的全部图纸与视图只入样一个；一张图纸最多一个视图）。当前冻结 draw 三层均抽满
+3 / 100 / 20；若抽不足计划件数，派生脚本退出、不产出子集。层与规模：
 
 | 层 | 规模 | 定义 | 用途 |
 |---|---|---|---|
@@ -80,6 +83,9 @@
 | 每视图唯一数字尺寸 token 合计（中位） | 2（1） | 145（1） | 57（2） |
 | 真值对真值 F1 最小 | 0.9999 | 0.9595 | 0.9637 |
 
+（「带尺寸文字 / 带数字尺寸 token / 唯一数字 token 合计」几行是派生时按目标 SVG 统计的补充数，不在 `subset.json` 的
+items 明细里；硬锚是下面两个 SHA-256，重跑派生可得同样数字。）
+
 `items.jsonl` SHA-256 `f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14`；
 `candidates.jsonl` SHA-256 `cd234ff39fb85d90af4e3e6fcb6009b1043472f597426584e6a1aeecba4b22d7`。
 
@@ -106,11 +112,12 @@
 | 什么都不动 | 1.000 | 1.000 | 1.000 |
 | **漏画全部尺寸**（只画几何） | **0.861** | 0.000 | 0.000 |
 | 删掉文字、留下尺寸线 | 0.947 | 0.000 | 0.000 |
-| **数字全改错**（每个数字 +1） | **0.996** | 0.052 | 0.005 |
+| **数字全改错**（每个数字 +1） | **0.995** | 0.052 | 0.005 |
 | 整体平移画幅的 3% | 0.570 | 1.000 | 1.000 |
 
-读法：**line F1 管不了尺寸**——一个完全不画尺寸的模型 F1 是 0.861，数字全错是 0.996。所以决策规则里 F1 那一维
-（< 0.85）的实际含义是「几何比『完全不画尺寸』还差」；尺寸对不对只能靠 B。
+读法：**line F1 管不了尺寸**——在这 25 件对照里，一个完全不画尺寸的模型 F1 仍有 0.861（它还画着几何与尺寸线），
+数字全错仍有 0.995。所以决策规则里 F1 那一维（< 0.85）不能解释为纯几何退化，只说明线稿整体比「漏画全部尺寸的真值」
+还差约 0.011 以上；尺寸对不对只能靠 B。
 
 ### 尺子的其他自检（跑前，已过）
 
@@ -121,12 +128,21 @@
 
 ## 推理口径（跑之前写死）
 
-- 模型 `baidu/Unlimited-SVG`，魔搭本地快照（逐文件 SHA-256 写进结果包的 `env.json`）；贪心 T=0、seed 42、`max_tokens` 12,288。
-- 调用路径 `infer_service.HFBackend.generate(prepared, GREEDY)`，与 confirm36 贪心参照臂是同一条语句。
-- 单件时限 900 s 只防卡死；是否截断以 `hit_limit` 为准。每件只跑一次贪心，不采样、不选优、不后处理。
+- 模型 `baidu/Unlimited-SVG`，必须从**魔搭本地快照**加载（`load_with_fallback` 必须返回 `local-snapshot`，不接受回退到默认分支）；
+  快照逐文件 SHA-256 写进 `env.json`。贪心 T=0、seed 42、`max_tokens` 12,288；每件只跑一次，不采样、不选优、不后处理。
+- 调用 `infer_service.HFBackend.generate(prepared, GREEDY)`（`GREEDY` 即 h007 参照臂同参数：T=0、seed 42、start_index 99、n=1）。
+  与 confirm36 参照臂共享这条生成请求，但**不共享失败处理**：h007 的 `greedy_reference()` 带一次固定重试与 selector
+  可用性过滤、时限 120 s；h009 直调 `generate`、无重试、时限 900 s。
+- 时限：冻结的 `HFBackend` 在 `run_one` 自计耗时 ≥ 0.98×900 s（882 s）时抛 `BackendTimeout`，该件记 `timeout`、不留 SVG。
+  诊断另记 `prepare_seconds` 与 `generation_seconds`（仅生成阶段）；`hit_token_limit` 表示生成 token 数达到 12,288 上限
+  （与 `run_one.hit_limit` 同判据，不单独证明被截断）。
+- 续跑只复用同一静态配置指纹（bundle manifest 哈希、revision、model-dir、时限、GREEDY 参数）下的 sidecar，且 `env.json`
+  的指纹或模型快照逐文件摘要不一致即拒绝运行（须换 `--out`）；`status=ok` 的记录必须带匹配的 `svg_sha256` 才可信。
 
-**参照系**：同一台魔搭 A10、同一条贪心路径在 confirm36（同域）上的 base line F1 均值 **0.9357**（中位 0.9555、最低 0.7087；
-`runs/h007/bench_confirm_modelscope.json`）。另一个同域读数 h002 heldout50 为 0.8565，两者相差 0.08。
+**参照系**：h007 在魔搭 A10 上、HF 串行贪心 base 臂（`greedy_reference()`：带一次重试与 selector 可用性过滤、120 s 时限、
+ModelScope master 快照、无模型文件哈希）于 confirm36（同域）上的 line F1 均值 **0.9357**（中位 0.9555、最低 0.7087）
+= `runs/h007/bench_confirm_modelscope.json` 的 `rows[].base_f1` 聚合（不是顶层 `mean_f1_selected` 0.972918——那是自适应策略臂）。
+h009 的 GPU 是魔搭「免费 24GB GPU」（型号未定）；同一贪心请求 T=0，作量级参照。另一个同域读数 h002 heldout50 为 0.8565，两者相差 0.08。
 
 ## 真实图一臂（已出数，$0；`real_scores.json`）
 
@@ -148,25 +164,32 @@
 | S2 | 派生脚本可复跑 | 两次全量运行的 `items.jsonl`、`candidates.jsonl` 逐字节一致 |
 | S3 | 抽样规则先写死再跑 | 本文件 + `subset.json` 的 `rules`；被排除的族与比例在 `candidates.by_family` |
 | S4 | 真实图一臂 | 对 `pdftocairo` 真值逐件复现 h006；带文字真值的新读数并列 |
-| S5 | base 读数齐全 | L1 ≥ 90 件、L2 ≥ 18 件有生成结果；A、B、可渲染率、token、截断、耗时逐件落盘 |
+| S5 | base 读数齐全 | 有生成结果的件数 ≥ 计划件数的 90%：全量 L1 ≥ 90 / L2 ≥ 18；缩规模 L1 ≥ 54 / L2 ≥ 11；A、B、可渲染率、token、截断、耗时逐件落盘 |
 | S6 | 结论写明改变了哪一个取舍 | 按「决策规则」一节宣判，并在 issue #32 评论 |
 
 S1、S4 已满足；S2、S3 在冻结 commit 时满足；S5、S6 等推理。
 
 ## Kill criteria（跑之前写死）
 
-- **K1 尺子自检不过**（真值对真值中位 < 0.98，或任一负例护栏通过）→ 不跑 GPU，先修尺子。——已通过。
-- **K2 冒烟 3 件里有 ≥ 2 件不可渲染**（`status` 不是 `ok`）→ 停，先诊断输入口径，不直接跑全量。
+- **K1 尺子自检不过**（每层真值对真值中位 < 0.98，或任一负例护栏通过）→ 不跑 GPU，先修尺子。由派生 `self_check`
+  自动检查并强制（不过则脚本退出）。——已通过。
+- **K2 冒烟 3 件里有 ≥ 2 件不可渲染**（按正式评分同一条渲染路径 `h009_score.py --layers smoke` 判 `renderable=false`）
+  → 停，先诊断输入口径，不直接跑全量。
 - **K3 环境**：免费池无资源、依赖装不上、模型快照加载失败 → 停并报告，不改脚本硬扛。
-- **K4 耗时**：冒烟折算后全量预计超过 9 h → 按白名单缩到 L1 60 / L2 12；仍超过 → 停并报告。
+- **K4 耗时**：按下面「冒烟白名单」算出的 T_full > 9 h → 用缩规模计划（L1 60 / L2 12）；若对应 T_red > 9 h → 停并报告。
 
 ## 冻结后允许的调整（冒烟白名单，跑之前写死）
 
 冒烟 3 件不入评。它们的输出**只许**用于下面两件事：
 
-1. **缩规模**：折算单件耗时 = 1,488 ÷（冒烟件生成 token 之和 ÷ 生成秒数之和）。折算值中位 **> 150 s** 时把 L1 缩到 60、L2 缩到 12
-   （推理脚本 `--limit-l1 60 --limit-l2 12`，按 `items.jsonl` 的冻结顺序取前 N；评分脚本 `--l1-plan 60 --l2-plan 12`，
-   计分池同样只取冻结顺序的前 N 件——未跑的件不计入均值、也不算缺失）。
+1. **定规模（唯一规则，K4）**：用冒烟件的 `generated_tokens` 与 `generation_seconds` 算吞吐 r = Σ generated_tokens ÷ Σ generation_seconds
+   （tokens/s）。任一件缺 `generated_tokens` 或 `generation_seconds` 非正数 → 无法折算 → 不缩不跑，停下报告。
+   估算全量耗时 T_full = (1,488 × 100 + 3,094.5 × 20) ÷ r，缩规模耗时 T_red = (1,488 × 60 + 3,094.5 × 12) ÷ r
+   （各层目标 token 中位 × 件数）：
+   - T_full ≤ 9 h → 全量计划（L1 100 / L2 20）；
+   - T_full > 9 h 且 T_red ≤ 9 h → 缩规模计划（推理 `--limit-l1 60 --limit-l2 12`；评分 `--l1-plan 60 --l2-plan 12`；
+     计分池按冻结顺序取前 N 件，未跑的件不计 0、不算缺失；守卫与 S5 按计划规模算）；
+   - T_red > 9 h → 停并报告（K4）。
 2. **触发 K2** 停下。
 
 冒烟件的任何**质量读数**（F1、召回、目检印象）不得用于调整口径、阈值或子集。白名单之外的任何改动都等于重新冻结：
@@ -178,7 +201,10 @@ S1、S4 已满足；S2、S3 在冻结 commit 时满足；S5、S6 等推理。
 
 先过守卫，任一不满足即 **不确定**：L1 有生成结果的件数 < 计划规模的 90%（计划 100 → 90 件，缩到 60 → 54 件）；
 L1 带数字尺寸 token 的件数 < 计划规模的 60%（计划 100 → 60 件，缩到 60 → 36 件）；A 或 B 无定义。两项门槛都按计划规模算、
-向上取整。
+向上取整。`min_dim` 守的是目标里带数字尺寸 token 的视图数（结构属性、由冻结子集决定：L1 82/100，前 60 件 50），
+不是模型读数的覆盖率。判决用的 A、B 就是报告里的 6 位小数均值（逐件 line_f1 保留 6 位，召回沿用 h006 的 4 位），
+阈值比较直接对这些报告值做、不再提高精度。评分前校验 `items.jsonl` 的 SHA-256 等于冻结值、逐件裁图与目标哈希、
+计划只允许 `(100, 20)` 或 `(60, 12)`；不可渲染的输出对 A 与 B 都记 0（无参考的件仍为 None）。
 
 | 档 | 条件 | 对应的取舍 |
 |---|---|---|
@@ -207,6 +233,10 @@ L1 带数字尺寸 token 的件数 < 计划规模的 60%（计划 100 → 60 件
 
 ## 复跑
 
+依赖：Python 3.12 + `uv run --no-project --with pyarrow --with "tokenizers<1"`（派生）；`--with numpy --with scipy`（评分）；
+`--with pillow --with cairosvg`（cairosvg 另需系统 cairo / pango 与字体；macOS 上设 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`）。
+tokenizer 是模型仓库公开的 `tokenizer.json`（SHA-256 见 `subset.json` 的 `tokenizer.sha256`，取自 `baidu/Unlimited-SVG`，不入库）。
+
 ```bash
 # 取数（幂等）与派生子集（约 35 分钟；两次运行逐字节一致）
 uv run --no-project --with pyarrow python -I scripts/h009_fetch_draftforge.py \
@@ -232,7 +262,7 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --
     python -I scripts/h009_score.py --subset data/draftforge-subset --gen-dir <结果>/gen \
     --out docs/experiments/exp003-dimensioned-baseline/scores.json [--l1-plan 60 --l2-plan 12]
 
-# 回归测试（92 项，$0）
+# 回归测试（102 项，$0）
 uv run --no-project python scripts/test_h009_fetch.py
 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with "tokenizers<1" python scripts/test_h009_make_subset.py
 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy python scripts/test_h009_score.py

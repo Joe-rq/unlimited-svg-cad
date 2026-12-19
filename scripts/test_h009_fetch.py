@@ -99,7 +99,7 @@ class ObtainTests(unittest.TestCase):
         seed_dir, out = self.base / "seed", self.base / "out"
         seed_dir.mkdir()
         (seed_dir / "key-test.parquet").write_bytes(payload)
-        self.assertEqual(fd.obtain("key", out, seed_dir, expected), "link")
+        self.assertEqual(fd.obtain("key", out, seed_dir, expected), "copy")
         local = out / "v2.0" / "key" / "test-00000-of-00001.parquet"
         self.assertEqual(fd.sha256_file(local), digest)
         # second call: file already there and still correct
@@ -114,7 +114,7 @@ class ObtainTests(unittest.TestCase):
         dest = out / fd.TAG / "key" / "test-00000-of-00001.parquet"
         dest.parent.mkdir(parents=True)
         dest.write_bytes(b"corrupt")
-        self.assertEqual(fd.obtain("key", out, seed_dir, expected), "link")
+        self.assertEqual(fd.obtain("key", out, seed_dir, expected), "copy")
         self.assertEqual(fd.sha256_file(dest), expected["sha256"])
 
     def test_wrong_seed_is_rejected_before_any_download(self):

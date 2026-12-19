@@ -64,6 +64,7 @@ MAX_SEQ_LEN, IMAGE_TOKENS = 3072, 1057
 PROMPT = eval_render.PROMPT   # "<image> SVG:" — the collator splits on '<image>'
 MARKER = ".h009-subset"
 GUARD_N = 20          # items at the head of the draw that get the negative controls
+GT_MEDIAN_MIN = 0.98  # K1: per-layer median of GT-vs-GT F1 must reach this, else the derivation exits
 ASPECT_TOL = 0.01   # PNG/SVG scale may differ between axes by integer rounding only
 
 EMBEDDED_IMAGE = re.compile(r"<image\b[^>]*?/>|<image\b[^>]*?>.*?</image>", re.S)
@@ -283,6 +284,14 @@ def eligibility(rec: dict) -> tuple[bool, str | None]:
     return True, None
 
 
+def display_path(path: Path) -> str:
+    """Repo-relative path when inside ROOT (no local absolute path in the committed summary)."""
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def why(kind: str, exc: Exception) -> str:
     return f"{kind}: {type(exc).__name__}: {str(exc)[:120]}"
 
@@ -312,6 +321,8 @@ def self_check(items: list, masks: dict) -> dict:
                                   masks[rows[(i + 1) % len(rows)]["item_id"]]["gt_mask"], EVAL_TOL)
               for i in range(len(rows))]
         own = [r["gt_gt_f1"] for r in rows]
+        if float(np.median(own)) < GT_MEDIAN_MIN:
+            raise AssertionError(f"{layer}: GT-vs-GT median {float(np.median(own)):.4f} < {GT_MEDIAN_MIN} (K1)")
         low = float(np.median(own)) - 0.2
         report["mismatch_control"][layer] = {
             "n": len(rows), "f1_median": round(float(np.median(xs)), 4), "f1_max": round(max(xs), 4),
@@ -476,7 +487,8 @@ def main() -> int:
     got = Counter(c["layer"] for c in chosen)
     for layer, want in sizes.items():
         if got[layer] < want:
-            print(f"WARNING: {layer} wanted {want}, the eligible pool allowed {got[layer]}", flush=True)
+            raise SystemExit(f"{layer}: wanted {want} items, the eligible pool allowed only {got[layer]} "
+                             f"— refusing to write an under-filled subset")
 
     # ---- pass 2: re-derive only the drawn views; the numbers must come out identical
     guard_keys = {(c["drawing_id"], c["view"]) for c in chosen[:GUARD_N]}
@@ -556,7 +568,7 @@ def main() -> int:
                                     "'<image>' placeholder - 1  (train_lora.SvgCollator)",
                   "layer_sizes": sizes, "max_rows_per_family": args.max_rows_per_family},
         "data": {"dataset": manifest["dataset"], "tag": manifest["tag"], "commit": manifest["commit"],
-                 "manifest": str(manifest_path),
+                 "manifest": display_path(manifest_path),
                  "manifest_sha256": sha256_file(manifest_path)},
         "tokenizer": {"file": Path(args.tokenizer).name,
                       "sha256": sha256_file(Path(args.tokenizer))},
