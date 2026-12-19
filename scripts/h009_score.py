@@ -37,7 +37,6 @@ import json
 import re
 import sys
 import xml.etree.ElementTree as ET
-from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -87,6 +86,10 @@ def without_text(svg: str) -> str:
     return ET.tostring(root, encoding="unicode")
 
 
+def _round(value, digits: int = 6):
+    return None if value is None else round(value, digits)
+
+
 def _mask(svg: str):
     try:
         return eval_render.svg_to_mask(svg, SIZE, INK)
@@ -115,13 +118,14 @@ def dimension_pieces(svg: str) -> list:
 
 
 def score_item(gen_svg: str | None, target_svg: str, input_png: bytes | None,
-               crop_wh, diag: dict | None = None) -> dict:
-    """One item. Unrenderable / missing outputs score line_f1 = None (counted 0 in aggregates)."""
+               crop_wh, diag: dict | None = None, diagnostics: bool = True) -> dict:
+    """One item. Unrenderable / missing outputs score line_f1 = None (counted 0 in aggregates).
+    diagnostics=False skips the extra renders behind geom_f1 / f1_vs_input (the self-test)."""
     diag = diag or {}
     geom = eval_render.score_one(gen_svg, target_svg, SIZE, TOL, INK)
     row = {"svg_present": gen_svg is not None,
            "xml_valid": geom["xml_valid"], "renderable": geom["renderable"],
-           "line_f1": None if geom["line_f1"] is None else round(geom["line_f1"], 6),
+           "line_f1": _round(geom["line_f1"]),
            "n_text": geom["n_text"], "ink_gt": geom["ink_gt"], "ink_gen": geom["ink_gen"],
            "generated_tokens": diag.get("generated_tokens"),
            "hit_token_limit": diag.get("hit_token_limit"),
@@ -142,22 +146,16 @@ def score_item(gen_svg: str | None, target_svg: str, input_png: bytes | None,
                ref_numeric_unique=text["ref_numeric_unique"],
                exact_text_recall=exact_text_recall(gen_svg, ref_pieces))
     # diagnostics
-    if geom["renderable"]:
+    row["geom_f1"] = row["f1_vs_input"] = None
+    if diagnostics and geom["renderable"]:
+        row["geom_f1"] = _round(_safe_f1(without_text(gen_svg), without_text(target_svg)))
         gen_mask = _mask(gen_svg)
-        try:
-            row["geom_f1"] = round(eval_render.line_f1(_mask(without_text(gen_svg)),
-                                                       _mask(without_text(target_svg)), TOL), 6)
-        except Exception:
-            row["geom_f1"] = None
         if input_png is not None and gen_mask is not None:
             try:
-                row["f1_vs_input"] = round(eval_render.line_f1(
-                    gen_mask, ms.crop_mask(input_png, *crop_wh), TOL), 6)
+                row["f1_vs_input"] = _round(eval_render.line_f1(
+                    gen_mask, ms.crop_mask(input_png, *crop_wh), TOL))
             except Exception:
                 row["f1_vs_input"] = None
-    else:
-        row["geom_f1"] = None
-        row["f1_vs_input"] = None
     return row
 
 
@@ -169,6 +167,10 @@ def _mean(xs):
 def _quantile(xs, q):
     xs = [x for x in xs if x is not None]
     return round(float(np.quantile(xs, q)), 6) if xs else None
+
+
+def _mean_key(rows: list, key: str):
+    return _mean([r.get(key) for r in rows])
 
 
 def summarize(rows: list) -> dict:
@@ -266,12 +268,12 @@ def perturb(target_svg: str, kind: str) -> str:
     root = ET.fromstring(target_svg)
     if kind == "identity":
         return target_svg
-    if kind in ("drop_dimensions", "drop_text"):
+    if kind == "drop_text":
+        return without_text(target_svg)
+    if kind == "drop_dimensions":
         for parent in root.iter():
             for child in list(parent):
-                drop = (bool(DIMENSION_ID.match(child.get("id") or ""))
-                        if kind == "drop_dimensions" else child.tag.split("}")[-1] == "text")
-                if drop:
+                if DIMENSION_ID.match(child.get("id") or ""):
                     parent.remove(child)
     elif kind == "typos":
         for node in [e for e in root.iter() if e.tag.split("}")[-1] == "text"]:
@@ -316,14 +318,19 @@ def selftest(items: list, subset_dir: Path, n_l1: int = 20, n_l2: int = 5) -> di
     if len(chosen) < 5:
         raise SystemExit("self-test needs at least 5 subset items")
 
+    # the truth is scored once per item and reused for every perturbation
+    truths = []
+    for it in chosen:
+        target = (subset_dir / it["target_file"]).read_text(encoding="utf-8")
+        png = (subset_dir / it["image_file"]).read_bytes()
+        truths.append((target, png, it["crop_wh"],
+                       score_item(target, target, png, it["crop_wh"], diagnostics=False)))
+
     def run(kind: str) -> dict:
         per, truth = [], []
-        for it in chosen:
-            target = (subset_dir / it["target_file"]).read_text(encoding="utf-8")
-            png = (subset_dir / it["image_file"]).read_bytes()
-            good = score_item(target, target, png, it["crop_wh"])
+        for target, png, crop_wh, good in truths:
             row = good if kind == "identity" else score_item(
-                perturb(target, kind), target, png, it["crop_wh"])
+                perturb(target, kind), target, png, crop_wh, diagnostics=False)
             truth.append(good["line_f1"] or 0.0)
             per.append({m: row.get(m) for m in SELFTEST_METRICS})
         # None = this view has no dimension text at all: skipped, exactly as summarize() does
@@ -334,9 +341,7 @@ def selftest(items: list, subset_dir: Path, n_l1: int = 20, n_l2: int = 5) -> di
                 "means": {m: _mean([p[m] for p in per]) for m in SELFTEST_METRICS},
                 "truth_line_f1": _mean(truth)}
 
-    table = {"identity": run("identity")}
-    for kind in [k for k in EXPECTED if k != "identity"]:
-        table[kind] = run(kind)
+    table = {kind: run(kind) for kind in EXPECTED}
     failures = []
     for kind, expectations in EXPECTED.items():
         entry = table[kind]
@@ -380,7 +385,7 @@ def score_real(gen_dir: Path, ood_dir: Path, pymupdf_dir: Path, h006_report: Pat
         ref_txt = (ood_dir / "txt" / f"{stem}.txt").read_text(encoding="utf-8")
         row = {"part": stem}
         cairo = eval_render.score_one(gen, cairo_gt, SIZE, TOL, INK)
-        row["line_f1_cairo"] = None if cairo["line_f1"] is None else round(cairo["line_f1"], 10)
+        row["line_f1_cairo"] = _round(cairo["line_f1"], 10)
         text = h6.text_metrics(gen, ref_txt)
         row["token_recall_pdftotext"] = text["token_recall"]
         row["numeric_recall_pdftotext"] = text["numeric_recall"]
@@ -399,8 +404,8 @@ def score_real(gen_dir: Path, ood_dir: Path, pymupdf_dir: Path, h006_report: Pat
         py = pymupdf_dir / f"{stem}.svg"
         if py.is_file():
             py_svg = py.read_text(encoding="utf-8")
-            row["line_f1_pymupdf"] = (lambda v: None if v is None else round(v, 10))(
-                eval_render.score_one(gen, py_svg, SIZE, TOL, INK)["line_f1"])
+            row["line_f1_pymupdf"] = _round(
+                eval_render.score_one(gen, py_svg, SIZE, TOL, INK)["line_f1"], 10)
             pieces = h6.gen_text_pieces(py_svg)
             t2 = h6.text_metrics(gen, " ".join(pieces))
             row.update(n_text_ref_pymupdf=len(pieces), token_recall_pymupdf=t2["token_recall"],
@@ -408,15 +413,11 @@ def score_real(gen_dir: Path, ood_dir: Path, pymupdf_dir: Path, h006_report: Pat
                        exact_text_recall_pymupdf=exact_text_recall(gen, pieces),
                        # no "geometry only" score against the cairo GT: its text is glyph
                        # outlines (<use>), which removing <text> cannot strip — not comparable
-                       line_f1_pymupdf_geom=(lambda v: None if v is None else round(v, 10))(
-                           _safe_f1(without_text(gen), without_text(py_svg))))
+                       line_f1_pymupdf_geom=_round(
+                           _safe_f1(without_text(gen), without_text(py_svg)), 10))
         rows.append(row)
     if mismatches:
         raise SystemExit(f"cairo-GT column does not reproduce the h006 report: {mismatches[:3]}")
-
-    def mean(key):
-        vals = [r[key] for r in rows if r.get(key) is not None]
-        return round(float(np.mean(vals)), 6) if vals else None
 
     old_all = [r["geometry"]["line_f1"] if r["geometry"]["line_f1"] is not None else 0.0
                for r in old.values()]
@@ -427,20 +428,19 @@ def score_real(gen_dir: Path, ood_dir: Path, pymupdf_dir: Path, h006_report: Pat
                    "base baidu/Unlimited-SVG@b6398465, Modal L4, 2026-12-11",
                    "h006_report": str(h006_report)},
         "summary": {
-            "line_f1_cairo_mean": mean("line_f1_cairo"),
-            "line_f1_cairo_mean_all_zero": _mean([r.get("line_f1_cairo") if r.get("line_f1_cairo") is not None else 0.0
-                                                  for r in rows]),
+            "line_f1_cairo_mean": _mean_key(rows, "line_f1_cairo"),
+            "line_f1_cairo_mean_all_zero": _mean([r.get("line_f1_cairo") or 0.0 for r in rows]),
             "h006_report_mean_all_zero": _mean(old_all),
-            "line_f1_pymupdf_mean": mean("line_f1_pymupdf"),
-            "line_f1_pymupdf_geom_mean": mean("line_f1_pymupdf_geom"),
-            "token_recall_pdftotext_mean": mean("token_recall_pdftotext"),
-            "numeric_recall_pdftotext_mean": mean("numeric_recall_pdftotext"),
-            "token_recall_pymupdf_mean": mean("token_recall_pymupdf"),
-            "numeric_recall_pymupdf_mean": mean("numeric_recall_pymupdf"),
-            "exact_text_recall_pymupdf_mean": mean("exact_text_recall_pymupdf"),
+            "line_f1_pymupdf_mean": _mean_key(rows, "line_f1_pymupdf"),
+            "line_f1_pymupdf_geom_mean": _mean_key(rows, "line_f1_pymupdf_geom"),
+            "token_recall_pdftotext_mean": _mean_key(rows, "token_recall_pdftotext"),
+            "numeric_recall_pdftotext_mean": _mean_key(rows, "numeric_recall_pdftotext"),
+            "token_recall_pymupdf_mean": _mean_key(rows, "token_recall_pymupdf"),
+            "numeric_recall_pymupdf_mean": _mean_key(rows, "numeric_recall_pymupdf"),
+            "exact_text_recall_pymupdf_mean": _mean_key(rows, "exact_text_recall_pymupdf"),
             "n_text_ref_pymupdf_total": sum(r.get("n_text_ref_pymupdf", 0) for r in rows),
         },
-        "reproduces_h006": not mismatches,
+        "reproduces_h006": True,   # any mismatch raised above
         "rows": rows,
     }
 
@@ -453,13 +453,13 @@ def _safe_f1(a: str, b: str):
 
 
 def load_diag(gen_dir: Path, item_id: str) -> dict:
-    for name in (f"{item_id}.json", f"{item_id}.generation.json"):
-        p = gen_dir / name
-        if p.is_file():
-            try:
-                return json.loads(p.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
-                return {}
+    """The per-item diagnostics sidecar written by scripts/h009_modelscope_infer.py."""
+    p = gen_dir / f"{item_id}.json"
+    if p.is_file():
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return {}
     return {}
 
 
@@ -474,8 +474,9 @@ def main() -> int:
     ap.add_argument("--pymupdf-dir", default=None)
     ap.add_argument("--h006-report", default=str(ROOT / "runs/h006/ood_report.json"))
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--l1-plan", type=int, default=100,
-                    help="planned L1 size after a smoke-time reduction allowed by the frozen rules")
+    ap.add_argument("--l1-plan", type=int, default=None,
+                    help="planned L1 size after a smoke-time reduction allowed by the frozen rules; "
+                         "default = number of L1 items in items.jsonl")
     args = ap.parse_args()
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -503,6 +504,8 @@ def main() -> int:
     if not args.gen_dir:
         raise SystemExit("--gen-dir is required")
     gen_dir = Path(args.gen_dir)
+    l1_plan = args.l1_plan if args.l1_plan is not None else \
+        sum(1 for it in items if it["layer"] == "L1")
     want = set(args.layers.split(","))
     rows = []
     for it in items:
@@ -537,7 +540,7 @@ def main() -> int:
                     "dim_numeric_recall": "h006_ood_score.text_metrics (loose substring) vs the target's "
                                           "dimension texts (<text> inside <g id=d_…|dN|dN_…|r_…>); views "
                                           "without dimension text are skipped"},
-        "decision": decide(layers, args.l1_plan),
+        "decision": decide(layers, l1_plan),
         "layers": layers,
         "rows": rows,
     }

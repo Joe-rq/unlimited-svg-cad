@@ -46,6 +46,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import eval_render  # noqa: E402
+from deploy_bestofn import flatten_alpha as flatten_on_white  # noqa: E402
+from h009_fetch_draftforge import sha256_file  # noqa: E402
 
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
@@ -59,7 +61,7 @@ GT_F1_MIN = 0.95
 EVAL_SIZE, EVAL_TOL, EVAL_INK = 512, 2.0, 200
 INPUT_CANVAS = 2048
 MAX_SEQ_LEN, IMAGE_TOKENS = 3072, 1057
-PROMPT = "<image> SVG:"      # prepare_data writes it; the collator splits on '<image>'
+PROMPT = eval_render.PROMPT   # "<image> SVG:" — the collator splits on '<image>'
 MARKER = ".h009-subset"
 GUARD_N = 20          # items at the head of the draw that get the negative controls
 ASPECT_TOL = 0.01   # PNG/SVG scale may differ between axes by integer rounding only
@@ -70,16 +72,6 @@ EMBEDDED_IMAGE = re.compile(r"<image\b[^>]*?/>|<image\b[^>]*?>.*?</image>", re.S
 def strip_images(svg: str) -> str:
     """Remove the embedded base64 isometric inset (a raster, not part of any view group)."""
     return EMBEDDED_IMAGE.sub("", svg)
-
-
-def flatten_on_white(im):
-    from PIL import Image
-    if im.mode not in ("RGBA", "LA", "PA") and "transparency" not in im.info:
-        return im.convert("RGB")
-    rgba = im.convert("RGBA")
-    white = Image.new("RGB", rgba.size, (255, 255, 255))
-    white.paste(rgba, mask=rgba.getchannel("A"))
-    return white
 
 
 def crop_box(view_mask: np.ndarray, margin: int, shape) -> list | None:
@@ -250,13 +242,15 @@ def derive_view(ink_page, style, group, vb, k, image_rgb, box_override=None):
     target = target_svg(style, group, vb, k, box)
     if "<image" in target:
         raise ValueError("embedded raster inside the view group")
-    f1 = eval_render.line_f1(crop_mask(png, crop.width, crop.height),
-                             eval_render.svg_to_mask(target, EVAL_SIZE, EVAL_INK), EVAL_TOL)
+    crop_m = crop_mask(png, crop.width, crop.height)
+    target_m = eval_render.svg_to_mask(target, EVAL_SIZE, EVAL_INK)
     return {"box": box, "tight_box": tight, "png": png, "target": target,
             "crop_wh": [crop.width, crop.height],
             "upscale": round(INPUT_CANVAS / max(crop.size), 3),
-            "gt_gt_f1": f1, "foreign_ink": foreign_fraction(ink_page, view_mask, box),
-            "ink_outside_box": int(view_mask.sum() - view_mask[box[1]:box[3], box[0]:box[2]].sum())}
+            "gt_gt_f1": eval_render.line_f1(crop_m, target_m, EVAL_TOL),
+            "foreign_ink": foreign_fraction(ink_page, view_mask, box),
+            "ink_outside_box": int(view_mask.sum() - view_mask[box[1]:box[3], box[0]:box[2]].sum()),
+            "crop_mask": crop_m, "gt_mask": target_m}
 
 
 def eligibility(rec: dict) -> tuple[bool, str | None]:
@@ -285,10 +279,9 @@ def sha256_bytes(b: bytes) -> str:
 
 def self_check(items: list, masks: dict) -> dict:
     """Known-answer checks on the drawn subset; raises on failure.
-    `masks` maps item_id -> {"crop_mask", "gt_mask", "gt_gt_f1"}."""
+    `masks` maps item_id -> {"crop_mask", "gt_mask"}."""
     for it in items:
-        rec = masks[it["item_id"]]
-        if rec["gt_gt_f1"] < GT_F1_MIN or it["foreign_ink"] > FOREIGN_MAX:
+        if it["gt_gt_f1"] < GT_F1_MIN or it["foreign_ink"] > FOREIGN_MAX:
             raise AssertionError(f"{it['item_id']} drawn but outside the eligibility rules")
         over = it["tokens_view"] > it["budget"]
         if (it["layer"] == "L1" and over) or (it["layer"] == "L2" and not over):
@@ -304,7 +297,7 @@ def self_check(items: list, masks: dict) -> dict:
         xs = [eval_render.line_f1(masks[rows[i]["item_id"]]["crop_mask"],
                                   masks[rows[(i + 1) % len(rows)]["item_id"]]["gt_mask"], EVAL_TOL)
               for i in range(len(rows))]
-        own = [masks[r["item_id"]]["gt_gt_f1"] for r in rows]
+        own = [r["gt_gt_f1"] for r in rows]
         low = float(np.median(own)) - 0.2
         report["mismatch_control"][layer] = {
             "n": len(rows), "f1_median": round(float(np.median(xs)), 4), "f1_max": round(max(xs), 4),
@@ -329,8 +322,7 @@ def guard_values(ctx: dict, view_name: str, rec: dict) -> dict:
     group = ctx["groups"]["view-" + view_name]
     shifted = target_svg(ctx["style"], group, ctx["vb"], ctx["k"], moved)
     shifted_f1 = eval_render.line_f1(
-        crop_mask(rec["png"], *rec["crop_wh"]),
-        eval_render.svg_to_mask(shifted, EVAL_SIZE, EVAL_INK), EVAL_TOL)
+        rec["crop_mask"], eval_render.svg_to_mask(shifted, EVAL_SIZE, EVAL_INK), EVAL_TOL)
     page_h, page_w = ctx["ink_page"].shape
     whole = view_record(ctx, view_name, box_override=[0, 0, page_w, page_h])
     return {"shifted_f1": shifted_f1, "whole_page_rejected": not eligibility(whole)[0],
@@ -375,6 +367,8 @@ def main() -> int:
                     help="debug only: derive just the first N rows of each family")
     args = ap.parse_args()
 
+    import pyarrow as pa
+    import pyarrow.compute as pc
     import pyarrow.parquet as pq
     import tokenizers
 
@@ -388,7 +382,7 @@ def main() -> int:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     shard_of = {fam: Path(args.data) / info["local_path"] for fam, info in manifest["families"].items()}
     for fam, info in manifest["families"].items():
-        if sha256_bytes(shard_of[fam].read_bytes()) != info["sha256"]:
+        if sha256_file(shard_of[fam]) != info["sha256"]:
             raise SystemExit(f"{shard_of[fam]}: sha256 differs from the manifest")
 
     out = Path(args.out)
@@ -414,7 +408,6 @@ def main() -> int:
                 raise SystemExit(f"{r['id']}: split={r['split']} family={r['family']}")
             meta = json.loads(r["meta"])
             base = {"family": fam, "drawing_id": r["id"], "part_id": r["part_id"], "budget": budget,
-                    "full_tokens_before_strip": n_tokens(r["svg"]),
                     "full_tokens_after_strip": n_tokens(strip_images(r["svg"])),
                     "had_embedded_image": "<image" in r["svg"],
                     "projection": meta["drawing"].get("projection")}
@@ -465,14 +458,16 @@ def main() -> int:
         need[c["family"]][c["drawing_id"]].add(c["view"])
     derived = {}
     for fam, by_drawing in sorted(need.items()):
-        for r in pq.read_table(shard_of[fam]).to_pylist():
-            if r["id"] not in by_drawing:
-                continue
+        table = pq.read_table(shard_of[fam], columns=["id", "svg", "image", "meta"])
+        rows = table.filter(pc.is_in(table["id"], value_set=pa.array(sorted(by_drawing)))).to_pylist()
+        for r in rows:
             ctx = open_drawing(r)
+            full_before = n_tokens(r["svg"])       # whole sheet incl. any embedded inset
             for view_name in sorted(by_drawing[r["id"]]):
                 rec = view_record(ctx, view_name)
                 key = (r["id"], view_name)
-                derived[key] = dict(rec, tokens=n_tokens(rec["target"]))
+                derived[key] = dict(rec, tokens=n_tokens(rec["target"]),
+                                    full_tokens_before_strip=full_before)
                 if key in guard_keys:   # computed here, where ctx is this drawing's
                     derived[key]["guards"] = guard_values(ctx, view_name, rec)
     items, masks, guards = [], {}, {}
@@ -488,18 +483,17 @@ def main() -> int:
         (out / image_file).write_bytes(rec["png"])
         (out / target_file).write_text(rec["target"], encoding="utf-8")
         it = {k: c[k] for k in ("layer", "family", "drawing_id", "part_id", "view", "view_kind",
-                                "projection", "crop_wh", "upscale", "full_tokens_before_strip",
-                                "full_tokens_after_strip", "had_embedded_image", "n_annotations",
-                                "annotation_kinds", "budget", "tokens_view")}
+                                "projection", "crop_wh", "upscale")}
+        it["full_tokens_before_strip"] = rec["full_tokens_before_strip"]
+        it.update({k: c[k] for k in ("full_tokens_after_strip", "had_embedded_image", "n_annotations",
+                                     "annotation_kinds", "budget", "tokens_view")})
         it.update(item_id=item_id, crop_box=rec["box"],
                   gt_gt_f1=round(rec["gt_gt_f1"], 6), foreign_ink=round(rec["foreign_ink"], 6),
                   input_sha256=sha256_bytes(rec["png"]),
                   target_sha256=sha256_bytes(rec["target"].encode()),
                   image_file=image_file, target_file=target_file)
         items.append(it)
-        masks[item_id] = {"crop_mask": crop_mask(rec["png"], *rec["crop_wh"]),
-                          "gt_mask": eval_render.svg_to_mask(rec["target"], EVAL_SIZE, EVAL_INK),
-                          "gt_gt_f1": rec["gt_gt_f1"]}
+        masks[item_id] = {"crop_mask": rec["crop_mask"], "gt_mask": rec["gt_mask"]}
         guards[item_id] = derived[key].get("guards")
     items_bytes = ("".join(json.dumps(it, ensure_ascii=False) + "\n" for it in items)).encode()
     (out / "items.jsonl").write_bytes(items_bytes)
@@ -534,9 +528,9 @@ def main() -> int:
                   "layer_sizes": sizes, "max_rows_per_family": args.max_rows_per_family},
         "data": {"dataset": manifest["dataset"], "tag": manifest["tag"], "commit": manifest["commit"],
                  "manifest": str(manifest_path),
-                 "manifest_sha256": sha256_bytes(manifest_path.read_bytes())},
+                 "manifest_sha256": sha256_file(manifest_path)},
         "tokenizer": {"file": Path(args.tokenizer).name,
-                      "sha256": sha256_bytes(Path(args.tokenizer).read_bytes())},
+                      "sha256": sha256_file(Path(args.tokenizer))},
         "candidates": {"views": sum(pf["views"] for pf in per_family.values()),
                        "eligible": len(eligible), "rejected": dict(sorted(reasons.items())),
                        "by_family": {fam: dict(sorted(cnt.items())) for fam, cnt in sorted(per_family.items())}},
