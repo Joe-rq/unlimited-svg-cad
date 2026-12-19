@@ -10,7 +10,6 @@ The PNG is rendered from the SVG with the same cairosvg path, so GT-vs-GT is kno
 Run: DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with "tokenizers<1" \
          python scripts/test_h009_make_subset.py
 """
-import io
 import json
 import sys
 import unittest
@@ -271,9 +270,13 @@ class SelectTests(unittest.TestCase):
                          Counter({f"f{i}": 2 for i in range(6)}))
 
     def test_seed_is_part_of_the_order(self):
+        self.assertNotEqual(ms.order_key(1, "fam-700000-d0", "front"),
+                            ms.order_key(2, "fam-700000-d0", "front"))
         cands = self.candidates()
-        self.assertEqual([c["drawing_id"] for c in ms.select(cands, 1, {"smoke": 0, "L1": 5, "L2": 0})],
-                         [c["drawing_id"] for c in ms.select(cands, 1, {"smoke": 0, "L1": 5, "L2": 0})])
+        sizes = {"smoke": 0, "L1": 5, "L2": 0}
+        a = [c["drawing_id"] for c in ms.select(cands, 1, sizes)]
+        b = [c["drawing_id"] for c in ms.select(cands, 2, sizes)]
+        self.assertNotEqual(a, b)
 
 
 if __name__ == "__main__":

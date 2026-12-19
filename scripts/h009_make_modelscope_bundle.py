@@ -18,9 +18,12 @@ import json
 import shutil
 import sys
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from h009_fetch_draftforge import sha256_file as sha  # noqa: E402
 OUT_DIR = ROOT / "_tmp/20261219-issue32"
 BUNDLE = OUT_DIR / "bundle"
 ZIP = OUT_DIR / "usvg-h009-infer-bundle.zip"
@@ -33,10 +36,6 @@ FILES = [
     ("scripts/eval_render.py", "eval_render.py"),
 ]
 ITEM_FIELDS = ("item_id", "layer", "family", "tokens_view", "input_sha256", "image_file")
-
-
-def sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def main() -> int:
@@ -77,9 +76,7 @@ def main() -> int:
             if path.is_file():
                 zf.write(path, path.relative_to(BUNDLE))
 
-    layers = {}
-    for it in packed:
-        layers[it["layer"]] = layers.get(it["layer"], 0) + 1
+    layers = dict(Counter(it["layer"] for it in packed))
     receipt = {
         "schema": "h009-bundle-receipt-v1",
         "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -88,7 +85,6 @@ def main() -> int:
         "subset_items_sha256": sha(subset / "items.jsonl"),
         "packed_items_sha256": files["items.jsonl"],
         "scripts_sha256": {name: files[name] for _, name in FILES},
-        "n_images": len(items),
         "contains_targets": False,
     }
     receipt_path = Path(args.receipt)

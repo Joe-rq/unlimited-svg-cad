@@ -6,7 +6,6 @@ the way deploy_bestofn.run_one drives it.
 
 Run: uv run --no-project python scripts/test_h009_modelscope_infer.py
 """
-import hashlib
 import json
 import sys
 import tempfile
@@ -20,10 +19,6 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import deploy_bestofn  # noqa: E402
 import h009_modelscope_infer as inf  # noqa: E402
 import infer_service as svc  # noqa: E402
-
-
-def sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 class FakeCounter:
@@ -142,9 +137,8 @@ class BundleTests(unittest.TestCase):
         (self.base / "items.jsonl").write_text('{"item_id": "a"}\n')
         (self.base / "images" / "a.png").write_bytes(b"png-bytes")
         (self.base / "tool.py").write_text("print(1)\n")
-        files = {"items.jsonl": sha(self.base / "items.jsonl"),
-                 "images/a.png": sha(self.base / "images" / "a.png"),
-                 "tool.py": sha(self.base / "tool.py")}
+        files = {rel: inf.sha256_file(self.base / rel)
+                 for rel in ("items.jsonl", "images/a.png", "tool.py")}
         (self.base / "manifest.json").write_text(json.dumps({"files": files}))
         if tamper:
             tamper(self.base)

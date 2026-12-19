@@ -81,7 +81,7 @@
 | 真值对真值 F1 最小 | 0.9999 | 0.9595 | 0.9637 |
 
 `items.jsonl` SHA-256 `f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14`；
-`candidates.jsonl` SHA-256 `f4a4e94aed3d3985166672a57db35a29e059b8e1b2eb64db2eaec9ffa56fadb2`。
+`candidates.jsonl` SHA-256 `76ab46c31aae62e6e9a39acf5fe28bb4fea0476ccbe4d771273b937dc92989aa`。
 
 ## 评分口径（跑之前写死）
 

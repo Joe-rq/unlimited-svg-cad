@@ -7,13 +7,9 @@ rendered from it. The truth plays the model, then known perturbations are scored
 Run: DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy \\
          python scripts/test_h009_score.py
 """
-import io
 import itertools
-import unittest
-
-import numpy as np
-
 import sys
+import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -188,8 +184,8 @@ class SelfTestTeethTests(unittest.TestCase):
     def test_a_ruler_that_scores_everything_full_marks_fails_the_self_test(self):
         real = sc.score_item
 
-        def always_perfect(gen_svg, target_svg, input_png, crop_wh, diag=None):
-            return real(target_svg, target_svg, input_png, crop_wh)
+        def always_perfect(gen_svg, target_svg, input_png, crop_wh, diag=None, diagnostics=True):
+            return real(target_svg, target_svg, input_png, crop_wh, diag, diagnostics)
 
         sc.score_item = always_perfect
         try:
@@ -251,9 +247,8 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(s["line_f1_all_mean"], 0.5)
         self.assertEqual(s["line_f1_renderable_mean"], 0.75)
         self.assertEqual(s["numeric_recall_mean"], 0.9)       # diagnostic key: all target text
-        self.assertEqual(s["dim_numeric_recall_mean"], 0.9)       # None skipped, like h006
         self.assertEqual(s["numeric_recall_n"], 2)
-        self.assertEqual(s["dim_numeric_recall_mean"], 0.9)
+        self.assertEqual(s["dim_numeric_recall_mean"], 0.9)   # None skipped, like h006
         self.assertEqual(s["dim_numeric_recall_n"], 2)
         self.assertEqual(s["dim_exact_recall_mean"], 0.5)
         self.assertEqual(s["hit_token_limit_n"], 1)
@@ -269,25 +264,28 @@ class DecisionRuleTests(unittest.TestCase):
     """far: recall < 0.90 or F1 < 0.85 · near: recall >= 0.97 and F1 >= 0.916 · else uncertain."""
 
     def test_grid_is_exclusive_and_exhaustive(self):
-        f1s = [0.0, 0.5, 0.849, 0.85, 0.88, 0.9159, 0.916, 0.95, 1.0]
-        nums = [0.0, 0.5, 0.899, 0.90, 0.95, 0.969, 0.97, 1.0]
+        d = 1e-4
+        f1s = [0.0, 0.5, sc.FAR_F1 - d, sc.FAR_F1, 0.88, sc.NEAR_F1 - d, sc.NEAR_F1, 0.95, 1.0]
+        nums = [0.0, 0.5, sc.FAR_NUMERIC - d, sc.FAR_NUMERIC, 0.95, sc.NEAR_NUMERIC - d,
+                sc.NEAR_NUMERIC, 1.0]
         seen = set()
         for f1, num in itertools.product(f1s, nums):
             v = sc.verdict_of(f1, num)
             self.assertIn(v, ("far", "near", "uncertain"))
             seen.add(v)
-            expected = "far" if (num < 0.90 or f1 < 0.85) else (
-                "near" if (num >= 0.97 and f1 >= 0.916) else "uncertain")
+            expected = "far" if (num < sc.FAR_NUMERIC or f1 < sc.FAR_F1) else (
+                "near" if (num >= sc.NEAR_NUMERIC and f1 >= sc.NEAR_F1) else "uncertain")
             self.assertEqual(v, expected, (f1, num))
         self.assertEqual(seen, {"far", "near", "uncertain"})
 
     def test_boundaries(self):
-        self.assertEqual(sc.verdict_of(0.85, 0.97), "uncertain")    # 0.85 is not below 0.85
-        self.assertEqual(sc.verdict_of(0.849, 0.99), "far")
-        self.assertEqual(sc.verdict_of(0.916, 0.97), "near")
-        self.assertEqual(sc.verdict_of(0.9159, 0.97), "uncertain")
-        self.assertEqual(sc.verdict_of(0.99, 0.899), "far")
-        self.assertEqual(sc.verdict_of(0.99, 0.90), "uncertain")    # F1 high, recall mid-band
+        d = 1e-4
+        self.assertEqual(sc.verdict_of(sc.FAR_F1, sc.NEAR_NUMERIC), "uncertain")  # on the line is not far
+        self.assertEqual(sc.verdict_of(sc.FAR_F1 - d, 0.99), "far")
+        self.assertEqual(sc.verdict_of(sc.NEAR_F1, sc.NEAR_NUMERIC), "near")
+        self.assertEqual(sc.verdict_of(sc.NEAR_F1 - d, sc.NEAR_NUMERIC), "uncertain")
+        self.assertEqual(sc.verdict_of(0.99, sc.FAR_NUMERIC - d), "far")
+        self.assertEqual(sc.verdict_of(0.99, sc.FAR_NUMERIC), "uncertain")        # F1 high, recall mid-band
 
     def test_three_readings_as_the_smoke_check_requires(self):
         self.assertEqual(sc.verdict_of(0.95, 0.99), "near")         # clearly good
@@ -329,8 +327,8 @@ class DecisionRuleTests(unittest.TestCase):
     def test_rule_text_is_reported_with_the_verdict(self):
         out = sc.decide({"L1": {"n": 100, "line_f1_all_mean": 0.95, "dim_numeric_recall_mean": 0.99,
                                 "dim_numeric_recall_n": 82}})
-        self.assertIn("0.916", out["rule"]["near"])
-        self.assertIn("0.85", out["rule"]["far"])
+        self.assertIn(str(sc.NEAR_F1), out["rule"]["near"])
+        self.assertIn(str(sc.FAR_F1), out["rule"]["far"])
         self.assertEqual(out["readings"]["L1"]["scored"], 100)
         self.assertEqual(out["readings"]["L1"]["dim_numeric_recall_n"], 82)
 

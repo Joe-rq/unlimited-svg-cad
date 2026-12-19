@@ -83,7 +83,8 @@ def verify_sha(actual: str, expected: str) -> None:
         raise ValueError(f"sha256 mismatch: actual {actual} expected {expected}")
 
 
-def _get(url: str, dest: Path | None = None, retries: int = 3) -> bytes:
+def _get(url: str, dest: Path | None = None, retries: int = 3):
+    """GET with retries. dest=None -> response bytes; dest=path -> (sha256 hex, bytes written)."""
     last = None
     for attempt in range(retries):
         try:
@@ -91,8 +92,7 @@ def _get(url: str, dest: Path | None = None, retries: int = 3) -> bytes:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 if dest is None:
                     return resp.read()
-                h = hashlib.sha256()
-                n = 0
+                h, n = hashlib.sha256(), 0
                 with open(dest, "wb") as f:
                     while True:
                         chunk = resp.read(1 << 20)
@@ -101,15 +101,14 @@ def _get(url: str, dest: Path | None = None, retries: int = 3) -> bytes:
                         f.write(chunk)
                         h.update(chunk)
                         n += len(chunk)
-                return h.hexdigest().encode() + b":" + str(n).encode()
+                return h.hexdigest(), n
         except Exception as exc:  # network errors: retry, then fail loudly
             last = exc
             time.sleep(2 ** attempt)
     raise RuntimeError(f"GET failed after {retries} attempts: {url}: {last}")
 
 
-def obtain(family: str, out_root: Path, seed_from: Path | None,
-           expected: dict, log) -> str:
+def obtain(family: str, out_root: Path, seed_from: Path | None, expected: dict) -> str:
     """Bring the shard to out_root/<tag>/<family>/<name>; returns how ('link', 'copy', 'download', 'kept')."""
     rel = shard_path(family)
     dest = out_root / TAG / local_rel(rel)
@@ -130,12 +129,9 @@ def obtain(family: str, out_root: Path, seed_from: Path | None,
             return "copy"
     part = dest.with_suffix(".parquet.part")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if part.exists():
-        part.unlink()
     url = f"{BASE_URL}/resolve/{COMMIT}/{rel}"
-    got = _get(url, part)
-    digest, _, nbytes = got.decode().partition(":")
-    if int(nbytes) != expected["size"]:
+    digest, nbytes = _get(url, part)
+    if nbytes != expected["size"]:
         part.unlink(missing_ok=True)
         raise ValueError(f"{family}: downloaded {nbytes} bytes, pointer says {expected['size']}")
     try:
@@ -150,7 +146,7 @@ def obtain(family: str, out_root: Path, seed_from: Path | None,
 def describe_shard(path: Path, family: str) -> dict:
     import pyarrow.parquet as pq
     pf = pq.ParquetFile(path)
-    table = pq.read_table(path, columns=["family", "split", "part_id"])
+    table = pf.read(columns=["family", "split", "part_id"])
     fams = sorted(set(table.column("family").to_pylist()))
     splits = sorted(set(table.column("split").to_pylist()))
     if fams != [family] or splits != ["test"]:
@@ -170,16 +166,14 @@ def main() -> int:
     out_root, manifest_path = Path(args.out), Path(args.manifest)
     seed_from = Path(args.seed_from) if args.seed_from else None
 
-    families, how = {}, {}
+    families = {}
     for fam in FAMILIES:
         rel = shard_path(fam)
         pointer = parse_pointer(
             _get(f"{BASE_URL}/raw/{COMMIT}/{rel}").decode("utf-8"))
-        kind = obtain(fam, out_root, seed_from, pointer, log=print)
+        kind = obtain(fam, out_root, seed_from, pointer)     # verifies the destination hash
         path = out_root / TAG / local_rel(rel)
-        verify_sha(sha256_file(path), pointer["sha256"])
         info = describe_shard(path, fam)
-        how[fam] = kind
         families[fam] = {"path": rel, "local_path": str(Path(TAG) / local_rel(rel)),
                          "bytes": pointer["size"],
                          "sha256": pointer["sha256"], **info}

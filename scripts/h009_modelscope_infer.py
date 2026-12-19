@@ -25,8 +25,10 @@ Bundle (flat): h009_modelscope_infer.py  h007_modelscope_bench.py  infer_service
 import argparse
 import hashlib
 import json
+import os
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -68,11 +70,11 @@ def model_digest(model_path: str) -> dict:
 
 def pick_items(items: list, layers: set, limit: dict) -> list:
     """Keep file order (the frozen draw order) inside each layer."""
-    kept, seen = [], {}
+    kept, seen = [], Counter()
     for it in items:
         if it["layer"] not in layers:
             continue
-        seen[it["layer"]] = seen.get(it["layer"], 0) + 1
+        seen[it["layer"]] += 1
         cap = limit.get(it["layer"], 0)
         if cap and seen[it["layer"]] > cap:
             continue
@@ -125,7 +127,7 @@ def main() -> int:
     bundle, out = Path(args.bundle), Path(args.out)
     manifest = verify_bundle(bundle)
     (out / "gen").mkdir(parents=True, exist_ok=True)
-    (out / "pid").write_text(str(__import__("os").getpid()) + "\n")
+    (out / "pid").write_text(f"{os.getpid()}\n")
     items = [json.loads(l) for l in (bundle / "items.jsonl").read_text(encoding="utf-8").splitlines()
              if l.strip()]
     todo = pick_items(items, set(args.layers.split(",")), {"L1": args.limit_l1, "L2": args.limit_l2})
@@ -164,7 +166,7 @@ def main() -> int:
              deploy_bestofn_sha256=sha256_file(bundle / "deploy_bestofn.py"),
              infer_service_sha256=sha256_file(bundle / "infer_service.py")), indent=1) + "\n",
         encoding="utf-8")
-    print("ENV", json.dumps({k: v for k, v in env.items()}, ensure_ascii=False), flush=True)
+    print("ENV", json.dumps(env, ensure_ascii=False), flush=True)
     print(f"model files hashed: {len(digest)}", flush=True)
 
     def beat(status, item_id, n_done):
@@ -174,17 +176,19 @@ def main() -> int:
             "elapsed_s": round(time.monotonic() - t_load, 1)}) + "\n", encoding="utf-8")
 
     t_run, n_done = time.monotonic(), len(done)
-    for i, it in enumerate(todo):
+    for it in todo:
         if it["item_id"] in done:
             continue
         image_path = bundle / it["image_file"]
-        if sha256_file(image_path) != it["input_sha256"]:
+        image_bytes = image_path.read_bytes()
+        if hashlib.sha256(image_bytes).hexdigest() != it["input_sha256"]:
             raise SystemExit(f"{image_path}: sha256 differs from items.jsonl")
         beat("running", it["item_id"], n_done)
-        res = infer_one(backend, image_path.read_bytes(), image_path.name)
+        res = infer_one(backend, image_bytes, image_path.name)
+        # the SVG is written once, as its own file; the record keeps diagnostics only
         rec = {"item_id": it["item_id"], "layer": it["layer"], "family": it["family"],
                "input_sha256": it["input_sha256"], "tokens_view": it["tokens_view"],
-               **res, "generation_seconds": round(res["generation_seconds"], 3)}
+               **{k: v for k, v in res.items() if k != "svg"}}
         if res["svg"] is not None:
             (out / "gen" / f"{it['item_id']}.svg").write_text(res["svg"], encoding="utf-8")
         (out / "gen" / f"{it['item_id']}.json").write_text(
@@ -194,14 +198,13 @@ def main() -> int:
             handle.flush()
         done[it["item_id"]] = rec
         n_done += 1
-        beat("ok" if res["status"] == "ok" else res["status"], it["item_id"], n_done)
+        beat(res["status"], it["item_id"], n_done)
         print(json.dumps({"i": n_done, "of": len(todo), "item": it["item_id"],
                           "layer": it["layer"], "status": res["status"],
                           "tokens": res["generated_tokens"], "limit": res["hit_token_limit"],
                           "seconds": rec["generation_seconds"]}), flush=True)
 
-    rows = [done[it["item_id"]] for it in todo if it["item_id"] in done]
-    sec = [r["generation_seconds"] for r in rows]
+    rows = [done[it["item_id"]] for it in todo]
     by_layer = {}
     for layer in sorted({r["layer"] for r in rows}):
         sub = [r for r in rows if r["layer"] == layer]
