@@ -1,0 +1,47 @@
+{
+ "schema": "h009-lightweight-freeze-receipt-v1",
+ "prereg_id": "20261219-h009-baseline-exp003",
+ "freeze_kind": "lightweight (rules in exp003 README + hypothesis card; no prereg YAML / human-signed receipt)",
+ "frozen_at": "2026-12-19",
+ "frozen_by": "Sato (2026-12-19 拍板：轻量冻结；超预算带登记限制放行)",
+ "freeze_commit": "4d98af5f61497d8b1a2f4c042bfcd5c58db6f853",
+ "files_sha256": {
+  "docs/experiments/exp003-dimensioned-baseline/README.md": "60218874190c9ab93c83da10b5c2bda225b65e0ee498f74c2622e2f5f0a87f37",
+  "docs/experiments/exp003-dimensioned-baseline/subset.json": "4b21477cd97d0da6feaa6c6a07467222aeaea6ac281ed465a05a77d8508045b0",
+  "docs/experiments/exp003-dimensioned-baseline/ruler_selftest.json": "75537010aeacd4d5b8b30927193b6e6b76492b2d9b49c766db8230c02454abb2",
+  "docs/experiments/exp003-dimensioned-baseline/real_scores.json": "fba2bb975d4431eedbd28157b44b7925749f9951788d089f6f2f66563e18af64",
+  "docs/experiments/exp003-dimensioned-baseline/bundle.json": "cb62f78d951d80d3a1361802c113d5dfaeef140f7661f4ac912abcf6501952e5",
+  "research/h009-dimensioned-svg/hypothesis.md": "2ddbaa3915b92433fe6a33e0e34897da1cf1c1417e4bd79080c68afc64fac635",
+  "research/h009-dimensioned-svg/draftforge-test-manifest.json": "e542056cc00f8b2a11611c8942601a9d0b502532011aec826ef7bab2ca13baea"
+ },
+ "review_artifacts": [
+  "research/h009-dimensioned-svg/review/prready-20261219-response.md",
+  "research/h009-dimensioned-svg/review/round1-gpt-6.2-sol.md",
+  "research/h009-dimensioned-svg/review/round1-deepseek-v4-pro.md",
+  "research/h009-dimensioned-svg/review/round1-response.md",
+  "research/h009-dimensioned-svg/review/round2-gpt-6.2-sol.md",
+  "research/h009-dimensioned-svg/review/round2-deepseek-v4-pro.md",
+  "research/h009-dimensioned-svg/review/round2-response.md"
+ ],
+ "registered_limitations": [
+  "评审轮次预算 ≤2 轮（开工前定）已用尽：第 2 轮 codex 报的 P0×2 / P1×5 已修复（commit c52c193），但未再送第 3 轮双谱系复审；Sato 2026-12-19 裁决带登记限制放行。证据为 106 项测试、端到端缩规模模拟、两遍派生逐字节一致、bundle 实包校验。",
+  "轻量冻结：无人工签名的 prereg receipt；冻结强度为单独 commit + 推送。",
+  "第 2 轮 deepseek-v4-pro 评审对 12 个上轮项全部判闭环；codex / gpt-6.2-sol 在第 2 轮仍报问题（即上述已修项）。"
+ ],
+ "verification": {
+  "tests": {
+   "test_h009_fetch": 13,
+   "test_h009_make_subset": 26,
+   "test_h009_score": 35,
+   "test_h009_modelscope_infer": 32,
+   "total": 106,
+   "status": "all pass"
+  },
+  "items_jsonl_sha256": "f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14",
+  "candidates_jsonl_sha256": "cd234ff39fb85d90af4e3e6fcb6009b1043472f597426584e6a1aeecba4b22d7",
+  "derivation_reruns_byte_identical": true,
+  "selftest_passes": "5/5, output byte-identical to ruler_selftest.json",
+  "real_arm_reproduces_h006": true
+ },
+ "frozen_files_note": "eval_render.py / eval_vector_metrics.py / h006_ood_score.py / deploy_bestofn.py / infer_service.py / h007_modelscope_bench.py untouched (hashes in bundle.json + invariants)"
+}
