@@ -246,6 +246,20 @@ def bucket_upscale(u: float) -> str:
     return "<=3x" if u <= 3 else ("3-6x" if u <= 6 else ">6x")
 
 
+def plan_from_limits(limits) -> tuple:
+    """(l1_plan, l2_plan) implied by the inference run's --limit-* values saved in env.json
+    (0 = no cap). The scoring plan must equal what the inference run was actually limited to."""
+    if not isinstance(limits, dict) or "L1" not in limits or "L2" not in limits:
+        raise SystemExit(f"env.json has no limits table: {limits!r}")
+    try:
+        l1, l2 = int(limits["L1"]), int(limits["L2"])
+    except (TypeError, ValueError):
+        raise SystemExit(f"env.json limits are not integers: {limits!r}")
+    if l1 < 0 or l2 < 0:
+        raise SystemExit(f"env.json limits are negative: {limits!r}")
+    return (l1 or 100, l2 or 20)
+
+
 def check_plans(want: set, l1_plan: int, l2_plan: int, counts: dict) -> None:
     """The only allowed plans are the full draw and the smoke-time reduced draw."""
     for layer, plan in (("L1", l1_plan), ("L2", l2_plan)):
@@ -624,25 +638,49 @@ def main() -> int:
     counts = {layer: sum(1 for it in items if it["layer"] == layer) for layer in LAYERS}
     l1_plan = args.l1_plan if args.l1_plan is not None else counts["L1"]
     l2_plan = args.l2_plan if args.l2_plan is not None else counts["L2"]
+    # the plan is bound to the inference run: env.json (written by h009_modelscope_infer.py) records
+    # the --limit-* the run actually used, and scoring must agree with it
+    env_path = gen_dir.parent / "env.json"
+    if not env_path.is_file():
+        raise SystemExit(f"missing {env_path} — formal scoring needs the inference run's env.json")
+    try:
+        infer_env = json.loads(env_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        raise SystemExit(f"{env_path} is unreadable")
+    if not isinstance(infer_env, dict):
+        raise SystemExit(f"{env_path} is not a JSON object")
+    plan_from_env = plan_from_limits(infer_env.get("limits"))
+    if (l1_plan, l2_plan) != plan_from_env:
+        raise SystemExit(f"plan ({l1_plan}, {l2_plan}) differs from the inference run's limits "
+                         f"in {env_path}: {plan_from_env}")
     check_plans(want, l1_plan, l2_plan, counts)
     plans = {"smoke": counts["smoke"], "L1": l1_plan, "L2": l2_plan}
     selected = plan_items(items, want, plans)
     rows = []
+    missing_reasons = {}
     for it in selected:
         gen_path = gen_dir / f"{it['item_id']}.svg"
         diag = load_diag(gen_dir, it["item_id"], it["input_sha256"])
-        gen = None
-        if gen_path.is_file():
+        gen, reason = None, None
+        if not diag:
+            reason = "no_valid_sidecar"          # missing / corrupt / other-input / no fingerprint match
+        elif diag.get("status") != "ok":
+            reason = f"status_{diag.get('status')}"
+        elif not gen_path.is_file():
+            reason = "svg_missing"
+        else:
             try:
                 text = gen_path.read_text(encoding="utf-8")
             except (UnicodeDecodeError, OSError):
                 text = ""
-            gen = text if text.strip() else None       # an empty / undecodable file = missing output
-            if gen is not None and diag.get("svg_sha256") and \
-                    ms.sha256_bytes(gen.encode("utf-8")) != diag["svg_sha256"]:
-                gen = None                             # svg changed after the sidecar was written
-            if gen is not None and diag and diag.get("status") != "ok":
-                gen = None                             # a sidecar that recorded a failure owns no SVG
+            if not text.strip():
+                reason = "svg_empty_or_unreadable"
+            elif ms.sha256_bytes(text.encode("utf-8")) != diag.get("svg_sha256"):
+                reason = "svg_sha256_mismatch"   # svg changed after the sidecar was written
+            else:
+                gen = text
+        if reason is not None:
+            missing_reasons[reason] = missing_reasons.get(reason, 0) + 1
         target_bytes = (subset / it["target_file"]).read_bytes()
         png = (subset / it["image_file"]).read_bytes()
         check_item_hashes(it, target_bytes, png)
@@ -673,6 +711,10 @@ def main() -> int:
                                           "dimension texts (<text> inside <g id=d_…|dN|dN_…|r_…>); views "
                                           "without dimension text are skipped"},
         "plans": {"L1": l1_plan, "L2": l2_plan},
+        "inference_env": {"path": _display_path(env_path),
+                          "config_fingerprint": infer_env.get("config_fingerprint"),
+                          "limits": infer_env.get("limits")},
+        "missing_reasons": missing_reasons,
         "decision": decide(layers, l1_plan),
         "layers": layers,
         "rows": rows,

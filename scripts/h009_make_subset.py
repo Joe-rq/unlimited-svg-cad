@@ -417,12 +417,7 @@ def main() -> int:
     out = Path(args.out)
     if out.exists() and any(out.iterdir()) and not (out / MARKER).is_file():
         raise SystemExit(f"{out} is not empty and has no {MARKER} marker — refusing to clean it")
-    for sub in ("images", "targets"):
-        (out / sub).mkdir(parents=True, exist_ok=True)
-        for f in (out / sub).iterdir():
-            if f.is_file():
-                f.unlink()
-    (out / MARKER).write_text("derived by scripts/h009_make_subset.py; safe to delete and rebuild\n")
+    # nothing is written or deleted until pass 1 + pass 2 + self_check + negative controls all pass
 
     # ---- pass 1: statistics for every view (no crop bytes kept)
     sizes = {"smoke": args.n_smoke, "L1": args.n_l1, "L2": args.n_l2}
@@ -519,8 +514,6 @@ def main() -> int:
             raise SystemExit(f"{key}: pass 2 differs from pass 1 — derivation is not deterministic")
         item_id = f"{c['drawing_id']}__{c['view']}"
         image_file, target_file = f"images/{item_id}.png", f"targets/{item_id}.svg"
-        (out / image_file).write_bytes(rec["png"])
-        (out / target_file).write_text(rec["target"], encoding="utf-8")
         it = {k: c[k] for k in ("layer", "family", "drawing_id", "part_id", "view", "view_kind",
                                 "projection", "crop_wh", "upscale")}
         it["full_tokens_before_strip"] = rec["full_tokens_before_strip"]
@@ -534,6 +527,20 @@ def main() -> int:
         items.append(it)
         masks[item_id] = {"crop_mask": rec["crop_mask"], "gt_mask": rec["gt_mask"]}
         guards[item_id] = derived[key].get("guards")
+    # every known-answer check runs BEFORE anything is published to --out
+    check = self_check(items, masks)
+    check["negative_guard"] = negative_guard(items, guards, GUARD_N)
+
+    for sub in ("images", "targets"):
+        (out / sub).mkdir(parents=True, exist_ok=True)
+        for f in (out / sub).iterdir():
+            if f.is_file():
+                f.unlink()
+    (out / MARKER).write_text("derived by scripts/h009_make_subset.py; safe to delete and rebuild\n")
+    for it in items:
+        rec = derived[(it["drawing_id"], it["view"])]
+        (out / it["image_file"]).write_bytes(rec["png"])
+        (out / it["target_file"]).write_text(rec["target"], encoding="utf-8")
     items_bytes = ("".join(json.dumps(it, ensure_ascii=False, allow_nan=False) + "\n"
                           for it in items)).encode()
     (out / "items.jsonl").write_bytes(items_bytes)
@@ -541,8 +548,6 @@ def main() -> int:
                          for c in candidates)).encode()
     (out / "candidates.jsonl").write_bytes(cand_bytes)
 
-    check = self_check(items, masks)
-    check["negative_guard"] = negative_guard(items, guards, GUARD_N)
     med = lambda xs: round(float(np.median(xs)), 4) if xs else None
     layers = {}
     for layer in sizes:

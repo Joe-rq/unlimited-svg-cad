@@ -198,6 +198,22 @@ class NegativeControlTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             ms.negative_guard([], {}, ms.GUARD_N)
 
+    def test_k1_median_threshold_is_enforced(self):
+        """K1 lives in self_check: a layer whose GT-vs-GT median is below 0.98 must raise."""
+        def item(name, f1):
+            return {"item_id": f"{name}__A", "layer": "L1", "part_id": name, "gt_gt_f1": f1,
+                    "foreign_ink": 0.0, "tokens_view": 500, "budget": 2011}
+
+        m = np.zeros((4, 4), bool)
+        m[1, 1] = True
+        masks = {"a__A": {"crop_mask": m, "gt_mask": m},
+                 "b__A": {"crop_mask": np.zeros_like(m), "gt_mask": np.zeros_like(m)}}
+        self.assertLess(0.975, ms.GT_MEDIAN_MIN)
+        with self.assertRaises(AssertionError):
+            ms.self_check([item("a", 0.96), item("b", 0.99)], masks)
+        report = ms.self_check([item("a", 0.99), item("b", 1.0)], masks)
+        self.assertIn("mismatch_control", report)
+
 
 class HelperTests(unittest.TestCase):
     def test_strip_images_removes_only_the_inset(self):

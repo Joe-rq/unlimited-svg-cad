@@ -17,11 +17,14 @@
 ## 2. 起实例
 
 魔搭 → Notebook → 新建实例 → **免费 24GB GPU** → 启动 → 打开 JupyterLab → Terminal。
-先核一眼额度（页面右上角剩余时长）；不足 8 h 就不要起全量，先告诉 AI。
+先核一眼额度（页面右上角剩余时长）；起全量前与下方规则算出的 T_full / T_red 比较，剩余时长不够就停下问 AI。
+本地模型快照必须已在（§3 第一行检查）；不在就停（K3），不要临时下载。
 
 ## 3. 目录与环境
 
 ```bash
+# 本地快照必须已在（否则 K3 停，告诉 AI）：
+ls /mnt/workspace/.cache/modelscope/models/baidu--Unlimited-SVG/snapshots/master/config.json
 mkdir -p /mnt/workspace/usvg-h009/bundle
 # 用 JupyterLab 文件浏览器把 usvg-h009-infer-bundle.zip 拖到 /mnt/workspace/usvg-h009/（不是 bundle/ 里）
 cd /mnt/workspace/usvg-h009
@@ -63,8 +66,10 @@ zip -r smoke-results.zip out/gen out/rows.jsonl out/env.json out/summary.json ou
 用 JupyterLab 下载 `smoke-results.zip`，放到本机 `_tmp/20261219-issue32/modelscope/smoke/`（AI 解包后会用 `scripts/h009_score.py --layers smoke` 按正式渲染路径判 `renderable`，并看每件 `status` / `tokens` / `seconds`）。
 AI 只看**耗时与可渲染性**，按冻结规则决定下一步：
 
+- 任一件缺 `generated_tokens` 或 `generation_seconds` 非正 → 无法折算 → 不缩不跑，停下报告。
 - 吞吐 r = Σ generated_tokens ÷ Σ generation_seconds（冒烟 3 件；冒烟件偏短——目标 token 中位 896，L1 是 1,488——必须按 tokens/s 折算，不能直接看秒数）。
 - T_full = (1,488 × 100 + 3,094.5 × 20) ÷ r；T_red = (1,488 × 60 + 3,094.5 × 12) ÷ r。
+- 派单优先级：K3（环境 / 本地快照 / 剩余额度）→ K2（可渲染）→ K4（耗时）。
 - T_full ≤ 9 h → 全量；T_full > 9 h 且 T_red ≤ 9 h → 缩规模（`--limit-l1 60 --limit-l2 12`；评分 `--l1-plan 60 --l2-plan 12`）；T_red > 9 h → 停并报告（K4）。
 - 冒烟 3 件里 ≥ 2 件 `renderable=false`（本地 `h009_score.py --layers smoke` 判定）→ 停（K2），先诊断，不跑全量。
 - 冒烟件的 F1、召回、目检印象一律不看、不用。
@@ -108,7 +113,7 @@ zip -r usvg-h009-results.zip out/gen out/rows.jsonl out/env.json out/summary.jso
   （原子写，半截文件自动作废重跑）跳过；只有 sidecar 完好、输入哈希与配置指纹相符、且状态为 `ok` 时 `.svg` 与 `svg_sha256` 对得上才算完成；
   `timeout` / `error` 的件加 `--retry-failed` 才会重跑。全部已完成时重跑会补写 `summary.json` 与 `heartbeat.status = finished`。
 - 同一 `--out` 同一时间只允许一个进程：`out/run.lock` 用 `flock` 持有，活着的进程持锁时第二个进程拒绝启动（`ps` 查 `out/pid` 看是谁）；持锁进程死掉后锁自动释放，直接重跑即可。
-- **改过配置 / 模型（不同 revision、`--model-dir`、`--max-seconds`、bundle）就必须换一个新的 `--out`**：`env.json` 里记了配置指纹与模型快照逐文件 SHA-256，对不上时脚本拒绝运行，免得把两套环境的结果混在一起。
+- **改过配置 / 模型 / 运行时（不同 revision、`--model-dir`、`--max-seconds`、`--limit-*`、bundle、GPU 或 torch / transformers 版本）就必须换一个新的 `--out`**：`env.json` 记了配置指纹（含 limits 与运行时）与模型快照逐文件 SHA-256，对不上时脚本拒绝运行，免得把两套环境的结果混在一起；已有 `env.json` 保留首次记录，不覆盖。
 - 输出目录不在：说明 `/mnt/workspace` 被清空，已完成的件丢了——告诉 AI，不要从头硬跑。
 
 ## 8. 边界
@@ -116,4 +121,5 @@ zip -r usvg-h009-results.zip out/gen out/rows.jsonl out/env.json out/summary.jso
 - 这是 HF 兼容入口的贪心读数，不是 vLLM 部署路径；与真实图一臂（h006，vLLM）后端不同，不跨臂比较。
 - 模型必须是魔搭本地快照（master；`load_with_fallback` 返回 `local-snapshot`），不是 HF 的 `b6398465`；不接受回退到默认分支；逐文件 SHA-256 记在 `out/env.json`，评分时会与 h007 那次的口径对照登记。
 - 单件时限 900 s 只是防卡死；冻结的 `HFBackend` 在 `run_one` 自计耗时 0.98× 时限（882 s）即抛 `BackendTimeout`（该件记 `timeout`、不留 SVG）。`generation_seconds` 只量生成阶段，`prepare_seconds` 另记；`hit_token_limit` 表示撞到 12,288 tokens 上限。
+- `prepare()` 失败记 `status = error`（没有计时）；不加 `--retry-failed` 时它算已完成、不会自动重跑；要重跑失败件就加 `--retry-failed`。
 - 免费池满 / 依赖装不上 / 模型快照缺失：告诉 AI 卡在哪一步，不改脚本硬扛。

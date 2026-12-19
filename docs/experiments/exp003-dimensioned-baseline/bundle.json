@@ -1,9 +1,9 @@
 {
  "schema": "h009-bundle-receipt-v1",
- "created_at": "2026-12-19T13:51:02+00:00",
+ "created_at": "2026-12-19T14:23:08+00:00",
  "zip": "_tmp/20261219-issue32/usvg-h009-infer-bundle.zip",
- "zip_bytes": 1689147,
- "zip_sha256": "2f8f37efec6cb5a2280c8fc8ebb1ec0c485a2c2ece1509cf402baf88073e0580",
+ "zip_bytes": 1689909,
+ "zip_sha256": "e11cb5d0a1b0145b86da0675abf728a2eb4bd153ee21d725e904878bc1294a55",
  "n_items": 123,
  "items_per_layer": {
   "smoke": 3,
@@ -13,7 +13,7 @@
  "subset_items_sha256": "f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14",
  "packed_items_sha256": "c6225d8b36d958daae05c7c94faf02a6de270ff32e9341754307d19e766e75e8",
  "scripts_sha256": {
-  "h009_modelscope_infer.py": "6f0bdeda3b906c6196f73accd18e1c04e588d3addbf0dff583781fdcf99755c9",
+  "h009_modelscope_infer.py": "eac83db04882cb7b5179bcbf2faf5f1c96e990f25847a5a4928a590c6f14fb02",
   "h007_modelscope_bench.py": "b7aa0cb5a4cc56e4c07073a8aaf7f2ebb698a01e7793eed03595f80f225024e7",
   "infer_service.py": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7",
   "deploy_bestofn.py": "67d11357c3b19022c1faff5f16960efd90b3f646e7ddc893721549b51c55534b",

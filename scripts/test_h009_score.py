@@ -144,10 +144,18 @@ class ItemHashTests(unittest.TestCase):
             sc.check_item_hashes(it, b"<svg/>", b"pngx")
 
     def test_frozen_constants_are_the_documented_ones(self):
-        self.assertEqual(len(sc.FROZEN_ITEMS_SHA256), 64)
+        self.assertEqual(sc.FROZEN_ITEMS_SHA256,
+                         "f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14")
         self.assertIn((100, 20), sc.ALLOWED_PLANS)
         self.assertIn((60, 12), sc.ALLOWED_PLANS)
         self.assertEqual(len(sc.ALLOWED_PLANS), 2)
+
+    def test_plan_from_env_limits(self):
+        self.assertEqual(sc.plan_from_limits({"L1": 0, "L2": 0}), (100, 20))
+        self.assertEqual(sc.plan_from_limits({"L1": 60, "L2": 12}), (60, 12))
+        for bad in ({}, {"L1": 100}, {"L1": -1, "L2": 0}, {"L1": "x", "L2": 0}, None):
+            with self.assertRaises(SystemExit):
+                sc.plan_from_limits(bad)
 
     def test_only_the_frozen_plans_are_accepted(self):
         counts = {"smoke": 3, "L1": 100, "L2": 20}

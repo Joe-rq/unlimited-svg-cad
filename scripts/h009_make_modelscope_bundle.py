@@ -53,7 +53,10 @@ def main() -> int:
 
     items_bytes = (subset / "items.jsonl").read_bytes()
     summary_path = ROOT / "docs/experiments/exp003-dimensioned-baseline/subset.json"
-    frozen_sha = json.loads(summary_path.read_text(encoding="utf-8"))["files"]["items_sha256"]
+    try:
+        frozen_sha = json.loads(summary_path.read_text(encoding="utf-8"))["files"]["items_sha256"]
+    except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise SystemExit(f"cannot read the frozen subset hash from {summary_path}: {exc}")
     if hashlib.sha256(items_bytes).hexdigest() != frozen_sha:
         raise SystemExit(f"{subset / 'items.jsonl'} does not match the frozen subset hash {frozen_sha[:16]}")
     items = [json.loads(l) for l in items_bytes.decode("utf-8").splitlines() if l.strip()]

@@ -208,7 +208,7 @@ class BundleTests(unittest.TestCase):
             (base / "__pycache__" / "tool.cpython-312.pyc").write_bytes(b"pyc")
         with self.assertRaises(SystemExit) as ctx:
             inf.verify_bundle(self.make_bundle(tamper))
-        self.assertIn("not in the manifest", str(ctx.exception))
+        self.assertIn("bytecode", str(ctx.exception))
 
     def test_symlink_is_refused_even_when_its_hash_matches(self):
         def tamper(base):
@@ -300,6 +300,17 @@ class ResumeTests(unittest.TestCase):
         self.write_rec(None, status="timeout")
         self.assertIsNotNone(self.done())
         self.assertIsNone(self.done(retry_failed=True))
+
+    def test_prepare_failure_error_record_is_resumed_unless_retry_failed(self):
+        # prepare() failed -> no timing at all; the error record still counts as done
+        self.write_rec(None, status="error", svg_sha256=None, generation_seconds=None,
+                       prepare_seconds=None)
+        self.assertIsNotNone(self.done())
+        self.assertIsNone(self.done(retry_failed=True))
+
+    def test_success_without_numeric_generation_seconds_is_not_trusted(self):
+        self.write_rec("<svg></svg>", generation_seconds=None)
+        self.assertIsNone(self.done())
 
 
 class LockTests(unittest.TestCase):
