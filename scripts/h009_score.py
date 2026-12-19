@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+"""h009 (#32): score base-model SVGs on the DraftForge subset and on the Voron real sheets.
+
+Metrics (rules frozen before any model output is seen):
+  main
+    renderable        eval_render.score_one: XML parses and cairosvg renders
+    line_f1           eval_render.score_one(gen, target, 512 px / 2 px / ink 200); unrenderable = 0
+    dim_numeric_recall  h006_ood_score.text_metrics (upper-case substring — loose, position-blind)
+                      against the DIMENSION texts only: <text> inside <g id="d_…">, "dN", "dN_…", "r_…".
+                      Items whose view has no dimension text are skipped (h006 convention).
+    generated_tokens / hit_token_limit / generation_seconds   copied from the inference side
+  diagnostic (never enters the decision rule)
+    numeric_recall / token_recall / exact_text_recall   same matching against ALL target <text>
+                      (titles and section marks included)
+    dim_token_recall / dim_exact_recall   the two stricter/looser siblings on dimension texts
+    geom_f1           both sides with <text> removed: geometry and dimension lines only
+    f1_vs_input       generated SVG against the cropped input PNG
+
+Decision rule on layer L1 (thresholds Sato, 2026-12-19; reference set narrowed to dimension
+texts before freezing — implementation-notes D11), applied by `decide()`:
+    far       numeric_recall < 0.90  or  line_f1(all) < 0.85
+    near      numeric_recall >= 0.97 and line_f1(all) >= 0.916
+    uncertain anything else, including fewer than 90% of the planned L1 items scored
+
+Modes
+  default      score --gen-dir against data/draftforge-subset
+  --real       re-score the 20 h006 Voron outputs against both ground truths ($0, no GPU)
+  --selftest   ruler sensitivity: known perturbations of the truth must move each metric the
+               predicted way (identity scores full marks)
+
+  DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy \\
+      python -I scripts/h009_score.py --subset data/draftforge-subset \\
+      --gen-dir <dir with <item_id>.svg> --out <scores.json>
+"""
+import argparse
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import eval_render  # noqa: E402
+import h006_ood_score as h6  # noqa: E402  (frozen h006 wording of the text recall)
+import h009_make_subset as ms  # noqa: E402  (crop_mask, EVAL_*)
+
+NS = "{http://www.w3.org/2000/svg}"
+SIZE, TOL, INK = ms.EVAL_SIZE, ms.EVAL_TOL, ms.EVAL_INK
+# Dimension groups in DraftForge targets carry one of three spellings — <g id="d_<param>">,
+# <g id="d7"> (numbered, no suffix) and <g id="d3_<param>"> — plus reference dimensions
+# <g id="r_<param>"> ("(33)"). Everything else that holds text (title_*, cut_*) is not a dimension.
+DIMENSION_ID = re.compile(r"^(?:d(?:_|\d+(?:_|$))|r_)")
+
+# ---- frozen decision thresholds (Sato, 2026-12-19)
+FAR_NUMERIC, FAR_F1 = 0.90, 0.85
+NEAR_NUMERIC, NEAR_F1 = 0.97, 0.916
+MIN_SHARE = 0.90          # fewer scored L1 items than this share of the planned size -> uncertain
+MIN_DIM_N = 60            # fewer L1 items carrying dimension text than this -> recall rests on too few
+
+
+def min_scored(l1_plan: int) -> int:
+    return round(MIN_SHARE * l1_plan)
+
+
+def norm_text(text: str) -> str:
+    return " ".join(text.split()).upper()
+
+
+def exact_text_recall(gen_svg: str, ref_pieces: list) -> float | None:
+    ref = {norm_text(t) for t in ref_pieces if norm_text(t)}
+    if not ref:
+        return None
+    got = {norm_text(t) for t in h6.gen_text_pieces(gen_svg)}
+    return len(ref & got) / len(ref)
+
+
+def without_text(svg: str) -> str:
+    root = ET.fromstring(svg)
+    for parent in root.iter():
+        for child in list(parent):
+            if child.tag.split("}")[-1] == "text":
+                parent.remove(child)
+    return ET.tostring(root, encoding="unicode")
+
+
+def _mask(svg: str):
+    try:
+        return eval_render.svg_to_mask(svg, SIZE, INK)
+    except Exception:
+        return None
+
+
+def dimension_pieces(svg: str) -> list:
+    """Visible <text> contents that sit inside a dimension group. Visibility is judged by the
+    frozen h006 walker: every <text> outside a dimension group is removed first."""
+    try:
+        root = ET.fromstring(svg)
+    except ET.ParseError:
+        return []
+    parent = {c: p for p in root.iter() for c in p}
+    for node in [e for e in root.iter() if e.tag.split("}")[-1] == "text"]:   # like the h006 walker
+        n, inside = node, False
+        while n in parent:
+            n = parent[n]
+            if DIMENSION_ID.match(n.get("id") or ""):
+                inside = True
+                break
+        if not inside:
+            parent[node].remove(node)
+    return h6.gen_text_pieces(ET.tostring(root, encoding="unicode"))
+
+
+def score_item(gen_svg: str | None, target_svg: str, input_png: bytes | None,
+               crop_wh, diag: dict | None = None) -> dict:
+    """One item. Unrenderable / missing outputs score line_f1 = None (counted 0 in aggregates)."""
+    diag = diag or {}
+    geom = eval_render.score_one(gen_svg, target_svg, SIZE, TOL, INK)
+    row = {"svg_present": gen_svg is not None,
+           "xml_valid": geom["xml_valid"], "renderable": geom["renderable"],
+           "line_f1": None if geom["line_f1"] is None else round(geom["line_f1"], 6),
+           "n_text": geom["n_text"], "ink_gt": geom["ink_gt"], "ink_gen": geom["ink_gen"],
+           "generated_tokens": diag.get("generated_tokens"),
+           "hit_token_limit": diag.get("hit_token_limit"),
+           "generation_seconds": diag.get("generation_seconds"),
+           "gen_status": diag.get("status")}
+    gen_svg = gen_svg or ""
+    ref_pieces = h6.gen_text_pieces(target_svg)
+    text = h6.text_metrics(gen_svg, " ".join(ref_pieces))
+    dim_pieces = dimension_pieces(target_svg)
+    dim = h6.text_metrics(gen_svg, " ".join(dim_pieces))
+    row.update(text_present=text["text_present"],
+               # main reading: dimension texts only
+               dim_token_recall=dim["token_recall"], dim_numeric_recall=dim["numeric_recall"],
+               ref_dim_numeric_unique=dim["ref_numeric_unique"],
+               dim_exact_recall=exact_text_recall(gen_svg, dim_pieces),
+               # diagnostics: every text in the target
+               token_recall=text["token_recall"], numeric_recall=text["numeric_recall"],
+               ref_numeric_unique=text["ref_numeric_unique"],
+               exact_text_recall=exact_text_recall(gen_svg, ref_pieces))
+    # diagnostics
+    if geom["renderable"]:
+        gen_mask = _mask(gen_svg)
+        try:
+            row["geom_f1"] = round(eval_render.line_f1(_mask(without_text(gen_svg)),
+                                                       _mask(without_text(target_svg)), TOL), 6)
+        except Exception:
+            row["geom_f1"] = None
+        if input_png is not None and gen_mask is not None:
+            try:
+                row["f1_vs_input"] = round(eval_render.line_f1(
+                    gen_mask, ms.crop_mask(input_png, *crop_wh), TOL), 6)
+            except Exception:
+                row["f1_vs_input"] = None
+    else:
+        row["geom_f1"] = None
+        row["f1_vs_input"] = None
+    return row
+
+
+def _mean(xs):
+    xs = [x for x in xs if x is not None]
+    return round(float(np.mean(xs)), 6) if xs else None
+
+
+def _quantile(xs, q):
+    xs = [x for x in xs if x is not None]
+    return round(float(np.quantile(xs, q)), 6) if xs else None
+
+
+def summarize(rows: list) -> dict:
+    if not rows:
+        return {"n": 0}
+    f1_all = [r["line_f1"] if r["line_f1"] is not None else 0.0 for r in rows]
+    out = {
+        "n": len(rows),
+        "missing_outputs": sum(1 for r in rows if not r["svg_present"]),
+        "renderable_rate": _mean([1.0 if r["renderable"] else 0.0 for r in rows]),
+        "line_f1_all_mean": _mean(f1_all),
+        "line_f1_renderable_mean": _mean([r["line_f1"] for r in rows]),
+        "line_f1_all_median": _quantile(f1_all, 0.5),
+        "line_f1_all_p10": _quantile(f1_all, 0.10),
+        "line_f1_all_p90": _quantile(f1_all, 0.90),
+        "line_f1_all_min": round(min(f1_all), 6),
+        "text_present_rate": _mean([1.0 if r.get("text_present") else 0.0 for r in rows]),
+        "token_recall_mean": _mean([r.get("token_recall") for r in rows]),
+        "numeric_recall_mean": _mean([r.get("numeric_recall") for r in rows]),
+        "numeric_recall_n": sum(1 for r in rows if r.get("numeric_recall") is not None),
+        "exact_text_recall_mean": _mean([r.get("exact_text_recall") for r in rows]),
+        "dim_token_recall_mean": _mean([r.get("dim_token_recall") for r in rows]),
+        "dim_numeric_recall_mean": _mean([r.get("dim_numeric_recall") for r in rows]),
+        "dim_numeric_recall_n": sum(1 for r in rows if r.get("dim_numeric_recall") is not None),
+        "dim_exact_recall_mean": _mean([r.get("dim_exact_recall") for r in rows]),
+        "geom_f1_all_mean": _mean([r.get("geom_f1") if r.get("geom_f1") is not None else 0.0
+                                   for r in rows]),
+        "f1_vs_input_all_mean": _mean([r.get("f1_vs_input") if r.get("f1_vs_input") is not None else 0.0
+                                       for r in rows]),
+        "gt_gt_f1_mean": _mean([r.get("gt_gt_f1") for r in rows]),
+        "generated_tokens_median": _quantile([r.get("generated_tokens") for r in rows], 0.5),
+        "generated_tokens_max": _quantile([r.get("generated_tokens") for r in rows], 1.0),
+        "hit_token_limit_n": sum(1 for r in rows if r.get("hit_token_limit")),
+        "seconds_median": _quantile([r.get("generation_seconds") for r in rows], 0.5),
+        "seconds_p95": _quantile([r.get("generation_seconds") for r in rows], 0.95),
+        "seconds_max": _quantile([r.get("generation_seconds") for r in rows], 1.0),
+    }
+    out["below_f1_0.5_n"] = sum(1 for x in f1_all if x < 0.5)
+    return out
+
+
+def bucket_upscale(u: float) -> str:
+    return "<=3x" if u <= 3 else ("3-6x" if u <= 6 else ">6x")
+
+
+def grouped(rows: list, key) -> dict:
+    out = {}
+    for value in sorted({key(r) for r in rows}, key=str):
+        sub = [r for r in rows if key(r) == value]
+        s = summarize(sub)
+        out[str(value)] = {k: s[k] for k in ("n", "renderable_rate", "line_f1_all_mean",
+                                             "dim_numeric_recall_mean", "numeric_recall_mean",
+                                             "dim_exact_recall_mean")}
+    return out
+
+
+def decide(layer_summaries: dict, l1_plan: int = 100) -> dict:
+    """Three-way verdict on L1: far / near / uncertain — mutually exclusive and exhaustive.
+    `l1_plan` is the planned L1 size after any smoke-time reduction allowed by the frozen rules."""
+    s = layer_summaries.get("L1") or {"n": 0}
+    scored = s.get("n", 0) - s.get("missing_outputs", 0)
+    f1, num = s.get("line_f1_all_mean"), s.get("dim_numeric_recall_mean")
+    need = min_scored(l1_plan)
+    out = {"rule": {"far": f"numeric_recall < {FAR_NUMERIC} or line_f1 < {FAR_F1}",
+                    "near": f"numeric_recall >= {NEAR_NUMERIC} and line_f1 >= {NEAR_F1}",
+                    "min_scored_share_of_plan": MIN_SHARE, "l1_plan": l1_plan, "min_scored_L1": need,
+                    "min_L1_items_with_dimension_text": MIN_DIM_N},
+           "readings": {"L1": {"n": s.get("n", 0), "scored": scored, "line_f1_all_mean": f1,
+                               "dim_numeric_recall_mean": num}}}
+    if scored < need:
+        return dict(out, verdict="uncertain", basis=f"{scored} scored L1 items < {need}")
+    dim_n = s.get("dim_numeric_recall_n", 0)
+    out["readings"]["L1"]["dim_numeric_recall_n"] = dim_n
+    if f1 is None or num is None:
+        return dict(out, verdict="uncertain", basis="a main reading is undefined")
+    if dim_n < MIN_DIM_N:
+        return dict(out, verdict="uncertain", basis=f"{dim_n} L1 items with dimension text < {MIN_DIM_N}")
+    if num < FAR_NUMERIC or f1 < FAR_F1:
+        return dict(out, verdict="far", basis=f"numeric_recall {num} / line_f1 {f1}")
+    if num >= NEAR_NUMERIC and f1 >= NEAR_F1:
+        return dict(out, verdict="near", basis=f"numeric_recall {num} / line_f1 {f1}")
+    return dict(out, verdict="uncertain", basis=f"between the bands: numeric_recall {num} / line_f1 {f1}")
+
+
+def verdict_of(f1: float, num: float, l1_plan: int = 100) -> str:
+    """The rule alone, on two readings (used to enumerate the reading space in tests)."""
+    return decide({"L1": {"n": min_scored(l1_plan), "missing_outputs": 0, "line_f1_all_mean": f1,
+                          "dim_numeric_recall_mean": num, "dim_numeric_recall_n": MIN_DIM_N}},
+                  l1_plan)["verdict"]
+
+
+# ---- perturbations of the truth (ruler self-test)
+
+def perturb(target_svg: str, kind: str) -> str:
+    root = ET.fromstring(target_svg)
+    if kind == "identity":
+        return target_svg
+    if kind in ("drop_dimensions", "drop_text"):
+        for parent in root.iter():
+            for child in list(parent):
+                drop = (bool(DIMENSION_ID.match(child.get("id") or ""))
+                        if kind == "drop_dimensions" else child.tag.split("}")[-1] == "text")
+                if drop:
+                    parent.remove(child)
+    elif kind == "typos":
+        for node in [e for e in root.iter() if e.tag.split("}")[-1] == "text"]:
+            node.text = re.sub(r"\d+", lambda m: str(int(m.group()) + 1), "".join(node.itertext()))
+            for child in list(node):
+                node.remove(child)
+    elif kind == "shift":
+        x, y, w, h = (float(v) for v in root.get("viewBox").split())
+        moved = ET.Element(NS + "g", {"transform": f"translate({w * 0.03:.4f} 0)"})
+        for child in list(root):
+            if child.tag.split("}")[-1] != "style":
+                root.remove(child)
+                moved.append(child)
+        root.append(moved)
+    else:
+        raise ValueError(kind)
+    return ET.tostring(root, encoding="unicode")
+
+
+# Expected direction of each metric under each perturbation: metric -> (relation, margin).
+#   ge / le   absolute threshold
+#   drops     line F1 falls more than margin below the truth's own F1
+#   stays     line F1 stays within margin of the truth's own F1
+#   falls     the mean falls at least margin below the identity run's mean of the same metric
+SELFTEST_METRICS = ("line_f1", "dim_numeric_recall", "dim_token_recall", "dim_exact_recall")
+EXPECTED = {
+    "identity": {"line_f1": ("ge", 0.95), "dim_numeric_recall": ("ge", 0.999),
+                 "dim_token_recall": ("ge", 0.999), "dim_exact_recall": ("ge", 0.999)},
+    "drop_dimensions": {"line_f1": ("drops", 0.02), "dim_numeric_recall": ("le", 0.001),
+                        "dim_token_recall": ("le", 0.001), "dim_exact_recall": ("le", 0.001)},
+    "drop_text": {"line_f1": ("drops", 0.01), "dim_numeric_recall": ("le", 0.001)},
+    "typos": {"line_f1": ("stays", 0.02), "dim_numeric_recall": ("le", 0.2),
+              "dim_exact_recall": ("falls", 0.6)},
+    "shift": {"line_f1": ("drops", 0.05), "dim_numeric_recall": ("ge", 0.999)},
+}
+
+
+def selftest(items: list, subset_dir: Path, n_l1: int = 20, n_l2: int = 5) -> dict:
+    """The truth plays the model: every perturbation must move the named metric as predicted."""
+    chosen = [it for it in items if it["layer"] == "L1"][:n_l1] + \
+             [it for it in items if it["layer"] == "L2"][:n_l2]
+    if len(chosen) < 5:
+        raise SystemExit("self-test needs at least 5 subset items")
+
+    def run(kind: str) -> dict:
+        per, truth = [], []
+        for it in chosen:
+            target = (subset_dir / it["target_file"]).read_text(encoding="utf-8")
+            png = (subset_dir / it["image_file"]).read_bytes()
+            good = score_item(target, target, png, it["crop_wh"])
+            row = good if kind == "identity" else score_item(
+                perturb(target, kind), target, png, it["crop_wh"])
+            truth.append(good["line_f1"] or 0.0)
+            per.append({m: row.get(m) for m in SELFTEST_METRICS})
+        # None = this view has no dimension text at all: skipped, exactly as summarize() does
+        counted = {m: sum(1 for p in per if p[m] is not None) for m in SELFTEST_METRICS}
+        if counted["dim_numeric_recall"] < 5:
+            raise SystemExit(f"self-test: too few items with dimension text ({counted})")
+        return {"n": len(per), "counted": counted,
+                "means": {m: _mean([p[m] for p in per]) for m in SELFTEST_METRICS},
+                "truth_line_f1": _mean(truth)}
+
+    table = {"identity": run("identity")}
+    for kind in [k for k in EXPECTED if k != "identity"]:
+        table[kind] = run(kind)
+    failures = []
+    for kind, expectations in EXPECTED.items():
+        entry = table[kind]
+        checks = {}
+        for metric, (relation, margin) in expectations.items():
+            v = entry["means"][metric]
+            if v is None:
+                checks[metric] = False
+            elif relation == "ge":
+                checks[metric] = v >= margin
+            elif relation == "le":
+                checks[metric] = v <= margin
+            elif relation == "drops":
+                checks[metric] = v < entry["truth_line_f1"] - margin
+            elif relation == "stays":
+                checks[metric] = abs(v - entry["truth_line_f1"]) <= margin
+            elif relation == "falls":
+                base = table["identity"]["means"][metric]
+                checks[metric] = base is not None and base - v >= margin
+            else:
+                raise ValueError(relation)
+        entry["checks"] = {m: bool(v) for m, v in checks.items()}
+        entry["pass"] = all(checks.values())
+        if not entry["pass"]:
+            failures.append(kind)
+    if failures:
+        raise SystemExit(f"ruler self-test FAILED for: {failures}; table: {json.dumps(table)}")
+    return table
+
+
+# ---- real arm
+
+def score_real(gen_dir: Path, ood_dir: Path, pymupdf_dir: Path, h006_report: Path) -> dict:
+    """Re-score the h006 Voron outputs. The cairo GT column must reproduce runs/h006/ood_report.json."""
+    old = {r["part"]: r for r in json.loads(h006_report.read_text(encoding="utf-8"))["rows"]}
+    rows, mismatches = [], []
+    for gen_path in sorted(gen_dir.glob("*.svg")):
+        stem = gen_path.stem
+        gen = gen_path.read_text(encoding="utf-8")
+        cairo_gt = (ood_dir / "svg" / f"{stem}.svg").read_text(encoding="utf-8")
+        ref_txt = (ood_dir / "txt" / f"{stem}.txt").read_text(encoding="utf-8")
+        row = {"part": stem}
+        cairo = eval_render.score_one(gen, cairo_gt, SIZE, TOL, INK)
+        row["line_f1_cairo"] = None if cairo["line_f1"] is None else round(cairo["line_f1"], 10)
+        text = h6.text_metrics(gen, ref_txt)
+        row["token_recall_pdftotext"] = text["token_recall"]
+        row["numeric_recall_pdftotext"] = text["numeric_recall"]
+        if stem in old:
+            was = old[stem]
+            was_f1 = was["geometry"]["line_f1"]
+            if (was_f1 is None) != (cairo["line_f1"] is None) or \
+                    (cairo["line_f1"] is not None and abs(was_f1 - cairo["line_f1"]) > 1e-9) or \
+                    was["text"]["token_recall"] != text["token_recall"] or \
+                    was["text"]["numeric_recall"] != text["numeric_recall"]:
+                mismatches.append({"part": stem, "h006": {"line_f1": was_f1,
+                                                          "token_recall": was["text"]["token_recall"],
+                                                          "numeric_recall": was["text"]["numeric_recall"]},
+                                   "now": {"line_f1": cairo["line_f1"], "token_recall": text["token_recall"],
+                                           "numeric_recall": text["numeric_recall"]}})
+        py = pymupdf_dir / f"{stem}.svg"
+        if py.is_file():
+            py_svg = py.read_text(encoding="utf-8")
+            row["line_f1_pymupdf"] = (lambda v: None if v is None else round(v, 10))(
+                eval_render.score_one(gen, py_svg, SIZE, TOL, INK)["line_f1"])
+            pieces = h6.gen_text_pieces(py_svg)
+            t2 = h6.text_metrics(gen, " ".join(pieces))
+            row.update(n_text_ref_pymupdf=len(pieces), token_recall_pymupdf=t2["token_recall"],
+                       numeric_recall_pymupdf=t2["numeric_recall"],
+                       exact_text_recall_pymupdf=exact_text_recall(gen, pieces),
+                       # no "geometry only" score against the cairo GT: its text is glyph
+                       # outlines (<use>), which removing <text> cannot strip — not comparable
+                       line_f1_pymupdf_geom=(lambda v: None if v is None else round(v, 10))(
+                           _safe_f1(without_text(gen), without_text(py_svg))))
+        rows.append(row)
+    if mismatches:
+        raise SystemExit(f"cairo-GT column does not reproduce the h006 report: {mismatches[:3]}")
+
+    def mean(key):
+        vals = [r[key] for r in rows if r.get(key) is not None]
+        return round(float(np.mean(vals)), 6) if vals else None
+
+    old_all = [r["geometry"]["line_f1"] if r["geometry"]["line_f1"] is not None else 0.0
+               for r in old.values()]
+    return {
+        "schema": "h009-real-scores-v1",
+        "n": len(rows),
+        "source": {"gen_dir": str(gen_dir), "model_output": "h006 vLLM greedy (temp 0, max 12288 tokens), "
+                   "base baidu/Unlimited-SVG@b6398465, Modal L4, 2026-12-11",
+                   "h006_report": str(h006_report)},
+        "summary": {
+            "line_f1_cairo_mean": mean("line_f1_cairo"),
+            "line_f1_cairo_mean_all_zero": _mean([r.get("line_f1_cairo") if r.get("line_f1_cairo") is not None else 0.0
+                                                  for r in rows]),
+            "h006_report_mean_all_zero": _mean(old_all),
+            "line_f1_pymupdf_mean": mean("line_f1_pymupdf"),
+            "line_f1_pymupdf_geom_mean": mean("line_f1_pymupdf_geom"),
+            "token_recall_pdftotext_mean": mean("token_recall_pdftotext"),
+            "numeric_recall_pdftotext_mean": mean("numeric_recall_pdftotext"),
+            "token_recall_pymupdf_mean": mean("token_recall_pymupdf"),
+            "numeric_recall_pymupdf_mean": mean("numeric_recall_pymupdf"),
+            "exact_text_recall_pymupdf_mean": mean("exact_text_recall_pymupdf"),
+            "n_text_ref_pymupdf_total": sum(r.get("n_text_ref_pymupdf", 0) for r in rows),
+        },
+        "reproduces_h006": not mismatches,
+        "rows": rows,
+    }
+
+
+def _safe_f1(a: str, b: str):
+    ma, mb = _mask(a), _mask(b)
+    if ma is None or mb is None:
+        return None
+    return eval_render.line_f1(ma, mb, TOL)
+
+
+def load_diag(gen_dir: Path, item_id: str) -> dict:
+    for name in (f"{item_id}.json", f"{item_id}.generation.json"):
+        p = gen_dir / name
+        if p.is_file():
+            try:
+                return json.loads(p.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                return {}
+    return {}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--subset", default=None)
+    ap.add_argument("--gen-dir", default=None)
+    ap.add_argument("--layers", default="L1,L2")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--real", action="store_true")
+    ap.add_argument("--ood-dir", default=None)
+    ap.add_argument("--pymupdf-dir", default=None)
+    ap.add_argument("--h006-report", default=str(ROOT / "runs/h006/ood_report.json"))
+    ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--l1-plan", type=int, default=100,
+                    help="planned L1 size after a smoke-time reduction allowed by the frozen rules")
+    args = ap.parse_args()
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    if args.real:
+        if not (args.gen_dir and args.ood_dir and args.pymupdf_dir):
+            raise SystemExit("--real needs --gen-dir, --ood-dir and --pymupdf-dir")
+        report = score_real(Path(args.gen_dir), Path(args.ood_dir), Path(args.pymupdf_dir),
+                            Path(args.h006_report))
+        out.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(json.dumps(report["summary"], ensure_ascii=False, indent=1))
+        print(f"reproduces h006: {report['reproduces_h006']} -> {out}")
+        return 0
+
+    subset = Path(args.subset or ROOT / "data/draftforge-subset")
+    items = [json.loads(l) for l in (subset / "items.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+
+    if args.selftest:
+        table = selftest(items, subset)
+        out.write_text(json.dumps({"schema": "h009-ruler-selftest-v1", "expected": EXPECTED,
+                                   "table": table}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(json.dumps(table, ensure_ascii=False, indent=1))
+        return 0
+
+    if not args.gen_dir:
+        raise SystemExit("--gen-dir is required")
+    gen_dir = Path(args.gen_dir)
+    want = set(args.layers.split(","))
+    rows = []
+    for it in items:
+        if it["layer"] not in want:
+            continue
+        gen_path = gen_dir / f"{it['item_id']}.svg"
+        gen = gen_path.read_text(encoding="utf-8") if gen_path.is_file() else None
+        target = (subset / it["target_file"]).read_text(encoding="utf-8")
+        png = (subset / it["image_file"]).read_bytes()
+        row = {"item_id": it["item_id"], "layer": it["layer"], "family": it["family"],
+               "view": it["view"], "view_kind": it["view_kind"], "projection": it["projection"],
+               "tokens_view": it["tokens_view"], "upscale": it["upscale"],
+               "n_annotations": it["n_annotations"], "gt_gt_f1": it["gt_gt_f1"]}
+        row.update(score_item(gen, target, png, it["crop_wh"], load_diag(gen_dir, it["item_id"])))
+        rows.append(row)
+
+    layers = {}
+    for layer in sorted(want):
+        sub = [r for r in rows if r["layer"] == layer]
+        s = summarize(sub)
+        s["by_family"] = grouped(sub, lambda r: r["family"])
+        s["by_upscale"] = grouped(sub, lambda r: bucket_upscale(r["upscale"]))
+        s["by_projection"] = grouped(sub, lambda r: r["projection"] or "<none>")
+        s["by_view_kind"] = grouped(sub, lambda r: r["view_kind"] or "<none>")
+        layers[layer] = s
+    report = {
+        "schema": "h009-scores-v1",
+        "subset": {"items_sha256": ms.sha256_bytes((subset / "items.jsonl").read_bytes()),
+                   "n_items": len(items)},
+        "gen_dir": str(gen_dir),
+        "metrics": {"line_f1": f"eval_render.score_one {SIZE}px / {TOL}px / ink {INK}, unrenderable = 0",
+                    "dim_numeric_recall": "h006_ood_score.text_metrics (loose substring) vs the target's "
+                                          "dimension texts (<text> inside <g id=d_…|dN|dN_…|r_…>); views "
+                                          "without dimension text are skipped"},
+        "decision": decide(layers, args.l1_plan),
+        "layers": layers,
+        "rows": rows,
+    }
+    out.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    for layer, s in layers.items():
+        print(f"{layer}: n={s['n']} renderable={s['renderable_rate']} f1_all={s['line_f1_all_mean']} "
+              f"f1_renderable={s['line_f1_renderable_mean']} dim_numeric_recall={s['dim_numeric_recall_mean']} "
+              f"(n={s['dim_numeric_recall_n']}) dim_exact={s['dim_exact_recall_mean']} "
+              f"hit_limit={s['hit_token_limit_n']} "
+              f"sec p50/p95={s['seconds_median']}/{s['seconds_p95']}")
+    print("decision:", json.dumps(report["decision"], ensure_ascii=False))
+    print(f"-> {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

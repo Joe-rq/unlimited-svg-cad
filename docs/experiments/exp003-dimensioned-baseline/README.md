@@ -1,0 +1,240 @@
+# exp003 · 在 DraftForge 单视图与真实图纸上量底模离得多远
+
+> 2026-12-19 起跑。对应 issue #32（h009 基线）。假设卡：`research/h009-dimensioned-svg/hypothesis.md`；
+> 偏离登记：`research/h009-dimensioned-svg/implementation-notes.md`。
+> **从「假设」到「冒烟白名单」是跑前写死的判据，由单独一个 commit 冻结（轻量冻结，Sato 2026-12-19 拍板，
+> 不走 prereg + receipt）。冻结之后只许在「结论」与「复跑记录」两节追加。**
+> 过程产物（裁图、目标 SVG、模型输出）在 `data/draftforge-subset/` 与 `_tmp/`，不入库；入库的是本文件、
+> `draftforge-test-manifest.json`、`subset.json`、`ruler_selftest.json`、`real_scores.json`、`bundle.json`、`scores.json`。
+
+## 假设（跑之前写死）
+
+**H（可测）**：在 DraftForge v2.0 测试分片的单视图上，base 模型贪心输出的 line F1 与尺寸数字召回可以复现地测出来，
+且读数按下面的决策规则唯一落入「差得远 / 差得近 / 不确定」之一。
+
+**跑前预测**（先验，不进决策规则，跑完逐条对照；见假设卡）：L1 line F1 0.75–0.90、可渲染率 ≥ 0.90、
+尺寸数字召回 0.85–0.98。按规则最可能落「不确定」，其次「差得远」。
+
+## 数据（跑之前写死）
+
+- 数据集 `dattasid/draftforge-cad-engineering-drawings`，tag **v2.0** → commit `c9bd71eaf44075f8a589f38297d5b4312cd9dafa`，**CC BY 4.0**。
+- 只取 20 个零件族的 `test-00000-of-00001.parquet`：2,218 张图纸、252,361,044 字节；逐文件 SHA-256 与 git-lfs 指针一致，
+  `split` 列全为 test。清单：`research/h009-dimensioned-svg/draftforge-test-manifest.json`。
+- 不取：`data/dirty/*`、任何 `train-*`、`data/extra.parquet`。测试行带 canary，不进训练数据，不进公开产物；
+  入库文件只含 id、哈希与计数，不含 SVG、PNG、标注文字、canary。
+
+## 一个样本是什么（跑之前写死）
+
+一张图纸的一个视图：
+
+- **裁图框** = 该视图组 `<g id="view-NAME">` 全部绘制内容的光栅包围盒 + 12 px，钳在纸内。
+- **目标 SVG** = 整页 `<style>` + 该视图组（几何、尺寸线、箭头、剖切符号、视图标题），viewBox 与裁图框同框。
+- **输入图** = 数据集自带 PNG 按同一框原样裁切（透明铺白）。推理时按部署口径等比放大贴合 2048、灰 (127,127,127) pad。
+
+**为什么不用 `meta.views[].box`**（issue 验收条 2 的字面写法）：那个框只是几何包围盒，90.1% 的尺寸标注落在框外；
+而 cairosvg 渲染根 `<svg>` 时不按 viewBox 裁切，带留白的视口会把框外的标注画进留白区，裁出的 PNG 里却没有——
+真值对自己的 line F1 只有 0.89–0.99。改用内容包围盒后中位 1.000。
+
+**内嵌插图**：21%–41% 的行在纸面层内嵌 base64 等轴测插图（`<image id="iso_inset">`），不属于任何视图组；
+目标里天然没有，整页 token 数在剥离前后各记一次。
+
+## 准入规则（跑之前写死）
+
+一个视图入样须同时满足：
+
+1. **邻视图墨占比 ≤ 3%**：裁图框内、由别的视图或图框画出的墨 ÷ 框内全部墨。
+2. **真值对真值 line F1 ≥ 0.95**：裁出 PNG 的掩码对目标 SVG 的渲染（512 px / 2 px / ink 200，
+   PNG 经 cairosvg 同一条路径缩放居中，两侧同构）。
+3. 视图内容没有被纸边裁掉。
+
+5,160 个视图里合格 **4,193**（81.3%）；被拒 967：邻视图墨 594、两者皆不达标 273、仅真值保真度 100。
+逐族数字见 `subset.json` 的 `candidates.by_family`。
+
+## 抽样规则（跑之前写死）
+
+种子 `20261219`。层内先按 `sha256(种子|图纸 id|视图名)` 排序，再按族等额取；一张图纸只取一个视图，
+同一 `part_id` 全局只用一次。层与规模：
+
+| 层 | 规模 | 定义 | 用途 |
+|---|---|---|---|
+| 冒烟 | 3 | 预算内池 | 只校准耗时与可渲染性，**不入评** |
+| L1 | 100 | 目标 ≤ 2,011 tokens（现行训练配置的 SVG 目标预算） | 主读数、决策规则 |
+| L2 | 20 | 目标 > 2,011 tokens | 只作描述与耗时 / 截断读数，**不进决策规则** |
+
+预算 2,011 的算法与 `train_lora.SvgCollator` 一致：3072 − 1 − 1057 − ` SVG:` 的 5 个文本 token − 1。
+
+**预算内的选择偏差，有数**：合格视图里预算内 1,583 个、预算外 2,610 个；预算内平均 2.87 条标注 / 视图
+（12.8% 没有任何标注），预算外 6.03 条。**吊环螺栓、主连杆、翼形螺母三族预算内合格视图为 0**，L1 覆盖不到它们。
+
+### 冻结下来的子集（`subset.json`）
+
+| | 冒烟 | L1 | L2 |
+|---|---|---|---|
+| 件数 | 3 | 100 | 20 |
+| 覆盖族数 | 3 | 17 | 20 |
+| 族分布 | plate / shaft / square_nut 各 1 | clevis 1、locknut 2、pin 5，其余 14 族各 6–7 | 每族 1 |
+| 目标 token 中位 / 最大 | 896 / 1,351 | 1,488.5 / 2,009 | 3,094.5 / 8,042 |
+| 输入放大倍数 中位 / 最大 | 5.1× / 11.4× | 3.9× / 13.7× | 3.1× / 7.8× |
+| 放大倍数分箱 ≤3× / 3–6× / >6× | 1 / 1 / 1 | 32 / 44 / 24 | 9 / 10 / 1 |
+| 带尺寸数字的视图 | 3 | 95 | 19 |
+| 每视图唯一数字尺寸串（中位 / 合计） | 1 / 3 | 2 / 283 | 3 / 93 |
+| 真值对真值 F1 最小 | 0.9999 | 0.9595 | 0.9637 |
+
+`items.jsonl` SHA-256 `f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14`；
+`candidates.jsonl` SHA-256 `f4a4e94aed3d3985166672a57db35a29e059b8e1b2eb64db2eaec9ffa56fadb2`。
+
+## 评分口径（跑之前写死）
+
+**主读数（进决策规则，只看 L1）**
+
+- **A · line F1**：`eval_render.score_one(生成, 目标, 512, 2.0, 200)`，原样调用；不可渲染或无输出记 0；报全样本均值，附可渲染均值、中位、p10 / p90。
+- **B · 尺寸数字召回**：`h006_ood_score.text_metrics`（大写子串匹配，宽松、不看位置），参考集合是**目标 SVG 里尺寸组的文字**
+  （`<g id="d_…">`、`dN`、`dN_…`、参考尺寸 `r_…`；标题与剖切符号不算）。只在该视图带尺寸数字的件上有定义（L1 里是 95 件），
+  不可渲染的件记 0。
+- 可渲染率。
+
+**诊断读数（不进决策规则）**：精确整串命中（尺寸文字 / 全部文字）、对全部文字的召回（h006 原口径）、几何层 F1
+（双方剔除 `<text>`）、对输入 PNG 的 F1、输出 token 数、是否撞 12,288 token 上限、单图耗时；按族、放大倍数、投影法、视图类型分组。
+
+### 尺子灵敏度（跑前，已知答案；`ruler_selftest.json`）
+
+真值扮演模型，对 L1 前 20 + L2 前 5 共 25 件施加已知扰动：
+
+| 对真值做的事 | line F1 | 尺寸数字召回（n=19） | 尺寸整串精确（n=22） |
+|---|---|---|---|
+| 什么都不动 | 1.000 | 1.000 | 1.000 |
+| **漏画全部尺寸**（只画几何） | **0.861** | 0.000 | 0.000 |
+| 删掉文字、留下尺寸线 | 0.947 | 0.000 | 0.000 |
+| **数字全改错**（每个数字 +1） | **0.996** | 0.052 | 0.005 |
+| 整体平移画幅的 3% | 0.570 | 1.000 | 1.000 |
+
+读法：**line F1 管不了尺寸**——一个完全不画尺寸的模型 F1 是 0.861，数字全错是 0.996。所以决策规则里 F1 那一维
+（< 0.85）的实际含义是「几何比『完全不画尺寸』还差」；尺寸对不对只能靠 B。
+
+### 尺子的其他自检（跑前，已过）
+
+- 错配对照：把第 i 件的目标配第 i+1 件的输入，F1 中位 0.115（L1，最高 0.318）、0.122（L2），真值对真值中位 0.9999 / 1.000。
+- 负例一：只把目标视口平移 15%，20/20 跌破准入线（最高 0.467）。
+- 负例二：把裁图框放大到整页，20/20 被准入规则拒绝。
+- 两遍派生：对入选项重新派生，F1 / 裁图框 / 邻视图墨 / token 数与第一遍完全相同，否则脚本退出。
+
+## 推理口径（跑之前写死）
+
+- 模型 `baidu/Unlimited-SVG`，魔搭本地快照（逐文件 SHA-256 写进结果包的 `env.json`）；贪心 T=0、seed 42、`max_tokens` 12,288。
+- 调用路径 `infer_service.HFBackend.generate(prepared, GREEDY)`，与 confirm36 贪心参照臂是同一条语句。
+- 单件时限 900 s 只防卡死；是否截断以 `hit_limit` 为准。每件只跑一次贪心，不采样、不选优、不后处理。
+
+**参照系**：同一台魔搭 A10、同一条贪心路径在 confirm36（同域）上的 base line F1 均值 **0.9357**（中位 0.9555、最低 0.7087；
+`runs/h007/bench_confirm_modelscope.json`）。另一个同域读数 h002 heldout50 为 0.8565，两者相差 0.08。
+
+## 真实图一臂（已出数，$0；`real_scores.json`）
+
+20 张 Voron 图纸（GPL-3.0，单独成集）。复用 h006 的 base 输出（vLLM 贪心，Modal L4，2026-12-11），不重新推理：
+
+| 真值 | line F1 | 几何层 F1（双方剔除文字） | 文字召回（宽松子串） | 数字召回（宽松） | 整串精确 |
+|---|---|---|---|---|---|
+| `pdftocairo` 轮廓（h006 原口径） | **0.8848**（逐件复现 h006） | 不可比，不报 | 0.9226 | 0.9863 | — |
+| PyMuPDF 抽取的带文字 SVG | **0.8798** | 0.8520 | 0.9332 | 0.9949 | **0.8323** |
+
+`pdftocairo` 真值的文字是字形轮廓，剔 `<text>` 剔不掉，两侧不同构，所以不报它的几何层。
+整串精确一栏的参考是 458 个 PyMuPDF 文字片段；该抽取器会把一条标注拆成多个片段（如沉头孔的 `'v','n','6.5 '`），精确口径可能低估。
+
+## 完成标准（跑之前写死）
+
+| # | 标准 | 判法 |
+|---|---|---|
+| S1 | 取数清单：20 族 test 分片，逐族 SHA-256、版本、许可、行数入库 | `draftforge-test-manifest.json`；重跑取数脚本全部 `kept` |
+| S2 | 派生脚本可复跑 | 两次全量运行的 `items.jsonl`、`candidates.jsonl` 逐字节一致 |
+| S3 | 抽样规则先写死再跑 | 本文件 + `subset.json` 的 `rules`；被排除的族与比例在 `candidates.by_family` |
+| S4 | 真实图一臂 | 对 `pdftocairo` 真值逐件复现 h006；带文字真值的新读数并列 |
+| S5 | base 读数齐全 | L1 ≥ 90 件、L2 ≥ 18 件有生成结果；A、B、可渲染率、token、截断、耗时逐件落盘 |
+| S6 | 结论写明改变了哪一个取舍 | 按「决策规则」一节宣判，并在 issue #32 评论 |
+
+S1、S4 已满足；S2、S3 在冻结 commit 时满足；S5、S6 等推理。
+
+## Kill criteria（跑之前写死）
+
+- **K1 尺子自检不过**（真值对真值中位 < 0.98，或任一负例护栏通过）→ 不跑 GPU，先修尺子。——已通过。
+- **K2 冒烟 3 件里有 ≥ 2 件不可渲染**（`status` 不是 `ok`）→ 停，先诊断输入口径，不直接跑全量。
+- **K3 环境**：免费池无资源、依赖装不上、模型快照加载失败 → 停并报告，不改脚本硬扛。
+- **K4 耗时**：冒烟折算后全量预计超过 9 h → 按白名单缩到 L1 60 / L2 12；仍超过 → 停并报告。
+
+## 冻结后允许的调整（冒烟白名单，跑之前写死）
+
+冒烟 3 件不入评。它们的输出**只许**用于下面两件事：
+
+1. **缩规模**：折算单件耗时 = 1,488 ÷（冒烟件生成 token 之和 ÷ 生成秒数之和）。折算值中位 **> 150 s** 时把 L1 缩到 60、L2 缩到 12
+   （推理脚本 `--limit-l1 60 --limit-l2 12`，按 `items.jsonl` 的冻结顺序取前 N；评分脚本 `--l1-plan 60`）。
+2. **触发 K2** 停下。
+
+冒烟件的任何**质量读数**（F1、召回、目检印象）不得用于调整口径、阈值或子集。白名单之外的任何改动都等于重新冻结：
+另起一个 commit，并在 `implementation-notes.md` 的 Deviations 里写明改了什么、为什么。
+
+## 决策规则（阈值 Sato 2026-12-19；参考集合与两条守卫在冻结前细化，见 Deviations D7 / D11 / D12）
+
+主读数取自 L1：**A** = line F1 全样本均值，**B** = 尺寸数字召回。
+
+先过守卫，任一不满足即 **不确定**：L1 有生成结果的件数 < 计划规模的 90%；L1 带尺寸数字的件数 < 60；
+A 或 B 无定义。
+
+| 档 | 条件 | 对应的取舍 |
+|---|---|---|
+| **差得远** | B < 0.90 **或** A < 0.85 | 基线本身就是贡献；「带尺寸单视图 → 矢量」基准立项；#35 训练探针优先于 #33 |
+| **差得近** | B ≥ 0.97 **且** A ≥ 0.916 | 几何层面没有可做的；重点挪到 #33 尺寸级指标，以及 L2 / 整页这类更难的层 |
+| **不确定** | 其余 | 等 #33 的尺寸级读数补齐再定方向 |
+
+三档互斥且穷尽（在读数空间上枚举验证，`scripts/test_h009_score.py`）。A 的两个门槛有意留宽：两个同域参照相差 0.08，
+且「完全不画尺寸」的 F1 是 0.861。
+
+## 限制（跑前已知）
+
+- B 是宽松子串匹配且不看位置："15" 算命中 "5"，数字落到别的尺寸线上也算对。逐条核对要等 #33。
+- line F1 把文字墨算进去，字形渲染差异是它的噪声；它对「有没有尺寸、数字对不对」几乎不敏感（见灵敏度表）。
+- L1 有选择偏差：预算内 = 短输出、标注少，不易截断、不易跑飞。结论只对「可训练子集」声称；L2 只描述、不判决。
+- 小视图被放大 5–14× 后线宽、字高与模型的训练分布不同；放大倍数逐件记录并分箱报告，但不做校正。
+- 三族（吊环螺栓、主连杆、翼形螺母）预算内无合格视图，L1 覆盖不到。
+- 冻结的是「HF 串行贪心」这一条推理路径；真实图一臂是 vLLM 贪心，两臂后端不同，不跨臂比较。
+- 真实图只有 20 张、单一来源（钣金 / 铝板切割件），PyMuPDF 真值有已知缺陷（直径符号多不在文字层、AIGDT 字体映射未核实）。
+- **非盲**：AI 在跑前看过 DraftForge 测试分片的全部统计与冒烟件的输出；冒烟件不入评。
+- 冻结强度是「单独 commit + 推送」，没有人工签名的 receipt。
+
+## 结论（跑后填）
+
+（等推理结果。）
+
+## 复跑
+
+```bash
+# 取数（幂等）与派生子集（约 35 分钟；两次运行逐字节一致）
+uv run --no-project --with pyarrow python -I scripts/h009_fetch_draftforge.py \
+    --out data/draftforge --manifest research/h009-dimensioned-svg/draftforge-test-manifest.json
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with pyarrow --with "tokenizers<1" \
+    python -I scripts/h009_make_subset.py --data data/draftforge \
+    --manifest research/h009-dimensioned-svg/draftforge-test-manifest.json \
+    --tokenizer _tmp/20261219-exp002/usvg-tokenizer/tokenizer.json \
+    --out data/draftforge-subset --summary docs/experiments/exp003-dimensioned-baseline/subset.json
+
+# 尺子自检、真实图一臂
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy \
+    python -I scripts/h009_score.py --subset data/draftforge-subset --selftest \
+    --out docs/experiments/exp003-dimensioned-baseline/ruler_selftest.json
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy \
+    python -I scripts/h009_score.py --real \
+    --gen-dir _tmp/20261209-issue18/ood-eval/gen --ood-dir _tmp/20261209-issue18/ood \
+    --pymupdf-dir _tmp/20261219-exp002/real \
+    --out docs/experiments/exp003-dimensioned-baseline/real_scores.json
+
+# 评分（推理结果取回后）
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy \
+    python -I scripts/h009_score.py --subset data/draftforge-subset --gen-dir <结果>/gen \
+    --out docs/experiments/exp003-dimensioned-baseline/scores.json [--l1-plan 60]
+
+# 回归测试（72 项，$0）
+uv run --no-project python scripts/test_h009_fetch.py
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with "tokenizers<1" python scripts/test_h009_make_subset.py
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy python scripts/test_h009_score.py
+uv run --no-project python scripts/test_h009_modelscope_infer.py
+```
+
+tokenizer 文件是模型仓库里公开的 `tokenizer.json`（SHA-256 记在 `subset.json`），在 `_tmp/` 下，不入库；丢了可重新下载。
+GPU 那一步的操作见 `research/h009-dimensioned-svg/MODELSCOPE-INFER.md`。

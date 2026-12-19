@@ -26,6 +26,7 @@
 |---|---|---|
 | h001-pilot-smoke | open（prereg 待签） | 判据已齐，只差 Sato 的 `foreknowledge.human` + 签名；冒烟正在跑 |
 | h002-pilot-5k | open（草稿） | 评测度量与阈值未定，`verdict_rules` 等三处待定，不可冻结 |
+| h009-dimensioned-svg | open | 基线（#32，`docs/experiments/exp003-dimensioned-baseline/`）跑前规则已写死；尺寸级指标 #33、工具定标 #34、训练探针 #35 排在其后 |
 
 状态记在 `hypothesis.md` 文件头的 `status:` 一行：open → testing → supported / refuted / inconclusive。parked 表示暂时搁置：写清为什么停、什么条件下重启，目录和记录保留。
 

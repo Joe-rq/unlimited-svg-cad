@@ -1,0 +1,187 @@
+{
+ "schema": "h009-ruler-selftest-v1",
+ "expected": {
+  "identity": {
+   "line_f1": [
+    "ge",
+    0.95
+   ],
+   "dim_numeric_recall": [
+    "ge",
+    0.999
+   ],
+   "dim_token_recall": [
+    "ge",
+    0.999
+   ],
+   "dim_exact_recall": [
+    "ge",
+    0.999
+   ]
+  },
+  "drop_dimensions": {
+   "line_f1": [
+    "drops",
+    0.02
+   ],
+   "dim_numeric_recall": [
+    "le",
+    0.001
+   ],
+   "dim_token_recall": [
+    "le",
+    0.001
+   ],
+   "dim_exact_recall": [
+    "le",
+    0.001
+   ]
+  },
+  "drop_text": {
+   "line_f1": [
+    "drops",
+    0.01
+   ],
+   "dim_numeric_recall": [
+    "le",
+    0.001
+   ]
+  },
+  "typos": {
+   "line_f1": [
+    "stays",
+    0.02
+   ],
+   "dim_numeric_recall": [
+    "le",
+    0.2
+   ],
+   "dim_exact_recall": [
+    "falls",
+    0.6
+   ]
+  },
+  "shift": {
+   "line_f1": [
+    "drops",
+    0.05
+   ],
+   "dim_numeric_recall": [
+    "ge",
+    0.999
+   ]
+  }
+ },
+ "table": {
+  "identity": {
+   "n": 25,
+   "counted": {
+    "line_f1": 25,
+    "dim_numeric_recall": 19,
+    "dim_token_recall": 22,
+    "dim_exact_recall": 22
+   },
+   "means": {
+    "line_f1": 1.0,
+    "dim_numeric_recall": 1.0,
+    "dim_token_recall": 1.0,
+    "dim_exact_recall": 1.0
+   },
+   "truth_line_f1": 1.0,
+   "checks": {
+    "line_f1": true,
+    "dim_numeric_recall": true,
+    "dim_token_recall": true,
+    "dim_exact_recall": true
+   },
+   "pass": true
+  },
+  "drop_dimensions": {
+   "n": 25,
+   "counted": {
+    "line_f1": 25,
+    "dim_numeric_recall": 19,
+    "dim_token_recall": 22,
+    "dim_exact_recall": 22
+   },
+   "means": {
+    "line_f1": 0.86056,
+    "dim_numeric_recall": 0.0,
+    "dim_token_recall": 0.0,
+    "dim_exact_recall": 0.0
+   },
+   "truth_line_f1": 1.0,
+   "checks": {
+    "line_f1": true,
+    "dim_numeric_recall": true,
+    "dim_token_recall": true,
+    "dim_exact_recall": true
+   },
+   "pass": true
+  },
+  "drop_text": {
+   "n": 25,
+   "counted": {
+    "line_f1": 25,
+    "dim_numeric_recall": 19,
+    "dim_token_recall": 22,
+    "dim_exact_recall": 22
+   },
+   "means": {
+    "line_f1": 0.946829,
+    "dim_numeric_recall": 0.0,
+    "dim_token_recall": 0.0,
+    "dim_exact_recall": 0.0
+   },
+   "truth_line_f1": 1.0,
+   "checks": {
+    "line_f1": true,
+    "dim_numeric_recall": true
+   },
+   "pass": true
+  },
+  "typos": {
+   "n": 25,
+   "counted": {
+    "line_f1": 25,
+    "dim_numeric_recall": 19,
+    "dim_token_recall": 22,
+    "dim_exact_recall": 22
+   },
+   "means": {
+    "line_f1": 0.995471,
+    "dim_numeric_recall": 0.052005,
+    "dim_token_recall": 0.145891,
+    "dim_exact_recall": 0.005051
+   },
+   "truth_line_f1": 1.0,
+   "checks": {
+    "line_f1": true,
+    "dim_numeric_recall": true,
+    "dim_exact_recall": true
+   },
+   "pass": true
+  },
+  "shift": {
+   "n": 25,
+   "counted": {
+    "line_f1": 25,
+    "dim_numeric_recall": 19,
+    "dim_token_recall": 22,
+    "dim_exact_recall": 22
+   },
+   "means": {
+    "line_f1": 0.570244,
+    "dim_numeric_recall": 1.0,
+    "dim_token_recall": 1.0,
+    "dim_exact_recall": 1.0
+   },
+   "truth_line_f1": 1.0,
+   "checks": {
+    "line_f1": true,
+    "dim_numeric_recall": true
+   },
+   "pass": true
+  }
+ }
+}
