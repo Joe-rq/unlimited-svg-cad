@@ -4,7 +4,7 @@
  "source": {
   "gen_dir": "_tmp/20261209-issue18/ood-eval/gen",
   "model_output": "h006 vLLM greedy (temp 0, max 12288 tokens), base baidu/Unlimited-SVG@b6398465, Modal L4, 2026-12-11",
-  "h006_report": "/Users/qrq/AI/code/02-work/unlimited-svg-cad/runs/h006/ood_report.json"
+  "h006_report": "runs/h006/ood_report.json"
  },
  "summary": {
   "line_f1_cairo_mean": 0.884839,

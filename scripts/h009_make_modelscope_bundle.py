@@ -62,10 +62,13 @@ def main() -> int:
         files[name] = sha(ROOT / rel)
     files["items.jsonl"] = hashlib.sha256(items_bytes).hexdigest()
     for it in items:
-        src = subset / it["image_file"]
+        rel = Path(it["image_file"])
+        if rel.is_absolute() or ".." in rel.parts or rel.parts[0] != "images":
+            raise SystemExit(f"image_file must be a relative path under images/: {it['image_file']!r}")
+        src = subset / rel
         if sha(src) != it["input_sha256"]:
             raise SystemExit(f"{src}: sha256 differs from items.jsonl")
-        shutil.copyfile(src, BUNDLE / it["image_file"])
+        shutil.copyfile(src, BUNDLE / rel)
         files[it["image_file"]] = it["input_sha256"]
     (BUNDLE / "manifest.json").write_text(json.dumps({"files": files}, indent=1, sort_keys=True) + "\n",
                                           encoding="utf-8")

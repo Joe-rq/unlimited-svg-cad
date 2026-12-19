@@ -157,6 +157,55 @@ class DimensionReferenceTests(unittest.TestCase):
         self.assertGreaterEqual(row["line_f1"], 0.99)
 
 
+class PlanItemsTests(unittest.TestCase):
+    def items(self):
+        return ([{"item_id": f"L1-{i}", "layer": "L1"} for i in range(100)]
+                + [{"item_id": f"L2-{i}", "layer": "L2"} for i in range(20)]
+                + [{"item_id": f"s-{i}", "layer": "smoke"} for i in range(3)])
+
+    def test_full_plan_keeps_every_item_of_the_wanted_layers(self):
+        got = sc.plan_items(self.items(), {"L1", "L2"}, {"L1": 100, "L2": 20, "smoke": 3})
+        self.assertEqual([r["item_id"] for r in got],
+                         [f"L1-{i}" for i in range(100)] + [f"L2-{i}" for i in range(20)])
+
+    def test_reduced_plan_scores_only_the_first_n_in_frozen_order(self):
+        got = sc.plan_items(self.items(), {"L1", "L2"}, {"L1": 60, "L2": 12})
+        self.assertEqual(len(got), 72)
+        self.assertEqual(got[0]["item_id"], "L1-0")
+        self.assertEqual(got[59]["item_id"], "L1-59")
+        self.assertEqual(got[60]["item_id"], "L2-0")
+        self.assertEqual(got[-1]["item_id"], "L2-11")
+        self.assertNotIn("L1-60", [r["item_id"] for r in got])   # never counted as a missing output
+
+    def test_out_of_range_plans_raise(self):
+        for plan in (0, -1, 101):
+            with self.assertRaises(SystemExit):
+                sc.plan_items(self.items(), {"L1"}, {"L1": plan})
+
+
+class LoadDiagTests(unittest.TestCase):
+    def test_corrupt_wrong_shape_or_other_input_is_discarded(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "a.json").write_text('{"input_sha256": "x", "generated_tokens": 5, '
+                                      '"generation_seconds": 1.5, "hit_token_limit": false}')
+            got = sc.load_diag(d, "a", "x")
+            self.assertEqual(got["generated_tokens"], 5)
+            self.assertEqual(sc.load_diag(d, "a", "y"), {})            # sidecar belongs to another input
+            (d / "b.json").write_text('{"input_sha256": "x", "generated_tokens": NaN, '
+                                      '"generation_seconds": Infinity, "hit_token_limit": "yes"}')
+            got = sc.load_diag(d, "b", "x")
+            self.assertIsNone(got["generated_tokens"])
+            self.assertIsNone(got["generation_seconds"])
+            self.assertIsNone(got["hit_token_limit"])
+            (d / "c.json").write_text('"x"')
+            self.assertEqual(sc.load_diag(d, "c", "x"), {})
+            (d / "e.json").write_text('{"input_sha256": "x", "gen')
+            self.assertEqual(sc.load_diag(d, "e", "x"), {})
+            self.assertEqual(sc.load_diag(d, "missing", "x"), {})
+
+
 class SelfTestTeethTests(unittest.TestCase):
     def setUp(self):
         import tempfile
@@ -294,7 +343,7 @@ class DecisionRuleTests(unittest.TestCase):
 
     def test_fewer_than_min_l1_is_uncertain(self):
         base = {"line_f1_all_mean": 0.95, "dim_numeric_recall_mean": 0.99, "missing_outputs": 0,
-                "dim_numeric_recall_n": sc.MIN_DIM_N}
+                "dim_numeric_recall_n": sc.min_dim(100)}
         self.assertEqual(sc.decide({"L1": dict(base, n=sc.min_scored(100) - 1)})["verdict"], "uncertain")
         self.assertEqual(sc.decide({"L1": dict(base, n=sc.min_scored(100))})["verdict"], "near")
         self.assertEqual(sc.decide({"L1": dict(base, n=sc.min_scored(100) + 5, missing_outputs=6)})["verdict"],
@@ -305,11 +354,11 @@ class DecisionRuleTests(unittest.TestCase):
         self.assertEqual(sc.decide({"L1": {"n": 100, "line_f1_all_mean": None,
                                            "dim_numeric_recall_mean": 0.5}})["verdict"], "uncertain")
 
-    def test_too_few_items_with_dimension_text_is_uncertain(self):
+    def test_too_few_items_with_a_numeric_dimension_reading_is_uncertain(self):
         good = {"n": 100, "line_f1_all_mean": 0.95, "dim_numeric_recall_mean": 0.99,
-                "dim_numeric_recall_n": sc.MIN_DIM_N - 1}
+                "dim_numeric_recall_n": sc.min_dim(100) - 1}
         self.assertEqual(sc.decide({"L1": good})["verdict"], "uncertain")
-        good["dim_numeric_recall_n"] = sc.MIN_DIM_N
+        good["dim_numeric_recall_n"] = sc.min_dim(100)
         self.assertEqual(sc.decide({"L1": good})["verdict"], "near")
         self.assertEqual(sc.decide({"L1": dict(good, dim_numeric_recall_n=0)})["readings"]["L1"]
                          ["dim_numeric_recall_n"], 0)
@@ -317,12 +366,20 @@ class DecisionRuleTests(unittest.TestCase):
     def test_reduced_plan_scales_the_minimum(self):
         self.assertEqual(sc.min_scored(100), 90)
         self.assertEqual(sc.min_scored(60), 54)
+        self.assertEqual(sc.min_scored(5), 5)            # ceil(4.5), not banker's 4
+        self.assertEqual(sc.min_scored(25), 23)          # ceil(22.5)
+        self.assertEqual(sc.min_dim(100), 60)
+        self.assertEqual(sc.min_dim(60), 36)
         good = {"line_f1_all_mean": 0.95, "dim_numeric_recall_mean": 0.99, "missing_outputs": 0,
-                "dim_numeric_recall_n": sc.MIN_DIM_N}
+                "dim_numeric_recall_n": 50}              # the real first 60 L1 items: 50 numeric readings
         self.assertEqual(sc.decide({"L1": dict(good, n=54)}, l1_plan=60)["verdict"], "near")
         self.assertEqual(sc.decide({"L1": dict(good, n=53)}, l1_plan=60)["verdict"], "uncertain")
         self.assertEqual(sc.decide({"L1": dict(good, n=54)})["verdict"], "uncertain")   # plan still 100
         self.assertEqual(sc.decide({"L1": dict(good, n=60)}, l1_plan=60)["rule"]["l1_plan"], 60)
+        self.assertEqual(sc.decide({"L1": dict(good, n=54, dim_numeric_recall_n=35)}, l1_plan=60)["verdict"],
+                         "uncertain")
+        self.assertEqual(sc.decide({"L1": dict(good, n=54, dim_numeric_recall_n=36)}, l1_plan=60)["verdict"],
+                         "near")
 
     def test_rule_text_is_reported_with_the_verdict(self):
         out = sc.decide({"L1": {"n": 100, "line_f1_all_mean": 0.95, "dim_numeric_recall_mean": 0.99,

@@ -104,17 +104,26 @@ def _get(url: str, dest: Path | None = None, retries: int = 3):
                 return h.hexdigest(), n
         except Exception as exc:  # network errors: retry, then fail loudly
             last = exc
+            if dest is not None:
+                dest.unlink(missing_ok=True)      # never leave a half-written .part behind
             time.sleep(2 ** attempt)
     raise RuntimeError(f"GET failed after {retries} attempts: {url}: {last}")
 
 
 def obtain(family: str, out_root: Path, seed_from: Path | None, expected: dict) -> str:
-    """Bring the shard to out_root/<tag>/<family>/<name>; returns how ('link', 'copy', 'download', 'kept')."""
+    """Bring the shard to out_root/<tag>/<family>/<name>; returns how ('link', 'copy', 'download', 'kept').
+    A corrupt file already at the destination is discarded and fetched again; every write goes
+    through a .part file that is verified before os.replace, so a killed run leaves no half shard."""
     rel = shard_path(family)
     dest = out_root / TAG / local_rel(rel)
     if dest.is_file():
-        verify_sha(sha256_file(dest), expected["sha256"])
-        return "kept"
+        try:
+            verify_sha(sha256_file(dest), expected["sha256"])
+            return "kept"
+        except ValueError:
+            print(f"{dest}: existing file does not match the pointer — fetching again", flush=True)
+            dest.unlink()
+    part = dest.with_name(f"{dest.name}.part.{os.getpid()}")   # unique per process
     seed = (seed_from / f"{family}-test.parquet") if seed_from else None
     if seed is not None and seed.is_file():
         verify_sha(sha256_file(seed), expected["sha256"])
@@ -125,9 +134,10 @@ def obtain(family: str, out_root: Path, seed_from: Path | None, expected: dict) 
             os.link(seed, dest)
             return "link"
         except OSError:
-            shutil.copyfile(seed, dest)
+            shutil.copyfile(seed, part)
+            verify_sha(sha256_file(part), expected["sha256"])
+            os.replace(part, dest)
             return "copy"
-    part = dest.with_suffix(".parquet.part")
     dest.parent.mkdir(parents=True, exist_ok=True)
     url = f"{BASE_URL}/resolve/{COMMIT}/{rel}"
     digest, nbytes = _get(url, part)
@@ -197,8 +207,20 @@ def main() -> int:
         "canary_policy": "meta.canary is never copied into any committed file",
     }
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
-    print(f"manifest: {manifest['totals']} -> {manifest_path}")
+    previous = None
+    if manifest_path.is_file():
+        try:
+            previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            previous = None
+    strip = lambda d: {k: v for k, v in d.items() if k != "fetched_at"}  # noqa: E731
+    if isinstance(previous, dict) and strip(previous) == strip(manifest):
+        print(f"manifest unchanged (fetched_at kept): {manifest_path}")      # idempotent re-run
+    else:
+        tmp = manifest_path.with_name(manifest_path.name + f".tmp.{os.getpid()}")
+        tmp.write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
+        os.replace(tmp, manifest_path)
+        print(f"manifest: {manifest['totals']} -> {manifest_path}")
     return 0
 
 
