@@ -195,8 +195,7 @@ def select(cands: list, seed: int, sizes: dict) -> list:
 
 # ---- derivation
 
-STAT_KEYS = ("box", "tight_box", "crop_wh", "upscale", "gt_gt_f1", "foreign_ink",
-             "ink_outside_box")
+STAT_KEYS = ("box", "tight_box", "crop_wh", "upscale", "gt_gt_f1", "foreign_ink")
 
 
 def open_drawing(row: dict, meta: dict | None = None) -> dict:
@@ -249,15 +248,30 @@ def derive_view(ink_page, style, group, vb, k, image_rgb, box_override=None):
             "upscale": round(INPUT_CANVAS / max(crop.size), 3),
             "gt_gt_f1": eval_render.line_f1(crop_m, target_m, EVAL_TOL),
             "foreign_ink": foreign_fraction(ink_page, view_mask, box),
-            "ink_outside_box": int(view_mask.sum() - view_mask[box[1]:box[3], box[0]:box[2]].sum()),
             "crop_mask": crop_m, "gt_mask": target_m}
 
 
+def read_meta(raw: str) -> tuple[dict, list, list]:
+    """meta JSON -> (projection fields, view heads, annotations). Anything malformed raises;
+    null annotations / missing optional fields are tolerated."""
+    meta = json.loads(raw)
+    if not isinstance(meta, dict):
+        raise ValueError("meta is not a JSON object")
+    heads = []
+    for v in meta.get("views") or []:
+        if not isinstance(v, dict) or not v.get("name"):
+            raise ValueError("view entry without a name")
+        heads.append({"view": v["name"], "view_kind": v.get("kind"), "geometry_box": v.get("box")})
+    anns = [a for a in (meta.get("annotations") or []) if isinstance(a, dict)]
+    return {"projection": (meta.get("drawing") or {}).get("projection")}, heads, anns
+
+
 def eligibility(rec: dict) -> tuple[bool, str | None]:
+    """Two rules, both observable: enough ink in the box, little of it foreign, GT-vs-GT fidelity.
+    (The box is built from the view's own raster, clamped to the page, so there is no separate
+    "clipped by the page edge" state: whatever the sheet shows is what both sides are given.)"""
     if rec["foreign_ink"] is None:
         return False, "no_ink_in_box"
-    if rec["ink_outside_box"]:
-        return False, "clipped_by_page"
     bad_foreign = rec["foreign_ink"] > FOREIGN_MAX
     bad_f1 = rec["gt_gt_f1"] < GT_F1_MIN
     if bad_foreign and bad_f1:
@@ -333,6 +347,8 @@ def guard_values(ctx: dict, view_name: str, rec: dict) -> dict:
 def negative_guard(items: list, guards: dict, n: int) -> dict:
     """Both controls must hold for every checked item; raises otherwise."""
     rows = items[:n]
+    if not rows:
+        raise SystemExit("negative_guard: the draw is empty — nothing to check (refusing a half-built subset)")
     flat = [it["item_id"] for it in rows if guards[it["item_id"]]["shifted_f1"] >= GT_F1_MIN]
     if flat:
         raise AssertionError(f"shifted target still scores above the gate: {flat}")
@@ -366,6 +382,8 @@ def main() -> int:
     ap.add_argument("--max-rows-per-family", type=int, default=0,
                     help="debug only: derive just the first N rows of each family")
     args = ap.parse_args()
+    if min(args.n_smoke, args.n_l1, args.n_l2) < 0 or args.max_rows_per_family < 0:
+        raise SystemExit("negative --n-* / --max-rows-per-family values are not allowed")
 
     import pyarrow as pa
     import pyarrow.compute as pc
@@ -406,13 +424,22 @@ def main() -> int:
         for r in rows:
             if r["split"] != "test" or r["family"] != fam:
                 raise SystemExit(f"{r['id']}: split={r['split']} family={r['family']}")
-            meta = json.loads(r["meta"])
-            base = {"family": fam, "drawing_id": r["id"], "part_id": r["part_id"], "budget": budget,
-                    "full_tokens_after_strip": n_tokens(strip_images(r["svg"])),
-                    "had_embedded_image": "<image" in r["svg"],
-                    "projection": meta["drawing"].get("projection")}
-            heads = [dict(base, view=v["name"], view_kind=v.get("kind"), geometry_box=v.get("box"))
-                     for v in meta["views"]]
+            # a malformed drawing (bad meta / missing keys / null annotations) is recorded and
+            # skipped, never allowed to abort the whole derivation
+            try:
+                meta_raw = r["meta"]
+                fields, view_heads, anns = read_meta(meta_raw)
+                base = {"family": fam, "drawing_id": r["id"], "part_id": r["part_id"], "budget": budget,
+                        "full_tokens_after_strip": n_tokens(strip_images(r["svg"])),
+                        "had_embedded_image": "<image" in r["svg"], **fields}
+                heads = [dict(base, **h) for h in view_heads]
+                meta = json.loads(meta_raw)
+            except Exception as exc:
+                per_family[fam]["drawing_error"] += 1
+                candidates.append({"family": fam, "drawing_id": r["id"], "part_id": r["part_id"],
+                                   "budget": budget, "eligible": False,
+                                   "reason": why("drawing_error", exc)})
+                continue
             per_family[fam]["views"] += len(heads)
             try:
                 ctx = open_drawing(r, meta)
@@ -421,21 +448,21 @@ def main() -> int:
                 candidates += [dict(h, eligible=False, reason=why("drawing_error", exc))
                                for h in heads]
                 continue
-            anns = meta.get("annotations", [])
             for head in heads:
                 try:
                     full = view_record(ctx, head["view"])
+                    mine = [a for a in anns if a.get("view") == head["view"]]
+                    rec = {k: full[k] for k in STAT_KEYS}
+                    rec.update(head)
+                    rec.update(tokens_view=n_tokens(full["target"]),
+                               n_annotations=len(mine),
+                               annotation_kinds=dict(Counter(a.get("kind") or "unknown"
+                                                             for a in mine)))
+                    rec["eligible"], rec["reason"] = eligibility(rec)
                 except Exception as exc:
                     per_family[fam]["view_error"] += 1
                     candidates.append(dict(head, eligible=False, reason=why("view_error", exc)))
                     continue
-                mine = [a for a in anns if a.get("view") == head["view"]]
-                rec = {k: full[k] for k in STAT_KEYS}
-                rec.update(head)
-                rec.update(tokens_view=n_tokens(full["target"]),
-                           n_annotations=len(mine),
-                           annotation_kinds=dict(Counter(a["kind"] for a in mine)))
-                rec["eligible"], rec["reason"] = eligibility(rec)
                 per_family[fam]["eligible"] += rec["eligible"]
                 per_family[fam]["L1"] += rec["eligible"] and rec["tokens_view"] <= budget
                 per_family[fam]["L2"] += rec["eligible"] and rec["tokens_view"] > budget
@@ -495,9 +522,11 @@ def main() -> int:
         items.append(it)
         masks[item_id] = {"crop_mask": rec["crop_mask"], "gt_mask": rec["gt_mask"]}
         guards[item_id] = derived[key].get("guards")
-    items_bytes = ("".join(json.dumps(it, ensure_ascii=False) + "\n" for it in items)).encode()
+    items_bytes = ("".join(json.dumps(it, ensure_ascii=False, allow_nan=False) + "\n"
+                          for it in items)).encode()
     (out / "items.jsonl").write_bytes(items_bytes)
-    cand_bytes = ("".join(json.dumps(c, ensure_ascii=False) + "\n" for c in candidates)).encode()
+    cand_bytes = ("".join(json.dumps(c, ensure_ascii=False, allow_nan=False) + "\n"
+                         for c in candidates)).encode()
     (out / "candidates.jsonl").write_bytes(cand_bytes)
 
     check = self_check(items, masks)
@@ -544,7 +573,8 @@ def main() -> int:
     }
     summary_path = Path(args.summary)
     summary_path.parent.mkdir(parents=True, exist_ok=True)
-    summary_path.write_text(json.dumps(summary, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    summary_path.write_text(json.dumps(summary, indent=1, ensure_ascii=False, allow_nan=False) + "\n",
+                            encoding="utf-8")
     for layer, info in layers.items():
         print(f"{layer:5s} n={info['n']:3d} tokens med {info['tokens_median']} max {info['tokens_max']} "
               f"upscale med {info['upscale_median']} max {info['upscale_max']} families {len(info['families'])}")

@@ -105,6 +105,18 @@ class ObtainTests(unittest.TestCase):
         # second call: file already there and still correct
         self.assertEqual(fd.obtain("key", out, seed_dir, expected), "kept")
 
+    def test_corrupt_existing_file_is_replaced_from_the_seed(self):
+        payload = os.urandom(2048)
+        expected = {"sha256": hashlib.sha256(payload).hexdigest(), "size": len(payload)}
+        seed_dir, out = self.base / "seed", self.base / "out"
+        seed_dir.mkdir()
+        (seed_dir / "key-test.parquet").write_bytes(payload)
+        dest = out / fd.TAG / "key" / "test-00000-of-00001.parquet"
+        dest.parent.mkdir(parents=True)
+        dest.write_bytes(b"corrupt")
+        self.assertEqual(fd.obtain("key", out, seed_dir, expected), "link")
+        self.assertEqual(fd.sha256_file(dest), expected["sha256"])
+
     def test_wrong_seed_is_rejected_before_any_download(self):
         (self.base / "seed").mkdir()
         (self.base / "seed" / "key-test.parquet").write_bytes(b"not the shard")

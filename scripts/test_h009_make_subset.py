@@ -73,7 +73,6 @@ class CropRuleTests(unittest.TestCase):
     def test_crop_box_is_all_view_ink_plus_margin(self):
         self.assertEqual(self.a["tight_box"], [49, 19, 151, 151])
         self.assertEqual(self.a["box"], [37, 7, 163, 163])          # 12 px on every side
-        self.assertEqual(self.a["ink_outside_box"], 0)
 
     def test_geometry_box_does_not_contain_the_dimension(self):
         """meta.views[].box is the geometry only: the rule may not fall back to it."""
@@ -119,7 +118,6 @@ class CropRuleTests(unittest.TestCase):
         is painted into the margin while the cropped PNG does not have it, so the truth itself
         loses score. This is what happens when meta.views[].box (geometry only) is used."""
         small = ms.view_record(self.ctx, "A", box_override=[49, 49, 151, 121])   # 102 x 72
-        self.assertGreater(small["ink_outside_box"], 0)
         self.assertLess(small["gt_gt_f1"], ms.GT_F1_MIN)
         self.assertLess(small["gt_gt_f1"], self.a["gt_gt_f1"])
         ink = ms.eval_render.svg_to_mask(small["target"], 512, 200)
@@ -196,6 +194,10 @@ class NegativeControlTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             ms.negative_guard(items, {"a__A": bad}, ms.GUARD_N)
 
+    def test_empty_draw_is_refused(self):
+        with self.assertRaises(SystemExit):
+            ms.negative_guard([], {}, ms.GUARD_N)
+
 
 class HelperTests(unittest.TestCase):
     def test_strip_images_removes_only_the_inset(self):
@@ -205,6 +207,8 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(ms.strip_images(paired), '<svg><path d="M0 0"/></svg>')
         clean = '<svg><path d="M0 0"/></svg>'
         self.assertEqual(ms.strip_images(clean), clean)
+        newline = '<svg><image\n  id="iso_inset" xlink:href="data:x"/><path d="M0 0"/></svg>'
+        self.assertEqual(ms.strip_images(newline), '<svg><path d="M0 0"/></svg>')
 
     def test_crop_box_clamps_to_the_page(self):
         m = np.zeros((10, 12), bool)
@@ -222,13 +226,33 @@ class HelperTests(unittest.TestCase):
         self.assertIsNone(ms.foreign_fraction(page, view, [3, 3, 4, 4]))
 
     def test_budget_follows_the_training_collator(self):
-        class CharTok:
+        class Tok:
+            """' SVG:' costs 2 tokens with the real tokenizer (ids [125430, 28])."""
             def encode(self, text, add_special_tokens=False):
-                return type("Ids", (), {"ids": list(range(len(text)))})()
+                n = {"<image>": 1, " SVG:": 2}.get(text, len(text))
+                return type("Ids", (), {"ids": list(range(n))})()
 
-        # [BOS] + 1057 image tokens + " SVG:" (5 chars) + target + [EOS], max 3072
-        self.assertEqual(ms.budget_tokens(CharTok()), 3072 - 1 - 1057 - 5 - 1)
+        # [BOS] + 1057 image tokens + " SVG:" (2) + target + [EOS], max 3072 -> budget 2011
+        self.assertEqual(ms.budget_tokens(Tok()), 2011)
+        self.assertEqual(ms.budget_tokens(Tok()), 3072 - 1 - 1057 - 2 - 1)
         self.assertEqual(ms.PROMPT, "<image> SVG:")
+        self.assertEqual(ms.PROMPT, ms.eval_render.PROMPT)
+
+    def test_budget_constants_match_train_lora(self):
+        """Drift guard: the frozen budget constants are the ones train_lora.py actually uses."""
+        import ast
+        tree = ast.parse((ROOT / "scripts" / "train_lora.py").read_text(encoding="utf-8"))
+        consts = {n.targets[0].id: n.value.value for n in tree.body
+                  if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)
+                  and isinstance(n.value, ast.Constant)}
+        self.assertEqual(consts.get("NUM_IMAGE_TOKENS"), ms.IMAGE_TOKENS)
+        defaults = [n.args[1].value for n in ast.walk(tree)
+                    if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                    and n.func.attr == "get" and len(n.args) >= 2
+                    and isinstance(n.args[0], ast.Constant) and n.args[0].value == "max_seq_len"
+                    and isinstance(n.args[1], ast.Constant)]
+        self.assertTrue(defaults)
+        self.assertTrue(all(d == ms.MAX_SEQ_LEN for d in defaults), defaults)
 
     def test_allocate_splits_equally_then_refills(self):
         self.assertEqual(ms.allocate(10, {"a": 10, "b": 10, "c": 1}), {"a": 5, "b": 4, "c": 1})
@@ -236,6 +260,26 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(ms.allocate(3, {"a": 0, "b": 7}), {"b": 3})
         self.assertEqual(ms.allocate(5, {}), {})
         self.assertEqual(ms.allocate(100, {"a": 3}), {"a": 3})      # never more than the pool
+
+
+class ReadMetaTests(unittest.TestCase):
+    def test_minimal_and_null_fields_are_tolerated(self):
+        fields, heads, anns = ms.read_meta('{"views": [{"name": "front", "box": [0, 0, 1, 1]}]}')
+        self.assertEqual(fields, {"projection": None})
+        self.assertEqual(heads, [{"view": "front", "view_kind": None, "geometry_box": [0, 0, 1, 1]}])
+        self.assertEqual(anns, [])
+        fields, heads, anns = ms.read_meta('{"drawing": {"projection": "third"}, '
+                                           '"views": [{"name": "a"}], "annotations": null, '
+                                           '"unrelated": 1}')
+        self.assertEqual(fields, {"projection": "third"})
+        self.assertEqual(anns, [])
+        _, _, anns = ms.read_meta('{"views": [], "annotations": [{"kind": "linear"}, null, 3]}')
+        self.assertEqual(anns, [{"kind": "linear"}])
+
+    def test_malformed_meta_raises(self):
+        for raw in ("not json", "[]", '{"views": [{"name": ""}]}', '{"views": [1]}'):
+            with self.assertRaises(Exception, msg=raw):
+                ms.read_meta(raw)
 
 
 class SelectTests(unittest.TestCase):

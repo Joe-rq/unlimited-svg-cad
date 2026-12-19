@@ -45,7 +45,6 @@
 1. **邻视图墨占比 ≤ 3%**：裁图框内、由别的视图或图框画出的墨 ÷ 框内全部墨。
 2. **真值对真值 line F1 ≥ 0.95**：裁出 PNG 的掩码对目标 SVG 的渲染（512 px / 2 px / ink 200，
    PNG 经 cairosvg 同一条路径缩放居中，两侧同构）。
-3. 视图内容没有被纸边裁掉。
 
 5,160 个视图里合格 **4,193**（81.3%）；被拒 967：邻视图墨 594、两者皆不达标 273、仅真值保真度 100。
 逐族数字见 `subset.json` 的 `candidates.by_family`。
@@ -61,7 +60,7 @@
 | L1 | 100 | 目标 ≤ 2,011 tokens（现行训练配置的 SVG 目标预算） | 主读数、决策规则 |
 | L2 | 20 | 目标 > 2,011 tokens | 只作描述与耗时 / 截断读数，**不进决策规则** |
 
-预算 2,011 的算法与 `train_lora.SvgCollator` 一致：3072 − 1 − 1057 − ` SVG:` 的 5 个文本 token − 1。
+预算 2,011 的算法与 `train_lora.SvgCollator` 一致：3072 − 1 − 1057 − ` SVG:` 的 2 个文本 token（真实 tokenizer，ids `[125430, 28]`）− 1。
 
 **预算内的选择偏差，有数**：合格视图里预算内 1,583 个、预算外 2,610 个；预算内平均 2.87 条标注 / 视图
 （12.8% 没有任何标注），预算外 6.03 条。**吊环螺栓、主连杆、翼形螺母三族预算内合格视图为 0**，L1 覆盖不到它们。
@@ -76,12 +75,13 @@
 | 目标 token 中位 / 最大 | 896 / 1,351 | 1,488.5 / 2,009 | 3,094.5 / 8,042 |
 | 输入放大倍数 中位 / 最大 | 5.1× / 11.4× | 3.9× / 13.7× | 3.1× / 7.8× |
 | 放大倍数分箱 ≤3× / 3–6× / >6× | 1 / 1 / 1 | 32 / 44 / 24 | 9 / 10 / 1 |
-| 带尺寸数字的视图 | 3 | 95 | 19 |
-| 每视图唯一数字尺寸串（中位 / 合计） | 1 / 3 | 2 / 283 | 3 / 93 |
+| 带尺寸文字的视图（`dim_token_recall` 有定义） | 3 | 95 | 19 |
+| 带数字尺寸 token 的视图（`dim_numeric_recall` 有定义） | 2 | 82 | 18 |
+| 每视图唯一数字尺寸 token 合计（中位） | 2（1） | 145（1） | 57（2） |
 | 真值对真值 F1 最小 | 0.9999 | 0.9595 | 0.9637 |
 
 `items.jsonl` SHA-256 `f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14`；
-`candidates.jsonl` SHA-256 `76ab46c31aae62e6e9a39acf5fe28bb4fea0476ccbe4d771273b937dc92989aa`。
+`candidates.jsonl` SHA-256 `cd234ff39fb85d90af4e3e6fcb6009b1043472f597426584e6a1aeecba4b22d7`。
 
 ## 评分口径（跑之前写死）
 
@@ -89,8 +89,9 @@
 
 - **A · line F1**：`eval_render.score_one(生成, 目标, 512, 2.0, 200)`，原样调用；不可渲染或无输出记 0；报全样本均值，附可渲染均值、中位、p10 / p90。
 - **B · 尺寸数字召回**：`h006_ood_score.text_metrics`（大写子串匹配，宽松、不看位置），参考集合是**目标 SVG 里尺寸组的文字**
-  （`<g id="d_…">`、`dN`、`dN_…`、参考尺寸 `r_…`；标题与剖切符号不算）。只在该视图带尺寸数字的件上有定义（L1 里是 95 件），
-  不可渲染的件记 0。
+  （`<g id="d_…">`、`dN`、`dN_…`、参考尺寸 `r_…`；标题与剖切符号不算）。只在该视图带数字尺寸 token 的件上有定义
+  （L1 里是 82 件；h006 的 numeric token 要求整串匹配 `^\d+(\.\d+)?$`，`Ø18` 这类带前缀的整串不算——95 个带尺寸文字的视图里
+  82 个有数字读数），不可渲染的件记 0。
 - 可渲染率。
 
 **诊断读数（不进决策规则）**：精确整串命中（尺寸文字 / 全部文字）、对全部文字的召回（h006 原口径）、几何层 F1
@@ -164,18 +165,20 @@ S1、S4 已满足；S2、S3 在冻结 commit 时满足；S5、S6 等推理。
 冒烟 3 件不入评。它们的输出**只许**用于下面两件事：
 
 1. **缩规模**：折算单件耗时 = 1,488 ÷（冒烟件生成 token 之和 ÷ 生成秒数之和）。折算值中位 **> 150 s** 时把 L1 缩到 60、L2 缩到 12
-   （推理脚本 `--limit-l1 60 --limit-l2 12`，按 `items.jsonl` 的冻结顺序取前 N；评分脚本 `--l1-plan 60`）。
+   （推理脚本 `--limit-l1 60 --limit-l2 12`，按 `items.jsonl` 的冻结顺序取前 N；评分脚本 `--l1-plan 60 --l2-plan 12`，
+   计分池同样只取冻结顺序的前 N 件——未跑的件不计入均值、也不算缺失）。
 2. **触发 K2** 停下。
 
 冒烟件的任何**质量读数**（F1、召回、目检印象）不得用于调整口径、阈值或子集。白名单之外的任何改动都等于重新冻结：
 另起一个 commit，并在 `implementation-notes.md` 的 Deviations 里写明改了什么、为什么。
 
-## 决策规则（阈值 Sato 2026-12-19；参考集合与两条守卫在冻结前细化，见 Deviations D7 / D11 / D12）
+## 决策规则（阈值 Sato 2026-12-19；参考集合、两条守卫与缩规模计分池在冻结前细化，见 Deviations D7 / D11 / D12 / D13 / D14）
 
-主读数取自 L1：**A** = line F1 全样本均值，**B** = 尺寸数字召回。
+主读数取自 L1：**A** = line F1 全样本均值，**B** = 尺寸数字召回（`dim_numeric_recall`）。
 
-先过守卫，任一不满足即 **不确定**：L1 有生成结果的件数 < 计划规模的 90%；L1 带尺寸数字的件数 < 60；
-A 或 B 无定义。
+先过守卫，任一不满足即 **不确定**：L1 有生成结果的件数 < 计划规模的 90%（计划 100 → 90 件，缩到 60 → 54 件）；
+L1 带数字尺寸 token 的件数 < 计划规模的 60%（计划 100 → 60 件，缩到 60 → 36 件）；A 或 B 无定义。两项门槛都按计划规模算、
+向上取整。
 
 | 档 | 条件 | 对应的取舍 |
 |---|---|---|
@@ -227,9 +230,9 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --
 # 评分（推理结果取回后）
 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy \
     python -I scripts/h009_score.py --subset data/draftforge-subset --gen-dir <结果>/gen \
-    --out docs/experiments/exp003-dimensioned-baseline/scores.json [--l1-plan 60]
+    --out docs/experiments/exp003-dimensioned-baseline/scores.json [--l1-plan 60 --l2-plan 12]
 
-# 回归测试（72 项，$0）
+# 回归测试（92 项，$0）
 uv run --no-project python scripts/test_h009_fetch.py
 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with "tokenizers<1" python scripts/test_h009_make_subset.py
 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy python scripts/test_h009_score.py
