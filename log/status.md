@@ -1,6 +1,6 @@
 # 当前状态
 
-最近更新：2026-12-19 晚（#32 h009 基线：CPU 侧就绪，待评审、冻结与 GPU 推理）
+最近更新：2026-12-19 深夜（#32 h009 基线：评审两轮完成、判据已冻结 `4d98af5`，待推送开 PR 与 GPU 冒烟）
 
 只放当前状态：每轮工作结束覆盖更新，不追加历史，全文不超过 200 行。历史看 git log，工程接续看 `state/board.md`。
 
@@ -40,7 +40,7 @@
 
 ## 阻塞与下一步
 
-- **#32 h009 基线（当前主线）**：CPU 侧完成；待 simplify / pr-ready / 双谱系评审 → 冻结 commit → 推送开 PR → 魔搭 GPU（Sato 起实例；估 3–8 h，冒烟 3 件后按白名单定规模）。未验证：魔搭剩余额度与免费池、评审 harness 可用性、单件 GPU 耗时。基线读数出来前不开 #33 以外的任何新工作。
+- **#32 h009 基线（当前主线）**：CPU 侧完成并评审收口（pr-ready 三视角 + 双谱系两轮；预算 ≤2 轮到顶，Sato 带登记限制放行）；判据冻结 `4d98af5` + 收据 `3b374d4`，分支 `h009-baseline` 待推送开 PR。下一步：Sato 起魔搭免费 GPU 实例 → 冒烟 3 件（本地 `h009_score.py --layers smoke` 判 K2）→ 按吞吐 r 定全量或缩规模（L1 60 / L2 12）→ 全量 → 评分回填 exp003 与 issue #32。未验证：魔搭剩余额度与免费池、单件 GPU 耗时、真实包在远端的端到端运行。
 - **已拍板（2026-12-19，Sato，6/6 全选 A）**：转向 DraftForge，先跑有界基线（#32），读数决定「图 → 矢量」基准立不立项；训练探针做、排在基线之后（#35）；只取测试分片；方向文件已改（`.42cog/intent.md` 6 处、`brief.md` 5 处，仍是「LoRA 训练」旧口径的项目名 / meta / cog / README / 技术报告未动）；不走 Onshape（#27 扩量暂缓）；认可更正记录。详见 `docs/research/003_dimensioned-drawing-dataset/decision.md`。基线出数前不取训练分片、不开训练。
 - **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑；#25 固定测试集计时已用魔搭免费 GPU（HF 兼容入口）完成（36/36 可渲染、mean F1 0.972918、severe 0、e2e P50/P95 41.73/120.17 s，`runs/h007/bench_confirm_modelscope.json`），vLLM 部署路径计时仍待额度恢复。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。
 - **#29 DXF 导出（2026-12-17，未提交）**：`scripts/svg_to_dxf.py` + `scripts/verify_dxf_export.py` + 20 项测试 + `runs/h008/dxf_acceptance.json`/`dxf_samples`；h007 接入 `POST /api/result/{cid}/dxf` 与界面按钮（未通过显示风险并保留 SVG）。#29 保持 OPEN 待 CAD 软件人工抽查；#25 魔搭补测包已打包待 Sato 起实例。
