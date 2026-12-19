@@ -1,0 +1,62 @@
+{
+ "schema": "exp002-tokens-v1",
+ "tokenizer": "baidu/Unlimited-SVG tokenizer.json (public), sha256 prefix 1c48b414abc79b69, tokenizers<1.0, add_special_tokens=False",
+ "budget": {
+  "max_seq_len": 3072,
+  "bos_eos": 2,
+  "image_tokens": 1057,
+  "prompt_text_tokens": 2,
+  "svg_target_budget": 2011
+ },
+ "cadvg_gt_heldout_local": {
+  "n": 49,
+  "min": 99,
+  "median": 282,
+  "max": 1082,
+  "n_over_budget": 0
+ },
+ "exp002_synthetic_full_sheet": {
+  "n": 10,
+  "min": 1291,
+  "median": 1783,
+  "max": 2655,
+  "n_over_budget": 1
+ },
+ "exp002_real_full_sheet_pymupdf": {
+  "n": 20,
+  "min": 930,
+  "median": 4244,
+  "max": 32228,
+  "n_over_budget": 15
+ },
+ "draftforge_disc_test": {
+  "full_sheet": {
+   "n": 10,
+   "min": 5475,
+   "median": 7887,
+   "max": 9822,
+   "n_over_budget": 10
+  },
+  "full_sheet_compact": {
+   "n": 10,
+   "min": 5189,
+   "median": 7577,
+   "max": 9473,
+   "n_over_budget": 10
+  },
+  "single_view": {
+   "n": 20,
+   "min": 1546,
+   "median": 3373,
+   "max": 6702,
+   "n_over_budget": 10
+  },
+  "single_view_compact": {
+   "n": 20,
+   "min": 1428,
+   "median": 3205,
+   "max": 6468,
+   "n_over_budget": 10
+  }
+ }
+}

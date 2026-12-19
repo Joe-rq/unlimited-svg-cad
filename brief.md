@@ -4,34 +4,29 @@
 
 ## 要回答什么问题
 
-为百度 Unlimited-SVG 做机械 CAD 工程图方向的 LoRA 后训练，让它把单视图机械工程图转成结构准确、可编辑的 SVG。先单视图（等轴测 FrontTopRight）跑通，再扩展到多视图。
+让百度 Unlimited-SVG 把带尺寸标注的机械工程图转成结构准确、可编辑的 SVG，要回答三问：底模离得多远（#32）？尺寸怎么量才算对（#33）？在 DraftForge 上做一次有界后训练能学到多少（#35）？
 
 ## 答案以什么为准
 
-三件缺一，方向就没落到实处：
-
-1. held-out 图纸上生成 SVG 与真值渲染图的几何/结构相似度（渲染后比对，不只看 loss）；
-2. 一次 run 的 Modal 花费在 $30/月额度内；
-3. pilot 5k 的 10 步冒烟 loss 下降。
-
-真相源排序（冲突时信谁）：本地实测（verifier 与渲染对比）> CAD-VGDrawing 原始 SVG/PNG 与 DeepCAD 来源 > Unlimited-SVG 官方 README 与 HF config > Modal 官方定价页。
+同 `.42cog/intent.md` 的「怎么算数」与「真相源与权重」；冲突时以 intent 为准。
 
 每条假设自己的判据写在它的 `prereg.md` 里；这里只写整个项目共用的那条底线。
 
 ## 做到哪为止
 
-v1.a 冒烟（10 步）→ v1.b pilot 5k（500 步）→ v1.c 20k（第一个真正可评的 adapter）→ 技术报告一篇。
+基线（#32）→ 尺寸级指标（#33）→ 评测基准是否立项（看基线读数）→ 有界训练探针（#35）→ 技术报告更新。
 
 | 暂不纳入的事 | 缘由 |
 |---|---|
 | 全量微调 | AdamW 要 50GB+ 显存，不在 $30/月预算内，只做 LoRA |
 | 用 T4 训练 | 16GB 预期 OOM |
-| 带尺寸标注的真实机加工图纸 | CAD-VGDrawing 里没有这类数据，需另建渲染管线，另立项 |
+| 自建带尺寸标注的数据集与生成管线 | 已有 DraftForge（CC BY 4.0），只做它没覆盖的部分 |
+| 真实图纸的规模化扩充（如 Onshape） | 公开可核实、许可清楚的只有约 20 张；走 Onshape 要账号与 API 协议，暂不做 |
 | 真实病人或真实市场数据 | 与本项目无关，且是红线 |
 
 ## 手头有什么、受什么限制
 
-- 材料与数据：CAD-VGDrawing svg_raw.zip（442MB，157,591 模型 × 4 视图，已在 Lenovo PC）；Unlimited-SVG 源码与权重（HF，6.67GB）；MolSeek-OCR / star-vector 等参考实现（`resources/`，只读借鉴）。
+- 材料与数据：CAD-VGDrawing svg_raw.zip（442MB，157,591 模型 × 4 视图，已在 Lenovo PC）；DraftForge（HF，CC BY 4.0，先取测试分片）；Voron 图纸 20 张（GPL-3.0）；Unlimited-SVG 源码与权重（HF，6.67GB）；MolSeek-OCR / star-vector 等参考实现（`resources/`，只读借鉴）。
 - 工具与环境：Lenovo PC（Modal CLI 已登录，xinlanlove123）+ Modal L4/A100；本地三台机器都没有 CUDA，训练只能走 Modal。
 - 时间：Santa 与 Gemma 截止在即，SVG 项目穿插推进。
 - 经费与算力：Modal $30/月免费额度；冒烟约 $0.05–0.1，pilot 5k 约 $0.86（L4 估计，待实测）。

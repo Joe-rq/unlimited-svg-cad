@@ -6,3 +6,5 @@
 | 编号 | 日期 | 标题 |
 |------|------|------|
 | [001](001_github-refs/) | 2026-12-01 | 选哪些 GitHub 项目作为 Unlimited-SVG CAD LoRA 训练的参考 |
+| [002](002_figure-writing-guides/) | 2026-12-18 | figure-guide 与 writing-guide 对本项目有何参考价值 |
+| [003](003_dimensioned-drawing-dataset/) | 2026-12-19 | 项目下一段是否转向：做含文字与尺寸标注的工程图矢量真值数据集与生成质检管线，后训练降为验证探针 |

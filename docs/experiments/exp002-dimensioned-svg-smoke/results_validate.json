@@ -1,0 +1,795 @@
+{
+ "schema": "exp002-validate-summary-v1",
+ "synth": {
+  "n": 10,
+  "all_xml_valid": true,
+  "all_renderable": true,
+  "text_count_matches_annotation": true,
+  "dims_total": 73,
+  "consistency_ok": 73,
+  "consistency_n": 73,
+  "structure_issues_full": 234,
+  "structure_issues_geometry_only": 70,
+  "structure_all_evaluable": true,
+  "dxf_verify_passed": 10,
+  "dxf_dims_found": 73,
+  "path_commands": {
+   "min": 48,
+   "median": 84,
+   "max": 176
+  },
+  "svg_chars": {
+   "min": 3919,
+   "median": 5077,
+   "max": 7176
+  }
+ },
+ "real": {
+  "n": 20,
+  "files_with_text": 20,
+  "line_f1_full_median": 0.9533682997874237,
+  "line_f1_full_min": 0.7582697230390955,
+  "line_f1_geometry_only_median": 0.9998952331063384,
+  "line_f1_geometry_only_min": 0.8497081762418245,
+  "structure_issues_geometry_only": 8514
+ },
+ "synth_rows": [
+  {
+   "part": "boss_plate",
+   "xml_valid": true,
+   "n_text": 16,
+   "n_dims_expected": 8,
+   "n_dims_annotated": 8,
+   "consistency_ok": 8,
+   "consistency_n": 8,
+   "consistency_fail": [],
+   "structure_full": {
+    "evaluable": true,
+    "n_issues": 20,
+    "by_type": {
+     "duplicate_segments": 8,
+     "endpoint_gap": 10,
+     "endpoint_off_segment": 2
+    }
+   },
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 3,
+    "by_type": {
+     "duplicate_segments": 3
+    }
+   },
+   "renderable": true,
+   "svg_chars": 5066,
+   "seconds": 0.068,
+   "path_commands": 80,
+   "dxf": {
+    "verify_passed": true,
+    "n_dims": 8,
+    "dims_found_in_dxf": 8,
+    "n_text_entities": 16
+   }
+  },
+  {
+   "part": "cbore_plate",
+   "xml_valid": true,
+   "n_text": 16,
+   "n_dims_expected": 8,
+   "n_dims_annotated": 8,
+   "consistency_ok": 8,
+   "consistency_n": 8,
+   "consistency_fail": [],
+   "structure_full": {
+    "evaluable": true,
+    "n_issues": 27,
+    "by_type": {
+     "contour_gap": 4,
+     "duplicate_segments": 9,
+     "endpoint_gap": 12,
+     "endpoint_off_segment": 2
+    }
+   },
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 7,
+    "by_type": {
+     "contour_gap": 4,
+     "duplicate_segments": 3
+    }
+   },
+   "renderable": true,
+   "svg_chars": 5641,
+   "seconds": 0.069,
+   "path_commands": 104,
+   "dxf": {
+    "verify_passed": true,
+    "n_dims": 8,
+    "dims_found_in_dxf": 8,
+    "n_text_entities": 16
+   }
+  },
+  {
+   "part": "flange",
+   "xml_valid": true,
+   "n_text": 16,
+   "n_dims_expected": 8,
+   "n_dims_annotated": 8,
+   "consistency_ok": 8,
+   "consistency_n": 8,
+   "consistency_fail": [],
+   "structure_full": {
+    "evaluable": true,
+    "n_issues": 29,
+    "by_type": {
+     "contour_gap": 8,
+     "duplicate_segments": 7,
+     "endpoint_gap": 12,
+     "endpoint_off_segment": 2
+    }
+   },
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 14,
+    "by_type": {
+     "contour_gap": 8,
+     "duplicate_segments": 2,
+     "endpoint_gap": 4
+    }
+   },
+   "renderable": true,
+   "svg_chars": 7176,
+   "seconds": 0.203,
+   "path_commands": 176,
+   "dxf": {
+    "verify_passed": true,
+    "n_dims": 8,
+    "dims_found_in_dxf": 8,
+    "n_text_entities": 16
+   }
+  },
+  {
+   "part": "hex_spacer",
+   "xml_valid": true,
+   "n_text": 15,
+   "n_dims_expected": 7,
+   "n_dims_annotated": 7,
+   "consistency_ok": 7,
+   "consistency_n": 7,
+   "consistency_fail": [],
+   "structure_full": {
+    "evaluable": true,
+    "n_issues": 19,
+    "by_type": {
+     "duplicate_segments": 5,
+     "endpoint_gap": 12,
+     "endpoint_off_segment": 2
+    }
+   },
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 6,
+    "by_type": {
+     "duplicate_segments": 2,
+     "endpoint_gap": 4
+    }
+   },
+   "renderable": true,
+   "svg_chars": 4923,
+   "seconds": 0.043,
+   "path_commands": 74,
+   "dxf": {
+    "verify_passed": true,
+    "n_dims": 7,
+    "dims_found_in_dxf": 7,
+    "n_text_entities": 15
+   }
+  },
+  {
+   "part": "lbracket",
+   "xml_valid": true,
+   "n_text": 15,
+   "n_dims_expected": 7,
+   "n_dims_annotated": 7,
+   "consistency_ok": 7,
+   "consistency_n": 7,
+   "consistency_fail": [],
+   "structure_full": {
+    "evaluable": true,
+    "n_issues": 29,
+    "by_type": {
+     "contour_gap": 4,
+     "duplicate_segments": 9,
+     "endpoint_gap": 14,
+     "endpoint_off_segment": 2
+    }
+   },
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 11,
+    "by_type": {
+     "contour_gap": 4,
+     "duplicate_segments": 6,
+     "endpoint_off_segment": 1
+    }
+   },
+   "renderable": true,
+   "svg_chars": 4683,
+   "seconds": 0.04,
+   "path_commands": 76,
+   "dxf": {
+    "verify_passed": true,
+    "n_dims": 7,
+    "dims_found_in_dxf": 7,
+    "n_text_entities": 15
+   }
+  },
+  {
+   "part": "plate4",
+   "xml_valid": true,
+   "n_text": 15,
+   "n_dims_expected": 7,
+   "n_dims_annotated": 7,
+   "consistency_ok": 7,
+   "consistency_n": 7,
+   "consistency_fail": [],
+   "structure_full": {
+    "evaluable": true,
+    "n_issues": 30,
+    "by_type": {
+     "contour_gap": 8,
+     "duplicate_segments": 5,
+     "endpoint_gap": 12,
+     "endpoint_off_segment": 5
+    }
+   },
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 10,
+    "by_type": {
+     "contour_gap": 8,
+     "duplicate_segments": 2
+    }
+   },
+   "renderable": true,
+   "svg_chars": 5105,
+   "seconds": 0.061,
+   "path_commands": 88,
+   "dxf": {
+    "verify_passed": true,
+    "n_dims": 7,
+    "dims_found_in_dxf": 7,
+    "n_text_entities": 15
+   }
+  },
+  {
+   "part": "shaft",
+   "xml_valid": true,
+   "n_text": 16,
+   "n_dims_expected": 8,
+   "n_dims_annotated": 8,
+   "consistency_ok": 8,
+   "consistency_n": 8,
+   "consistency_fail": [],
+   "structure_full": {
+    "evaluable": true,
+    "n_issues": 18,
+    "by_type": {
+     "duplicate_segments": 10,
+     "endpoint_gap": 6,
+     "endpoint_off_segment": 2
+    }
+   },
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 4,
+    "by_type": {
+     "duplicate_segments": 4
+    }
+   },
+   "renderable": true,
+   "svg_chars": 5191,
+   "seconds": 0.075,
+   "path_commands": 84,
+   "dxf": {
+    "verify_passed": true,
+    "n_dims": 8,
+    "dims_found_in_dxf": 8,
+    "n_text_entities": 16
+   }
+  },
+  {
+   "part": "slot_block",
+   "xml_valid": true,
+   "n_text": 15,
+   "n_dims_expected": 7,
+   "n_dims_annotated": 7,
+   "consistency_ok": 7,
+   "consistency_n": 7,
+   "consistency_fail": [],
+   "structure_full": {
+    "evaluable": true,
+    "n_issues": 22,
+    "by_type": {
+     "contour_gap": 4,
+     "duplicate_segments": 5,
+     "endpoint_gap": 12,
+     "endpoint_off_segment": 1
+    }
+   },
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 6,
+    "by_type": {
+     "contour_gap": 4,
+     "duplicate_segments": 2
+    }
+   },
+   "renderable": true,
+   "svg_chars": 5077,
+   "seconds": 0.057,
+   "path_commands": 100,
+   "dxf": {
+    "verify_passed": true,
+    "n_dims": 7,
+    "dims_found_in_dxf": 7,
+    "n_text_entities": 15
+   }
+  },
+  {
+   "part": "uchannel",
+   "xml_valid": true,
+   "n_text": 14,
+   "n_dims_expected": 6,
+   "n_dims_annotated": 6,
+   "consistency_ok": 6,
+   "consistency_n": 6,
+   "consistency_fail": [],
+   "structure_full": {
+    "evaluable": true,
+    "n_issues": 23,
+    "by_type": {
+     "duplicate_segments": 4,
+     "endpoint_gap": 13,
+     "endpoint_off_segment": 6
+    }
+   },
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 7,
+    "by_type": {
+     "duplicate_segments": 1,
+     "endpoint_off_segment": 6
+    }
+   },
+   "renderable": true,
+   "svg_chars": 3919,
+   "seconds": 0.026,
+   "path_commands": 48,
+   "dxf": {
+    "verify_passed": true,
+    "n_dims": 6,
+    "dims_found_in_dxf": 6,
+    "n_text_entities": 14
+   }
+  },
+  {
+   "part": "washer",
+   "xml_valid": true,
+   "n_text": 15,
+   "n_dims_expected": 7,
+   "n_dims_annotated": 7,
+   "consistency_ok": 7,
+   "consistency_n": 7,
+   "consistency_fail": [],
+   "structure_full": {
+    "evaluable": true,
+    "n_issues": 17,
+    "by_type": {
+     "duplicate_segments": 8,
+     "endpoint_gap": 8,
+     "endpoint_off_segment": 1
+    }
+   },
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 2,
+    "by_type": {
+     "duplicate_segments": 2
+    }
+   },
+   "renderable": true,
+   "svg_chars": 4440,
+   "seconds": 0.08,
+   "path_commands": 56,
+   "dxf": {
+    "verify_passed": true,
+    "n_dims": 7,
+    "dims_found_in_dxf": 7,
+    "n_text_entities": 15
+   }
+  }
+ ],
+ "real_rows": [
+  {
+   "file": "trident-buildplate-250.svg",
+   "n_text": 58,
+   "gt_text": 0,
+   "gt_use": 708,
+   "line_f1_full": 0.9818593197782415,
+   "line_f1_geometry_only": 1.0,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 1212,
+    "by_type": {
+     "contour_gap": 201,
+     "duplicate_segments": 133,
+     "endpoint_gap": 299,
+     "endpoint_off_segment": 171,
+     "open_contour_not_closed": 408
+    }
+   }
+  },
+  {
+   "file": "trident-buildplate-300.svg",
+   "n_text": 58,
+   "gt_text": 0,
+   "gt_use": 709,
+   "line_f1_full": 0.9807564373413212,
+   "line_f1_geometry_only": 1.0,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 1205,
+    "by_type": {
+     "contour_gap": 205,
+     "duplicate_segments": 132,
+     "endpoint_gap": 300,
+     "endpoint_off_segment": 170,
+     "open_contour_not_closed": 398
+    }
+   }
+  },
+  {
+   "file": "trident-buildplate-350.svg",
+   "n_text": 58,
+   "gt_text": 0,
+   "gt_use": 708,
+   "line_f1_full": 0.9815569924576911,
+   "line_f1_geometry_only": 1.0,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 1306,
+    "by_type": {
+     "contour_gap": 202,
+     "duplicate_segments": 129,
+     "endpoint_gap": 279,
+     "endpoint_off_segment": 172,
+     "open_contour_not_closed": 524
+    }
+   }
+  },
+  {
+   "file": "v0-bottom-panel.svg",
+   "n_text": 5,
+   "gt_text": 0,
+   "gt_use": 39,
+   "line_f1_full": 0.8839137645107795,
+   "line_f1_geometry_only": 0.8827037773359842,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 92,
+    "by_type": {
+     "arc_distorted": 3,
+     "contour_gap": 32,
+     "duplicate_segments": 18,
+     "endpoint_gap": 25,
+     "endpoint_off_segment": 1,
+     "open_contour_not_closed": 13
+    }
+   }
+  },
+  {
+   "file": "v0-buildplate.svg",
+   "n_text": 9,
+   "gt_text": 0,
+   "gt_use": 143,
+   "line_f1_full": 0.9129688595063213,
+   "line_f1_geometry_only": 0.8733457294963284,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 102,
+    "by_type": {
+     "contour_gap": 16,
+     "duplicate_segments": 24,
+     "endpoint_gap": 19,
+     "endpoint_off_segment": 13,
+     "open_contour_not_closed": 30
+    }
+   }
+  },
+  {
+   "file": "v0-deck-panel.svg",
+   "n_text": 9,
+   "gt_text": 0,
+   "gt_use": 77,
+   "line_f1_full": 0.915041980353762,
+   "line_f1_geometry_only": 0.9878454310096846,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 94,
+    "by_type": {
+     "arc_distorted": 2,
+     "contour_gap": 15,
+     "duplicate_segments": 35,
+     "endpoint_gap": 13,
+     "endpoint_off_segment": 12,
+     "open_contour_not_closed": 17
+    }
+   }
+  },
+  {
+   "file": "v0-front-door.svg",
+   "n_text": 3,
+   "gt_text": 0,
+   "gt_use": 26,
+   "line_f1_full": 0.7582697230390955,
+   "line_f1_geometry_only": 0.8497081762418245,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 20,
+    "by_type": {
+     "contour_gap": 4,
+     "duplicate_segments": 8,
+     "endpoint_gap": 4,
+     "open_contour_not_closed": 4
+    }
+   }
+  },
+  {
+   "file": "v0-hotend-mount.svg",
+   "n_text": 20,
+   "gt_text": 0,
+   "gt_use": 115,
+   "line_f1_full": 0.9282098331827371,
+   "line_f1_geometry_only": 0.8594070626961915,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 156,
+    "by_type": {
+     "arc_distorted": 2,
+     "contour_gap": 47,
+     "duplicate_segments": 34,
+     "endpoint_gap": 9,
+     "endpoint_off_segment": 29,
+     "open_contour_not_closed": 35
+    }
+   }
+  },
+  {
+   "file": "v0-lower-rear-panel.svg",
+   "n_text": 3,
+   "gt_text": 0,
+   "gt_use": 29,
+   "line_f1_full": 0.911004206846102,
+   "line_f1_geometry_only": 1.0,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 24,
+    "by_type": {
+     "contour_gap": 4,
+     "duplicate_segments": 8,
+     "endpoint_gap": 4,
+     "endpoint_off_segment": 4,
+     "open_contour_not_closed": 4
+    }
+   }
+  },
+  {
+   "file": "v0-mid-panel.svg",
+   "n_text": 10,
+   "gt_text": 0,
+   "gt_use": 76,
+   "line_f1_full": 0.9268476621417798,
+   "line_f1_geometry_only": 1.0,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 177,
+    "by_type": {
+     "contour_gap": 53,
+     "duplicate_segments": 41,
+     "endpoint_gap": 24,
+     "endpoint_off_segment": 32,
+     "open_contour_not_closed": 27
+    }
+   }
+  },
+  {
+   "file": "v0-motor-panel.svg",
+   "n_text": 9,
+   "gt_text": 0,
+   "gt_use": 69,
+   "line_f1_full": 0.9220343081904715,
+   "line_f1_geometry_only": 0.9995129079396006,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 59,
+    "by_type": {
+     "arc_distorted": 1,
+     "duplicate_segments": 30,
+     "endpoint_gap": 6,
+     "endpoint_off_segment": 6,
+     "open_contour_not_closed": 16
+    }
+   }
+  },
+  {
+   "file": "v0-side-panel.svg",
+   "n_text": 3,
+   "gt_text": 0,
+   "gt_use": 26,
+   "line_f1_full": 0.82963705355164,
+   "line_f1_geometry_only": 0.8526542420776425,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 20,
+    "by_type": {
+     "contour_gap": 4,
+     "duplicate_segments": 8,
+     "endpoint_gap": 4,
+     "open_contour_not_closed": 4
+    }
+   }
+  },
+  {
+   "file": "v0-tophat-panels.svg",
+   "n_text": 8,
+   "gt_text": 0,
+   "gt_use": 82,
+   "line_f1_full": 0.8370122046974351,
+   "line_f1_geometry_only": 0.9390563564875491,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 45,
+    "by_type": {
+     "contour_gap": 8,
+     "duplicate_segments": 16,
+     "endpoint_gap": 8,
+     "endpoint_off_segment": 5,
+     "open_contour_not_closed": 8
+    }
+   }
+  },
+  {
+   "file": "v0-upper-rear-panel.svg",
+   "n_text": 3,
+   "gt_text": 0,
+   "gt_use": 27,
+   "line_f1_full": 0.9533682997874237,
+   "line_f1_geometry_only": 1.0,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 22,
+    "by_type": {
+     "contour_gap": 3,
+     "duplicate_segments": 8,
+     "endpoint_gap": 4,
+     "endpoint_off_segment": 3,
+     "open_contour_not_closed": 4
+    }
+   }
+  },
+  {
+   "file": "v2-back-panel.svg",
+   "n_text": 4,
+   "gt_text": 0,
+   "gt_use": 46,
+   "line_f1_full": 0.9998133283554228,
+   "line_f1_geometry_only": 1.0,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 61,
+    "by_type": {
+     "contour_gap": 20,
+     "duplicate_segments": 1,
+     "endpoint_gap": 31,
+     "endpoint_off_segment": 1,
+     "open_contour_not_closed": 8
+    }
+   }
+  },
+  {
+   "file": "v2-bottom-panel.svg",
+   "n_text": 7,
+   "gt_text": 0,
+   "gt_use": 52,
+   "line_f1_full": 1.0,
+   "line_f1_geometry_only": 1.0,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 48,
+    "by_type": {
+     "contour_gap": 19,
+     "duplicate_segments": 1,
+     "endpoint_gap": 11,
+     "endpoint_off_segment": 4,
+     "open_contour_not_closed": 13
+    }
+   }
+  },
+  {
+   "file": "v2-buildplate-250.svg",
+   "n_text": 59,
+   "gt_text": 0,
+   "gt_use": 723,
+   "line_f1_full": 0.9820769547223648,
+   "line_f1_geometry_only": 0.9998907462034305,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 1213,
+    "by_type": {
+     "contour_gap": 196,
+     "duplicate_segments": 122,
+     "endpoint_gap": 298,
+     "endpoint_off_segment": 165,
+     "open_contour_not_closed": 432
+    }
+   }
+  },
+  {
+   "file": "v2-buildplate-300.svg",
+   "n_text": 59,
+   "gt_text": 0,
+   "gt_use": 725,
+   "line_f1_full": 0.982587714420931,
+   "line_f1_geometry_only": 0.9998952331063384,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 1211,
+    "by_type": {
+     "contour_gap": 199,
+     "duplicate_segments": 120,
+     "endpoint_gap": 295,
+     "endpoint_off_segment": 165,
+     "open_contour_not_closed": 432
+    }
+   }
+  },
+  {
+   "file": "v2-buildplate-350.svg",
+   "n_text": 59,
+   "gt_text": 0,
+   "gt_use": 726,
+   "line_f1_full": 0.983128270723229,
+   "line_f1_geometry_only": 0.9998939667055455,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 1226,
+    "by_type": {
+     "contour_gap": 200,
+     "duplicate_segments": 123,
+     "endpoint_gap": 304,
+     "endpoint_off_segment": 167,
+     "open_contour_not_closed": 432
+    }
+   }
+  },
+  {
+   "file": "v2-deck-panel.svg",
+   "n_text": 14,
+   "gt_text": 0,
+   "gt_use": 67,
+   "line_f1_full": 0.9998468371879308,
+   "line_f1_geometry_only": 1.0,
+   "structure_geometry_only": {
+    "evaluable": true,
+    "n_issues": 221,
+    "by_type": {
+     "contour_gap": 70,
+     "duplicate_segments": 5,
+     "endpoint_gap": 88,
+     "endpoint_off_segment": 29,
+     "open_contour_not_closed": 29
+    }
+   }
+  }
+ ]
+}

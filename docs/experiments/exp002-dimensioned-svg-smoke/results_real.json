@@ -1,0 +1,301 @@
+{
+ "schema": "exp002-real-summary-v1",
+ "pymupdf": "2.2",
+ "n_files": 20,
+ "files_with_text": 20,
+ "n_text_spans_total": 458,
+ "tag_counts_over_all_spans": {
+  "other": 263,
+  "numeric": 155,
+  "keyword": 36,
+  "thread": 6,
+  "diameter": 1
+ },
+ "share_dimension_like": {
+  "min": 0.3448,
+  "median": 0.5714,
+  "max": 1.0
+ },
+ "n_glyph_glitch_spans_total": 18,
+ "top_fonts": {
+  "Play": 167,
+  "CIDFont+F1": 162,
+  "CenturyGothic": 74,
+  "ArialMT": 25,
+  "AIGDT": 15,
+  "CIDFont+F2": 15
+ },
+ "files": [
+  {
+   "file": "trident-buildplate-250.pdf",
+   "n_paths": 787,
+   "n_text_spans": 58,
+   "n_dimension_like": 20,
+   "share_dimension_like": 0.3448,
+   "n_glyph_glitch_spans": 3,
+   "svg_chars": 82453,
+   "seconds": 0.013,
+   "fonts": [
+    "Play",
+    "AIGDT"
+   ]
+  },
+  {
+   "file": "trident-buildplate-300.pdf",
+   "n_paths": 778,
+   "n_text_spans": 58,
+   "n_dimension_like": 20,
+   "share_dimension_like": 0.3448,
+   "n_glyph_glitch_spans": 3,
+   "svg_chars": 81514,
+   "seconds": 0.01,
+   "fonts": [
+    "Play",
+    "AIGDT"
+   ]
+  },
+  {
+   "file": "trident-buildplate-350.pdf",
+   "n_paths": 909,
+   "n_text_spans": 58,
+   "n_dimension_like": 20,
+   "share_dimension_like": 0.3448,
+   "n_glyph_glitch_spans": 3,
+   "svg_chars": 93809,
+   "seconds": 0.011,
+   "fonts": [
+    "Play",
+    "AIGDT"
+   ]
+  },
+  {
+   "file": "v0-bottom-panel.pdf",
+   "n_paths": 27,
+   "n_text_spans": 5,
+   "n_dimension_like": 4,
+   "share_dimension_like": 0.8,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 7455,
+   "seconds": 0.001,
+   "fonts": [
+    "CenturyGothic"
+   ]
+  },
+  {
+   "file": "v0-buildplate.pdf",
+   "n_paths": 37,
+   "n_text_spans": 9,
+   "n_dimension_like": 4,
+   "share_dimension_like": 0.4444,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 10196,
+   "seconds": 0.002,
+   "fonts": [
+    "CenturyGothic"
+   ]
+  },
+  {
+   "file": "v0-deck-panel.pdf",
+   "n_paths": 19,
+   "n_text_spans": 9,
+   "n_dimension_like": 7,
+   "share_dimension_like": 0.7778,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 7772,
+   "seconds": 0.001,
+   "fonts": [
+    "CenturyGothic"
+   ]
+  },
+  {
+   "file": "v0-front-door.pdf",
+   "n_paths": 7,
+   "n_text_spans": 3,
+   "n_dimension_like": 2,
+   "share_dimension_like": 0.6667,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 2275,
+   "seconds": 0.001,
+   "fonts": [
+    "CenturyGothic",
+    "Play"
+   ]
+  },
+  {
+   "file": "v0-hotend-mount.pdf",
+   "n_paths": 45,
+   "n_text_spans": 20,
+   "n_dimension_like": 10,
+   "share_dimension_like": 0.5,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 30412,
+   "seconds": 0.003,
+   "fonts": [
+    "CenturyGothic"
+   ]
+  },
+  {
+   "file": "v0-lower-rear-panel.pdf",
+   "n_paths": 7,
+   "n_text_spans": 3,
+   "n_dimension_like": 2,
+   "share_dimension_like": 0.6667,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 2299,
+   "seconds": 0.001,
+   "fonts": [
+    "CenturyGothic",
+    "Play"
+   ]
+  },
+  {
+   "file": "v0-mid-panel.pdf",
+   "n_paths": 30,
+   "n_text_spans": 10,
+   "n_dimension_like": 10,
+   "share_dimension_like": 1.0,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 12393,
+   "seconds": 0.002,
+   "fonts": [
+    "CenturyGothic"
+   ]
+  },
+  {
+   "file": "v0-motor-panel.pdf",
+   "n_paths": 19,
+   "n_text_spans": 9,
+   "n_dimension_like": 8,
+   "share_dimension_like": 0.8889,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 8403,
+   "seconds": 0.001,
+   "fonts": [
+    "CenturyGothic"
+   ]
+  },
+  {
+   "file": "v0-side-panel.pdf",
+   "n_paths": 7,
+   "n_text_spans": 3,
+   "n_dimension_like": 2,
+   "share_dimension_like": 0.6667,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 2275,
+   "seconds": 0.001,
+   "fonts": [
+    "CenturyGothic",
+    "Play"
+   ]
+  },
+  {
+   "file": "v0-tophat-panels.pdf",
+   "n_paths": 13,
+   "n_text_spans": 8,
+   "n_dimension_like": 3,
+   "share_dimension_like": 0.375,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 4588,
+   "seconds": 0.001,
+   "fonts": [
+    "CenturyGothic",
+    "Play"
+   ]
+  },
+  {
+   "file": "v0-upper-rear-panel.pdf",
+   "n_paths": 7,
+   "n_text_spans": 3,
+   "n_dimension_like": 2,
+   "share_dimension_like": 0.6667,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 2281,
+   "seconds": 0.001,
+   "fonts": [
+    "CenturyGothic",
+    "Play"
+   ]
+  },
+  {
+   "file": "v2-back-panel.pdf",
+   "n_paths": 61,
+   "n_text_spans": 4,
+   "n_dimension_like": 2,
+   "share_dimension_like": 0.5,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 6919,
+   "seconds": 0.004,
+   "fonts": [
+    "ArialMT"
+   ]
+  },
+  {
+   "file": "v2-bottom-panel.pdf",
+   "n_paths": 68,
+   "n_text_spans": 7,
+   "n_dimension_like": 4,
+   "share_dimension_like": 0.5714,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 8587,
+   "seconds": 0.002,
+   "fonts": [
+    "ArialMT"
+   ]
+  },
+  {
+   "file": "v2-buildplate-250.pdf",
+   "n_paths": 781,
+   "n_text_spans": 59,
+   "n_dimension_like": 21,
+   "share_dimension_like": 0.3559,
+   "n_glyph_glitch_spans": 3,
+   "svg_chars": 82030,
+   "seconds": 0.009,
+   "fonts": [
+    "CIDFont+F1",
+    "CIDFont+F2"
+   ]
+  },
+  {
+   "file": "v2-buildplate-300.pdf",
+   "n_paths": 789,
+   "n_text_spans": 59,
+   "n_dimension_like": 21,
+   "share_dimension_like": 0.3559,
+   "n_glyph_glitch_spans": 3,
+   "svg_chars": 82701,
+   "seconds": 0.009,
+   "fonts": [
+    "CIDFont+F1",
+    "CIDFont+F2"
+   ]
+  },
+  {
+   "file": "v2-buildplate-350.pdf",
+   "n_paths": 793,
+   "n_text_spans": 59,
+   "n_dimension_like": 21,
+   "share_dimension_like": 0.3559,
+   "n_glyph_glitch_spans": 3,
+   "svg_chars": 83041,
+   "seconds": 0.009,
+   "fonts": [
+    "CIDFont+F1",
+    "CIDFont+F2"
+   ]
+  },
+  {
+   "file": "v2-deck-panel.pdf",
+   "n_paths": 215,
+   "n_text_spans": 14,
+   "n_dimension_like": 12,
+   "share_dimension_like": 0.8571,
+   "n_glyph_glitch_spans": 0,
+   "svg_chars": 24092,
+   "seconds": 0.003,
+   "fonts": [
+    "ArialMT"
+   ]
+  }
+ ]
+}

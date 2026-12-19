@@ -1,6 +1,6 @@
 # 当前状态
 
-最近更新：2026-12-16（h005 按现有证据收口）
+最近更新：2026-12-19（research 003 + exp002：转向 DraftForge 已拍板，待发车 #32 基线）
 
 只放当前状态：每轮工作结束覆盖更新，不追加历史，全文不超过 200 行。历史看 git log，工程接续看 `state/board.md`。
 
@@ -18,6 +18,7 @@
 - `research/h005-distill` — **quality_failure，已按现有证据收口**（2026-12-16）。1,000 件来源 / 8,000 候选 / 687 正样本，85-step RFT；confirm36：base F1 0.854830 → RFT 0.857324，RFT 可渲染 33/36、严重退化 5/36，renderable/F1/严重退化三项硬 Gate 均失败。胜/负/平 21/8/7、精确符号检验 p=0.01206，但平均仅 +0.002494、bootstrap CI 跨 0。base-retest 24/36 且已完成件一致；Modal spend limit 阻止剩余 12 件，Sato 决定不追加预算。**后置审计更正（#22）**：prereg 源级双重去重未执行，687 条中 18 条来自应排除源（19 行→应剩 981），数据完整性记未通过/uncertain；审计 `runs/h005/dedup_audit_1000.json`、修订 669 行另存 `runs/h005/train_rft_1000_dedup.jsonl`，未重跑。结论为质量失败，机械完整性限制与离线证据见 `conclusion.md`、`runs/h005/eval_closeout_1000.json`。
 ## 研究记录
 
+- **research 003 + exp002（2026-12-19，$0，待拍板）**：原设想「自建含文字/尺寸标注的工程图数据集与管线」——调研推翻了它的前提。HF `dattasid/draftforge-cad-engineering-drawings` v2.0（2026-12-14，CC BY 4.0）已给出 22,171 张带尺寸的完整图纸，每行带 SVG / PNG / CadQuery / 结构化标注；主会话一手核了真实数据。exp002 另答了两件事：纯 pip 栈（cadquery + OCP）无头出带尺寸分层 SVG 可行；现行训练配置下 SVG 目标预算 2,011 tokens，DraftForge 整页 3/715、单视图 38.5% 装得下。取舍卡：`docs/research/003_dimensioned-drawing-dataset/decision.md`。
 - exp001 探索性冒烟（2026-12-01）：SMOKE_PASS，loss 3.7585→2.0953；结论 `docs/experiments/exp001-forward-smoke/README.md`。
 - s001 注册冒烟（2026-12-01 23:55）：success，见 h001。
 - h002 基线：probe3（5 张，F1 0.9252）→ full50（50 张，数字见 h002）；probe1/2 因 Volume 路径问题失败，教训见 `baseline-report.md`。
@@ -38,9 +39,10 @@
 
 ## 阻塞与下一步
 
+- **已拍板（2026-12-19，Sato，6/6 全选 A）**：转向 DraftForge，先跑有界基线（#32），读数决定「图 → 矢量」基准立不立项；训练探针做、排在基线之后（#35）；只取测试分片；方向文件已改（`.42cog/intent.md` 6 处、`brief.md` 5 处，仍是「LoRA 训练」旧口径的项目名 / meta / cog / README / 技术报告未动）；不走 Onshape（#27 扩量暂缓）；认可更正记录。详见 `docs/research/003_dimensioned-drawing-dataset/decision.md`。基线出数前不取训练分片、不开训练。
 - **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑；#25 固定测试集计时已用魔搭免费 GPU（HF 兼容入口）完成（36/36 可渲染、mean F1 0.972918、severe 0、e2e P50/P95 41.73/120.17 s，`runs/h007/bench_confirm_modelscope.json`），vLLM 部署路径计时仍待额度恢复。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。
 - **#29 DXF 导出（2026-12-17，未提交）**：`scripts/svg_to_dxf.py` + `scripts/verify_dxf_export.py` + 20 项测试 + `runs/h008/dxf_acceptance.json`/`dxf_samples`；h007 接入 `POST /api/result/{cid}/dxf` 与界面按钮（未通过显示风险并保留 SVG）。#29 保持 OPEN 待 CAD 软件人工抽查；#25 魔搭补测包已打包待 Sato 起实例。
 - **产品线 P0 已收口（2026-12-17）**：#26 结构评估（`scripts/eval_structure.py` + 35 测试 + 扰动回放）、#28 原型（`scripts/h007_app.py`、`web/h007/` + 20 测试 + 验收 + 界面回归）、#29 DXF（`scripts/svg_to_dxf.py` + 回读验证 + 20 测试 + 样例）、#25 推理服务（封装+离线回放+魔搭 HF 口径计时 36/36、F1 0.972918、severe 0）均已关闭；人工抽检与 vLLM 路径计时登记为限制。
 - **h005 已收口，不扩 3k–5k、不叠 DPO、不重复同类 RFT。** 若未来重启，须另立假设，优先解决不可渲染与严重退化长尾，并预注册随机自产对照、独立评估集和尾部风险守卫。h002/h003 的历史路线决策见 git log 与各自 conclusion；当前工程接续以 `state/board.md` 为准。
 - 预算：20k ~$34、全量 ~$270 超 $30/月，未拍板。Web 原型依赖 `requirements-web.txt` 已用 uv 装入 `.venv`（fastapi/uvicorn/pymupdf/openai/httpx 等）。
-- GitHub issues：**#25 #26 #28 #29 已关闭**（#25 按 HF 兼容入口口径完成，vLLM 计时作已知限制；#26/#28/#29 按 Sato 决策接受自动验证证据关闭，人工抽检未执行登记为限制）；**#31 OPEN**（路线图汇总）、**#27 OPEN**（P1 暂缓未开工）、**#13 OPEN**（h003-A2 暂停钩子）；#21 #22 #23 #24 #30 已评论并关闭（h005 收尾）；#17 CLOSED（h005 quality_failure 收口）；#16 CLOSED（h004 完成）。
+- GitHub issues：**#25 #26 #28 #29 已关闭**（#25 按 HF 兼容入口口径完成，vLLM 计时作已知限制；#26/#28/#29 按 Sato 决策接受自动验证证据关闭，人工抽检未执行登记为限制）；**#32 #33 #34 #35 OPEN**（2026-12-19 建：h009 基线 / 尺寸级指标 / 工具定标 / 训练探针；#32 可发车，#35 等 #32 读数）、**#31 OPEN**（路线图汇总）、**#27 OPEN**（已改题：用现有 20 张核验尺寸文字与几何对应，扩量暂缓）、**#13 OPEN**（h003-A2 暂停钩子）；#21 #22 #23 #24 #30 已评论并关闭（h005 收尾）；#17 CLOSED（h005 quality_failure 收口）；#16 CLOSED（h004 完成）。

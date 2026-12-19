@@ -1,0 +1,287 @@
+{
+ "schema": "exp002-draftforge-families-v1",
+ "svg_target_budget": 2011,
+ "families": {
+  "disc": {
+   "drawings": 10,
+   "rows_with_embedded_image": 0,
+   "views_per_drawing_median": 2.0,
+   "full_sheet_tokens": {
+    "n": 10,
+    "p10": 6366,
+    "median": 7887,
+    "p90": 9822,
+    "max": 9822,
+    "n_within_budget": 0
+   },
+   "single_view_tokens": {
+    "n": 20,
+    "p10": 1607,
+    "median": 3373,
+    "p90": 5675,
+    "max": 6702,
+    "n_within_budget": 10
+   },
+   "drawings_with_all_views_within_budget": 0,
+   "drawings_with_any_view_within_budget": 10,
+   "annotation_kinds": {
+    "linear": 63,
+    "diameter": 20,
+    "label": 27,
+    "angle": 4,
+    "note": 2
+   },
+   "view_kinds": {
+    "full_section": 10,
+    "face": 10
+   },
+   "svg_vs_png_line_f1_first_rows": [
+    0.9715,
+    0.9682,
+    0.9949,
+    0.9368,
+    0.9417
+   ]
+  },
+  "plate": {
+   "drawings": 360,
+   "rows_with_embedded_image": 76,
+   "views_per_drawing_median": 3.0,
+   "full_sheet_tokens": {
+    "n": 360,
+    "p10": 4587,
+    "median": 8527,
+    "p90": 14414,
+    "max": 21633,
+    "n_within_budget": 0
+   },
+   "single_view_tokens": {
+    "n": 1010,
+    "p10": 1316,
+    "median": 2899,
+    "p90": 5654,
+    "max": 11991,
+    "n_within_budget": 250
+   },
+   "drawings_with_all_views_within_budget": 21,
+   "drawings_with_any_view_within_budget": 157,
+   "annotation_kinds": {
+    "linear": 5793,
+    "diameter": 1060,
+    "radius": 370,
+    "projection": 138,
+    "fillet": 436,
+    "chamfer": 104
+   },
+   "view_kinds": {
+    "null": 1010
+   },
+   "svg_vs_png_line_f1_first_rows": [
+    0.9686,
+    0.9121,
+    0.9991,
+    0.9956,
+    0.9806
+   ]
+  },
+  "square_nut": {
+   "drawings": 96,
+   "rows_with_embedded_image": 30,
+   "views_per_drawing_median": 3.0,
+   "full_sheet_tokens": {
+    "n": 96,
+    "p10": 3401,
+    "median": 4658,
+    "p90": 6066,
+    "max": 8421,
+    "n_within_budget": 0
+   },
+   "single_view_tokens": {
+    "n": 245,
+    "p10": 889,
+    "median": 1679,
+    "p90": 2268,
+    "max": 2926,
+    "n_within_budget": 182
+   },
+   "drawings_with_all_views_within_budget": 48,
+   "drawings_with_any_view_within_budget": 91,
+   "annotation_kinds": {
+    "linear": 526,
+    "diameter": 118,
+    "chamfer": 43,
+    "projection": 39,
+    "angle": 17,
+    "fillet": 21,
+    "radius": 1
+   },
+   "view_kinds": {
+    "null": 245
+   },
+   "svg_vs_png_line_f1_first_rows": [
+    0.9812,
+    0.996,
+    0.9775,
+    0.9933,
+    0.9944
+   ]
+  },
+  "eyebolt": {
+   "drawings": 27,
+   "rows_with_embedded_image": 11,
+   "views_per_drawing_median": 2.0,
+   "full_sheet_tokens": {
+    "n": 27,
+    "p10": 5343,
+    "median": 5994,
+    "p90": 8964,
+    "max": 9126,
+    "n_within_budget": 0
+   },
+   "single_view_tokens": {
+    "n": 54,
+    "p10": 2349,
+    "median": 2594,
+    "p90": 4179,
+    "max": 4407,
+    "n_within_budget": 0
+   },
+   "drawings_with_all_views_within_budget": 0,
+   "drawings_with_any_view_within_budget": 0,
+   "annotation_kinds": {
+    "linear": 135,
+    "diameter": 27,
+    "chamfer": 27
+   },
+   "view_kinds": {
+    "null": 54
+   },
+   "svg_vs_png_line_f1_first_rows": [
+    0.9856,
+    0.9986,
+    0.995,
+    0.9974,
+    0.9473
+   ]
+  },
+  "pin": {
+   "drawings": 63,
+   "rows_with_embedded_image": 22,
+   "views_per_drawing_median": 1.0,
+   "full_sheet_tokens": {
+    "n": 63,
+    "p10": 4168,
+    "median": 5139,
+    "p90": 6273,
+    "max": 7681,
+    "n_within_budget": 0
+   },
+   "single_view_tokens": {
+    "n": 68,
+    "p10": 2940,
+    "median": 3545,
+    "p90": 4655,
+    "max": 5443,
+    "n_within_budget": 5
+   },
+   "drawings_with_all_views_within_budget": 0,
+   "drawings_with_any_view_within_budget": 5,
+   "annotation_kinds": {
+    "linear": 260,
+    "chamfer": 36,
+    "diameter": 24,
+    "note": 28,
+    "angle": 29,
+    "radius": 19
+   },
+   "view_kinds": {
+    "null": 68
+   },
+   "svg_vs_png_line_f1_first_rows": [
+    0.9663,
+    0.9523,
+    0.934,
+    0.9856,
+    0.9991
+   ]
+  },
+  "key": {
+   "drawings": 86,
+   "rows_with_embedded_image": 31,
+   "views_per_drawing_median": 2.0,
+   "full_sheet_tokens": {
+    "n": 86,
+    "p10": 2783,
+    "median": 3718,
+    "p90": 5897,
+    "max": 8364,
+    "n_within_budget": 3
+   },
+   "single_view_tokens": {
+    "n": 172,
+    "p10": 828,
+    "median": 1320,
+    "p90": 2641,
+    "max": 4206,
+    "n_within_budget": 148
+   },
+   "drawings_with_all_views_within_budget": 68,
+   "drawings_with_any_view_within_budget": 80,
+   "annotation_kinds": {
+    "linear": 349,
+    "radius": 34,
+    "diameter": 11,
+    "chamfer": 20,
+    "note": 38
+   },
+   "view_kinds": {
+    "null": 172
+   },
+   "svg_vs_png_line_f1_first_rows": [
+    0.9894,
+    0.9907,
+    0.9953,
+    1.0,
+    0.989
+   ]
+  },
+  "link": {
+   "drawings": 73,
+   "rows_with_embedded_image": 19,
+   "views_per_drawing_median": 2.0,
+   "full_sheet_tokens": {
+    "n": 73,
+    "p10": 4106,
+    "median": 5242,
+    "p90": 5942,
+    "max": 6497,
+    "n_within_budget": 0
+   },
+   "single_view_tokens": {
+    "n": 146,
+    "p10": 1477,
+    "median": 2154,
+    "p90": 3017,
+    "max": 3082,
+    "n_within_budget": 65
+   },
+   "drawings_with_all_views_within_budget": 0,
+   "drawings_with_any_view_within_budget": 65,
+   "annotation_kinds": {
+    "linear": 263,
+    "radius": 64,
+    "diameter": 225
+   },
+   "view_kinds": {
+    "null": 146
+   },
+   "svg_vs_png_line_f1_first_rows": [
+    0.9705,
+    0.9983,
+    0.9849,
+    0.9774,
+    0.9973
+   ]
+  }
+ }
+}
