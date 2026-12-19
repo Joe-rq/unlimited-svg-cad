@@ -83,7 +83,13 @@ def verify_bundle(bundle: Path) -> dict:
     """Every file in the bundle directory must be listed in manifest.json with a matching
     sha256, and nothing else may be present: no extra files, no symlinks, no bytecode caches.
     Called before any bundle module is imported."""
-    manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
+    mpath = bundle / "manifest.json"
+    if not mpath.is_file():
+        raise SystemExit(f"bundle has no manifest.json: {bundle}")
+    try:
+        manifest = json.loads(mpath.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        raise SystemExit(f"bundle manifest is unreadable: {mpath}")
     files = manifest.get("files")
     if not isinstance(files, dict) or not files:
         raise SystemExit("bundle manifest has no file table")
@@ -100,15 +106,20 @@ def verify_bundle(bundle: Path) -> dict:
             bad.append(f"{rel}: missing")
         elif sha256_file(path) != want:
             bad.append(f"{rel}: sha256 differs")
-    actual, symlinks = set(), []
+    actual, symlinks, bytecode = set(), [], []
     for p in bundle.rglob("*"):
+        rel = p.relative_to(bundle).as_posix()
         if p.is_symlink():
-            symlinks.append(p.relative_to(bundle).as_posix())
+            symlinks.append(rel)
         elif p.is_file():
-            actual.add(p.relative_to(bundle).as_posix())
+            if p.suffix == ".pyc" or "__pycache__" in p.parts:
+                bytecode.append(rel)
+            actual.add(rel)
     actual.discard("manifest.json")
     if symlinks:
         bad.append(f"symlinks in the bundle: {symlinks[:5]}")
+    if bytecode:
+        bad.append(f"bytecode files not allowed (run with python -B): {bytecode[:5]}")
     extra = sorted(actual - set(files))
     if extra:
         bad.append(f"not in the manifest (remove them / run with python -B): {extra[:5]}")
@@ -199,7 +210,11 @@ def load_done(out: Path, it: dict, retry_failed: bool, config_fingerprint: str) 
     if rec.get("status") not in STATUSES:
         return None
     sec = rec.get("generation_seconds")
-    if not isinstance(sec, (int, float)) or isinstance(sec, bool) or sec != sec:
+    sec_ok = isinstance(sec, (int, float)) and not isinstance(sec, bool) and sec == sec
+    if rec["status"] == "error":
+        if sec is not None and not sec_ok:
+            return None                  # prepare() may fail before any timing exists
+    elif not sec_ok:
         return None
     if retry_failed and rec.get("status") in ("timeout", "error"):
         return None
@@ -209,6 +224,23 @@ def load_done(out: Path, it: dict, retry_failed: bool, config_fingerprint: str) 
         if not isinstance(want, str) or not svg.is_file() or sha256_file(svg) != want:
             return None
     return rec
+
+
+def local_snapshot(model_dir=None) -> Path | None:
+    """The ModelScope local snapshot this run must load, resolved BEFORE any model loader runs:
+    --model-dir if given, else the standard ModelScope cache locations (same order as
+    h007_modelscope_bench.load_with_fallback). None when no complete snapshot is present."""
+    candidates = []
+    if model_dir:
+        candidates.append(Path(model_dir))
+    candidates.append(Path("/mnt/workspace/.cache/modelscope/models/"
+                           "baidu--Unlimited-SVG/snapshots/master"))
+    candidates.append(Path.home() / ".cache/modelscope/models/baidu--Unlimited-SVG/"
+                                   "snapshots/master")
+    for cand in candidates:
+        if (cand / "config.json").is_file():
+            return cand.resolve()
+    return None
 
 
 def acquire_lock(out: Path) -> int:
@@ -272,23 +304,40 @@ def main() -> int:
     manifest_info = verify_bundle(bundle)    # before any bundle module is imported
     sys.path.insert(0, str(bundle))           # imports must come from the verified directory
     import deploy_bestofn  # noqa: E402
+    import eval_render  # noqa: E402
     import infer_service as svc  # noqa: E402
     from h007_modelscope_bench import _percentiles, _version, load_with_fallback  # noqa: E402
-    for mod in (deploy_bestofn, svc, sys.modules["h007_modelscope_bench"]):
-        if Path(mod.__file__).resolve().parent != bundle:
-            raise SystemExit(f"{mod.__name__} was imported from {mod.__file__}, not from the verified bundle {bundle}")
+    for mod_name, filename in (("deploy_bestofn", "deploy_bestofn.py"),
+                               ("eval_render", "eval_render.py"),
+                               ("infer_service", "infer_service.py"),
+                               ("h007_modelscope_bench", "h007_modelscope_bench.py")):
+        if Path(sys.modules[mod_name].__file__).resolve() != (bundle / filename).resolve():
+            raise SystemExit(f"{mod_name} was imported from {sys.modules[mod_name].__file__}, "
+                             f"not from the verified copy {bundle / filename}")
+    if Path(__file__).resolve() != (bundle / "h009_modelscope_infer.py").resolve():
+        raise SystemExit(f"entry script {Path(__file__).resolve()} is not the verified bundle copy "
+                         f"{bundle / 'h009_modelscope_infer.py'} — run it from inside the bundle")
+    import torch
 
     layers = set(args.layers.split(","))
     if not layers or layers - set(LAYERS):
         raise SystemExit(f"--layers must be a non-empty subset of {LAYERS}, got {sorted(layers)}")
     if args.model_dir and not (Path(args.model_dir) / "config.json").is_file():
         raise SystemExit(f"--model-dir has no config.json: {args.model_dir}")
+    snapshot = local_snapshot(args.model_dir)
+    if snapshot is None:
+        raise SystemExit("no ModelScope local snapshot found (looked at --model-dir and the standard "
+                         "ModelScope cache) — K3: populate the snapshot first, do not download implicitly")
     revision = svc.BASE_MODEL_REVISION if args.revision is None else args.revision.strip() or None
+    limits = {"L1": args.limit_l1, "L2": args.limit_l2}       # 0 = no cap
+    runtime = {"python": sys.version.split()[0], "torch": torch.__version__,
+               "transformers": _version("transformers"), "modelscope": _version("modelscope"),
+               "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}
     static_cfg = {"bundle_manifest_sha256": sha256_file(bundle / "manifest.json"),
                   "revision_requested": revision,
                   "model_dir": str(Path(args.model_dir).resolve()) if args.model_dir else None,
-                  "max_seconds": args.max_seconds,
-                  "max_tokens": svc.GREEDY["max_tokens"], "greedy": svc.GREEDY}
+                  "limits": limits, "max_seconds": args.max_seconds,
+                  "max_tokens": svc.GREEDY["max_tokens"], "greedy": svc.GREEDY, "runtime": runtime}
     fingerprint = hashlib.sha256(json.dumps(static_cfg, sort_keys=True).encode()).hexdigest()
 
     (out / "gen").mkdir(parents=True, exist_ok=True)
@@ -313,6 +362,9 @@ def main() -> int:
             if not isinstance(existing_env, dict) or existing_env.get("config_fingerprint") != fingerprint:
                 raise SystemExit(f"{env_path} was written for a different configuration "
                                  f"(fingerprint mismatch) — use a new --out")
+        elif any((out / "gen").glob("*.json")) or (out / "summary.json").is_file():
+            raise SystemExit("results exist in out/ but env.json is missing — the run identity "
+                             "(model snapshot digest) cannot be verified; use a new --out")
         items = [json.loads(l) for l in (bundle / "items.jsonl").read_text(encoding="utf-8").splitlines()
                  if l.strip()]
         todo = pick_items(items, layers, {"L1": args.limit_l1, "L2": args.limit_l2})
@@ -332,6 +384,9 @@ def main() -> int:
                 for it in todo if it["item_id"] in done))
 
         if len(todo) == len(done):
+            if existing_env is None:
+                raise SystemExit("all items look done but env.json is missing — refusing to "
+                                 "summarise an unverifiable run; use a new --out")
             rewrite_rows()
             _atomic_write_json(out / "summary.json",
                                build_summary(todo, done, existing_env, 0.0, _percentiles), indent=1)
@@ -340,31 +395,30 @@ def main() -> int:
             return 0
 
         t_load = time.monotonic()
-        loaded, model_source, rev_fallback = load_with_fallback(revision, args.model_dir)
+        loaded, model_source, rev_fallback = load_with_fallback(revision, str(snapshot))
         model_load_s = time.monotonic() - t_load
         if model_source != "local-snapshot":
             raise SystemExit("the model was not loaded from the ModelScope local snapshot "
-                             f"(model_source={model_source!r}); populate the snapshot cache or pass --model-dir")
+                             f"(model_source={model_source!r})")
         backend = svc.HFBackend(preloaded=loaded, timeout_s=args.max_seconds)
-        import torch
         t_dig = time.monotonic()
         digest = model_digest(backend.model_path)
-        if existing_env is not None and existing_env.get("model_files_sha256") != digest:
-            raise SystemExit("the model snapshot differs from the one this --out started with "
-                             "— use a new --out")
-        env = {"gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
-               "torch": torch.__version__, "transformers": _version("transformers"),
-               "modelscope": _version("modelscope"), "model_path": backend.model_path,
-               "model_source": model_source, "revision_requested": revision,
-               "revision_fallback": rev_fallback, "model_load_seconds": round(model_load_s, 2),
-               "max_seconds": args.max_seconds, "max_tokens": svc.GREEDY["max_tokens"],
-               "python": sys.version.split()[0], "bundle_files": len(manifest_info["files"]),
-               "config_fingerprint": fingerprint,
-               "model_digest_seconds": round(time.monotonic() - t_dig, 1),
-               "model_files_sha256": digest, "version": svc.version_info(),
-               "deploy_bestofn_sha256": sha256_file(bundle / "deploy_bestofn.py"),
-               "infer_service_sha256": sha256_file(bundle / "infer_service.py")}
-        _atomic_write_json(env_path, env, indent=1)
+        if existing_env is not None:
+            if existing_env.get("model_files_sha256") != digest:
+                raise SystemExit("the model snapshot differs from the one this --out started with "
+                                 "— use a new --out")
+            env = existing_env               # keep the first run's environment record
+        else:
+            env = dict(runtime, model_path=backend.model_path, model_source=model_source,
+                       revision_requested=revision, revision_fallback=rev_fallback,
+                       model_load_seconds=round(model_load_s, 2), max_seconds=args.max_seconds,
+                       max_tokens=svc.GREEDY["max_tokens"], limits=limits,
+                       bundle_files=len(manifest_info["files"]), config_fingerprint=fingerprint,
+                       model_digest_seconds=round(time.monotonic() - t_dig, 1),
+                       model_files_sha256=digest, version=svc.version_info(),
+                       deploy_bestofn_sha256=sha256_file(bundle / "deploy_bestofn.py"),
+                       infer_service_sha256=sha256_file(bundle / "infer_service.py"))
+            _atomic_write_json(env_path, env, indent=1)
         print("ENV", json.dumps({k: v for k, v in env.items() if k != "model_files_sha256"},
                                 ensure_ascii=False), flush=True)
         print(f"model files hashed: {len(digest)}", flush=True)

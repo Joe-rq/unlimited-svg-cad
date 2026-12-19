@@ -136,8 +136,10 @@ items 明细里；硬锚是下面两个 SHA-256，重跑派生可得同样数字
 - 时限：冻结的 `HFBackend` 在 `run_one` 自计耗时 ≥ 0.98×900 s（882 s）时抛 `BackendTimeout`，该件记 `timeout`、不留 SVG。
   诊断另记 `prepare_seconds` 与 `generation_seconds`（仅生成阶段）；`hit_token_limit` 表示生成 token 数达到 12,288 上限
   （与 `run_one.hit_limit` 同判据，不单独证明被截断）。
-- 续跑只复用同一静态配置指纹（bundle manifest 哈希、revision、model-dir、时限、GREEDY 参数）下的 sidecar，且 `env.json`
-  的指纹或模型快照逐文件摘要不一致即拒绝运行（须换 `--out`）；`status=ok` 的记录必须带匹配的 `svg_sha256` 才可信。
+- 续跑只复用同一静态配置指纹（bundle manifest 哈希、revision、model-dir、limits、时限、GREEDY 参数、运行时 python / torch /
+  transformers / modelscope / GPU 名）下的 sidecar，且 `env.json` 的指纹或模型快照逐文件摘要不一致即拒绝运行（须换 `--out`）；
+  已有 `env.json` 保留首次记录不覆盖；有旧结果却缺 `env.json` 也拒绝；`status=ok` 的记录必须带匹配的 `svg_sha256` 才可信。
+- 模型加载前先解析本地快照（`--model-dir` 或标准魔搭缓存路径，须有 `config.json`），没有就停下（K3），不会去下载。
 
 **参照系**：h007 在魔搭 A10 上、HF 串行贪心 base 臂（`greedy_reference()`：带一次重试与 selector 可用性过滤、120 s 时限、
 ModelScope master 快照、无模型文件哈希）于 confirm36（同域）上的 line F1 均值 **0.9357**（中位 0.9555、最低 0.7087）
@@ -171,12 +173,14 @@ S1、S4 已满足；S2、S3 在冻结 commit 时满足；S5、S6 等推理。
 
 ## Kill criteria（跑之前写死）
 
-- **K1 尺子自检不过**（每层真值对真值中位 < 0.98，或任一负例护栏通过）→ 不跑 GPU，先修尺子。由派生 `self_check`
-  自动检查并强制（不过则脚本退出）。——已通过。
+- **K1 尺子自检不过**（L1、L2 每层真值对真值中位 < 0.98——smoke 不入评、不设此门槛；或任一负例护栏通过）→ 不跑 GPU，
+  先修尺子。由派生 `self_check` 在写出任何产物之前自动检查并强制（不过则脚本退出、不写文件）。——已通过。
 - **K2 冒烟 3 件里有 ≥ 2 件不可渲染**（按正式评分同一条渲染路径 `h009_score.py --layers smoke` 判 `renderable=false`）
   → 停，先诊断输入口径，不直接跑全量。
 - **K3 环境**：免费池无资源、依赖装不上、模型快照加载失败 → 停并报告，不改脚本硬扛。
 - **K4 耗时**：按下面「冒烟白名单」算出的 T_full > 9 h → 用缩规模计划（L1 60 / L2 12）；若对应 T_red > 9 h → 停并报告。
+
+派单优先级：K3（环境 / 本地快照 / 额度）→ K2（冒烟可渲染）→ K4（耗时）；前一项停即停，不看后一项。
 
 ## 冻结后允许的调整（冒烟白名单，跑之前写死）
 
@@ -199,12 +203,17 @@ S1、S4 已满足；S2、S3 在冻结 commit 时满足；S5、S6 等推理。
 
 主读数取自 L1：**A** = line F1 全样本均值，**B** = 尺寸数字召回（`dim_numeric_recall`）。
 
-先过守卫，任一不满足即 **不确定**：L1 有生成结果的件数 < 计划规模的 90%（计划 100 → 90 件，缩到 60 → 54 件）；
+先过守卫，任一不满足即 **不确定**：L1 有生成结果的件数 < 计划规模的 90%（计划 100 → 90 件，缩到 60 → 54 件）。
+「有生成结果」= 通过 sidecar 校验的 `status = ok` 输出（见下）；空输出、timeout、error 与无 sidecar 的输出都算缺失、计入 `missing_outputs`。
+其余守卫：
 L1 带数字尺寸 token 的件数 < 计划规模的 60%（计划 100 → 60 件，缩到 60 → 36 件）；A 或 B 无定义。两项门槛都按计划规模算、
 向上取整。`min_dim` 守的是目标里带数字尺寸 token 的视图数（结构属性、由冻结子集决定：L1 82/100，前 60 件 50），
 不是模型读数的覆盖率。判决用的 A、B 就是报告里的 6 位小数均值（逐件 line_f1 保留 6 位，召回沿用 h006 的 4 位），
-阈值比较直接对这些报告值做、不再提高精度。评分前校验 `items.jsonl` 的 SHA-256 等于冻结值、逐件裁图与目标哈希、
-计划只允许 `(100, 20)` 或 `(60, 12)`；不可渲染的输出对 A 与 B 都记 0（无参考的件仍为 None）。
+阈值比较直接对这些报告值做、不再提高精度。评分前校验 `items.jsonl` 的 SHA-256 等于冻结值、逐件裁图与目标哈希；
+评分必须读 `--gen-dir` 父目录的 `env.json`（推理 run 写的 `limits` / `config_fingerprint`），计划取自它的 `limits`
+（`--l1-plan` / `--l2-plan` 若给必须与之一致），计划只允许全量 `(100, 20)` 或缩规模 `(60, 12)`；
+评分只接纳「sidecar 合法且输入哈希相符、`status = ok`、`.svg` 哈希等于 sidecar 的 `svg_sha256`」的输出，其余一律按缺失计
+（原因记进报告的 `missing_reasons`）；不可渲染的输出对 A 与 B 都记 0（无参考的件仍为 None）。
 
 | 档 | 条件 | 对应的取舍 |
 |---|---|---|
@@ -262,7 +271,7 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --
     python -I scripts/h009_score.py --subset data/draftforge-subset --gen-dir <结果>/gen \
     --out docs/experiments/exp003-dimensioned-baseline/scores.json [--l1-plan 60 --l2-plan 12]
 
-# 回归测试（102 项，$0）
+# 回归测试（106 项，$0）
 uv run --no-project python scripts/test_h009_fetch.py
 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with "tokenizers<1" python scripts/test_h009_make_subset.py
 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy python scripts/test_h009_score.py
