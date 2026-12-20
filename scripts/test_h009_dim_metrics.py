@@ -7,7 +7,6 @@ Run: DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project \\
 import json
 import math
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -236,7 +235,7 @@ class MeasurementTests(unittest.TestCase):
 
     def test_chamfer_and_angle_measurements(self):
         svg = ('<svg viewBox="0 0 200 200">'
-               '<line x1="100" y1="100" x2="100" y2="50"/>'     # 50 units = 25 mm at 2x?
+               '<line x1="100" y1="100" x2="100" y2="50"/>'
                '<line x1="100" y1="100" x2="150" y2="100"/></svg>')
         g = geom(svg)
         mm = 0.1953125
@@ -247,7 +246,7 @@ class MeasurementTests(unittest.TestCase):
         leg, how = dm.measure_chamfer(sp, ch, mm)
         # reference midpoint (20,20)*2.56; generated segment midpoint (20,20)*2.56; length 20*sqrt2 units
         self.assertEqual(how, "seg")
-        self.assertAlmostEqual(leg, 20 * math.sqrt(2) * 2.56 * mm / math.sqrt(2), places=6)
+        self.assertAlmostEqual(leg, 20 * 2.56 * mm, places=6)
         # angle: 90 degrees between the two rays
         sp_a = {"vertex": (100 * 2.56, 100 * 2.56), "u1": (0.0, -1.0), "u2": (1.0, 0.0)}
         ang, _ = dm.measure_angle(sp_a, g, mm)
@@ -283,7 +282,9 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(r["hits"]["d_d"], True)
 
     def test_moved_text_fails_hit_keeps_consistency(self):
-        r0 = self._score(perturb_one(self, "move"))
+        specs = dm.build_specs(make_item(), make_meta(), make_target())
+        dw = next(s for s in specs if s["id"] == "d_w")
+        r0 = self._score(dm.perturb_move_text(make_target(), dw))
         self.assertFalse(r0["hits"]["d_w"])
         self.assertEqual(r0["cons"]["d_w"][0], "pass")
 
@@ -293,11 +294,9 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(r["cons"]["d_d"][0], "pass")
 
     def test_deleted_dimension_fails_hit_and_consistency(self):
-        root = dm.ET.fromstring(make_target())
-        g = [x for x in root.iter(dm.NS + "g") if x.get("id") == "d_w"][0]
-        par = {c: pp for pp in root.iter() for c in pp}
-        par[g].remove(g)
-        r = self._score(dm.ET.tostring(root, encoding="unicode"))
+        specs = dm.build_specs(make_item(), make_meta(), make_target())
+        dw = next(s for s in specs if s["id"] == "d_w")
+        r = self._score(dm.perturb_delete_dimension(make_target(), dw))
         self.assertFalse(r["hits"]["d_w"])
         self.assertEqual(r["cons"]["d_w"][0], "no_text")
 
@@ -329,29 +328,13 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual((r["consistency_applicable"], r["consistency_pass"]), (2, 2))
 
     def test_aggregate_counts(self):
-        a = self._score(make_target())
-        b = self._score("<bad")
-        row_a = {k: a[k] for k in ("n_dims", "dim_hit", "n_labels", "label_hit",
-                                   "consistency_applicable", "consistency_pass",
-                                   "consistency_na", "parse_error", "hit_by_kind",
-                                   "consistency_by_kind", "consistency_status")}
-        row_b = {k: b[k] for k in row_a}
+        row_a = dm.row_summary(self._score(make_target()))
+        row_b = dm.row_summary(self._score("<bad"))
         agg = dm.aggregate_rows([row_a, row_b])
         self.assertEqual((agg["n_dims"], agg["dim_hit"]), (6, 3))
         self.assertEqual(agg["dim_hit_rate"], 0.5)
         self.assertEqual((agg["consistency_applicable"], agg["consistency_pass"]), (6, 3))
         self.assertEqual(agg["parse_error_items"], 1)
-
-
-def perturb_one(_self, kind):
-    svg = make_target()
-    if kind == "move":
-        root = dm.ET.fromstring(svg)
-        g = [x for x in root.iter(dm.NS + "g") if x.get("id") == "d_w"][0]
-        t = list(g.iter(dm.NS + "text"))[0]
-        t.set("transform", "translate(100 0)")
-        return dm.ET.tostring(root, encoding="unicode")
-    raise ValueError(kind)
 
 
 class PerturbTests(unittest.TestCase):
@@ -366,9 +349,7 @@ class PerturbTests(unittest.TestCase):
         self.assertIn(22.0, [n for t in texts for n in t["canon"][0]])
 
     def test_move_text_beyond_tolerance(self):
-        root = dm.ET.fromstring(self.svg)
-        rm = dm.canvas_root([0, 0, 200, 200])
-        ps = dm.perturb_move_text(self.svg, self.specs["d_w"], make_item(), make_meta(), rm)
+        ps = dm.perturb_move_text(self.svg, self.specs["d_w"])
         r = dm.score_item_dimensions(make_item(), make_meta(), self.svg, ps)
         self.assertFalse(r["hits"]["d_w"])
         self.assertEqual(r["cons"]["d_w"][0], "pass")
@@ -376,8 +357,9 @@ class PerturbTests(unittest.TestCase):
     def test_swap_prefix(self):
         ps = dm.perturb_swap_prefix(self.svg, self.specs["d_d"])
         self.assertIn("R20", ps)
-        ps2 = dm.perturb_swap_prefix(self.svg, dm.build_specs(
-            make_item(), make_meta(), self.svg.replace("Ø20", "R20"))[1])
+        svg_r = self.svg.replace("Ø20", "R20")
+        sheet = dm.build_specs(make_item(), make_meta(), svg_r)
+        ps2 = dm.perturb_swap_prefix(svg_r, next(s for s in sheet if s["id"] == "d_d"))
         self.assertIn("Ø20", ps2)
 
     def test_delete_dimension(self):
@@ -388,10 +370,10 @@ class PerturbTests(unittest.TestCase):
         ps = dm.perturb_geometry_only(self.svg, frac=0.2)
         root = dm.ET.fromstring(ps)
         g = [x for x in root.iter(dm.NS + "g") if x.get("id") == "d_w"][0]
-        self.assertEqual(g.find(dm.NS + "text").get("x"), "40")
-        self.assertIsNotNone(g.find(dm.NS + "g") or g)     # group still present
+        self.assertEqual(g.find(dm.NS + "text").get("x"), "40")   # text untouched
         moved = [x for x in root.iter(dm.NS + "g") if x.get("transform")]
-        self.assertTrue(moved)
+        self.assertEqual(len(moved), 1)
+        self.assertTrue(moved[0].get("transform").startswith("translate(40"))
 
 
 class Exp002Tests(unittest.TestCase):
