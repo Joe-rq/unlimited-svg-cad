@@ -45,8 +45,6 @@ Usage:
   python scripts/eval_structure_layers.py --data confirm36.jsonl --mode full --out report.json
 """
 import argparse
-import copy
-import hashlib
 import json
 import sys
 import xml.etree.ElementTree as ET
@@ -56,6 +54,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import eval_structure as es  # noqa: E402
+
+_sha_text = es._sha_text
+_svg_tag = es.evm._svg_tag
 
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
@@ -105,17 +106,6 @@ MODE_LAYERS = {
 }
 
 
-def _sha_text(text):
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def _svg_tag(el):
-    tag = el.tag
-    if isinstance(tag, str) and tag.startswith("{"):
-        return tag.split("}", 1)[1]
-    return tag
-
-
 def _norm_token(tok):
     return tok.strip().lower().replace("_", "-")
 
@@ -135,54 +125,41 @@ def _own_layer(el):
     return None
 
 
-def _count_layers(root):
-    """Count leaf elements (outside <style>/<defs>/...) by effective layer."""
-    counts = Counter({name: 0 for name in LAYER_NAMES})
+def _process(el, inherited, wanted):
+    """Return (filtered node or None, leaf layer counts over the source tree).
 
-    def walk(el, inherited):
-        tag = _svg_tag(el)
-        if tag in KEEP_TAGS:
-            return
-        layer = _own_layer(el) or inherited
-        children = list(el)
-        if not children:
-            if tag not in CONTAINER_TAGS:
-                counts[layer or UNCLASSIFIED] += 1
-            return
-        for child in children:
-            walk(child, layer)
-
-    walk(root, None)
-    return {name: int(counts[name]) for name in LAYER_NAMES}
-
-
-def _filter_tree(el, inherited, wanted):
-    """Return (filtered copy or None, leaf layer counts over the source tree)."""
+    wanted=None counts only (no tree is built); otherwise elements whose
+    effective layer is in wanted are kept (empty containers are pruned).
+    """
     tag = _svg_tag(el)
     if tag in KEEP_TAGS:
-        return copy.deepcopy(el), Counter()
+        return (el if wanted is not None else None), Counter()
     layer = _own_layer(el) or inherited
     children = list(el)
     if not children:
         if tag in CONTAINER_TAGS:
             return None, Counter()
         counts = Counter({layer or UNCLASSIFIED: 1})
-        if layer in wanted:
-            return copy.deepcopy(el), counts
+        if wanted is not None and layer in wanted:
+            return el, counts
         return None, counts
     counts = Counter()
     kept_children = []
     for child in children:
-        kept, sub = _filter_tree(child, layer, wanted)
+        kept, sub = _process(child, layer, wanted)
         counts.update(sub)
         if kept is not None:
             kept_children.append(kept)
-    if layer in wanted or kept_children:
+    if wanted is not None and (layer in wanted or kept_children):
         new = ET.Element(el.tag, dict(el.attrib))
         for child in kept_children:
             new.append(child)
         return new, counts
     return None, counts
+
+
+def _normalize_counts(counts):
+    return {name: int(counts[name]) for name in LAYER_NAMES}
 
 
 def _serialize(root):
@@ -192,16 +169,32 @@ def _serialize(root):
 
 
 def _layer_block(mode, source_text, selected_text, counts, filtered):
+    source_sha = _sha_text(source_text)
     return {
         "mode": mode,
         "selected_layers": list(LAYER_NAMES) if mode == "full" else [mode],
         "filtered": filtered,
-        "source_sha256": _sha_text(source_text),
-        "filtered_sha256": _sha_text(selected_text),
+        "source_sha256": source_sha,
+        "filtered_sha256": source_sha if selected_text is source_text
+        else _sha_text(selected_text),
         "unclassified_elements": None if counts is None
         else counts[UNCLASSIFIED],
         "element_layers": counts,
     }
+
+
+def _validate_mode(mode):
+    if mode not in MODES:
+        raise ValueError(
+            f"unknown mode {mode!r}; expected one of {', '.join(MODES)}")
+
+
+def _filter_document(svg_text, mode):
+    root = ET.fromstring(svg_text)
+    new_root, counts = _process(root, None, MODE_LAYERS[mode])
+    if new_root is None:
+        new_root = ET.Element(root.tag, dict(root.attrib))
+    return _serialize(new_root), _normalize_counts(counts)
 
 
 def select_layer(svg_text, mode="full"):
@@ -211,16 +204,11 @@ def select_layer(svg_text, mode="full"):
     for malformed XML in a filtering mode (callers that want the evaluator's
     not-evaluable report should use evaluate_svg, which handles that case).
     """
-    if mode not in MODES:
-        raise ValueError(
-            f"unknown mode {mode!r}; expected one of {', '.join(MODES)}")
+    _validate_mode(mode)
     if mode == "full":
         return svg_text
-    root = ET.fromstring(svg_text)
-    new_root, _ = _filter_tree(root, None, MODE_LAYERS[mode])
-    if new_root is None:
-        new_root = ET.Element(root.tag, dict(root.attrib))
-    return _serialize(new_root)
+    selected, _ = _filter_document(svg_text, mode)
+    return selected
 
 
 def evaluate_svg(svg_text, mode="full", name=None):
@@ -232,49 +220,33 @@ def evaluate_svg(svg_text, mode="full", name=None):
     is the original document hash; in geometry/annotation mode it is the hash
     of the filtered SVG actually evaluated.
     """
-    if mode not in MODES:
-        raise ValueError(
-            f"unknown mode {mode!r}; expected one of {', '.join(MODES)}")
+    _validate_mode(mode)
     if mode == "full":
         report = es.evaluate_svg(svg_text, name=name)
         try:
-            counts = _count_layers(ET.fromstring(svg_text))
+            counts = _normalize_counts(
+                _process(ET.fromstring(svg_text), None, None)[1])
         except ET.ParseError:
             counts = None
         report["layer"] = _layer_block(mode, svg_text, svg_text, counts,
                                        filtered=False)
         return report
     try:
-        root = ET.fromstring(svg_text)
+        selected, counts = _filter_document(svg_text, mode)
     except ET.ParseError as exc:
         report = es.evaluate_svg(svg_text, name=name)
         block = _layer_block(mode, svg_text, svg_text, None, filtered=False)
         block["parse_error"] = str(exc)
         report["layer"] = block
         return report
-    new_root, counts = _filter_tree(root, None, MODE_LAYERS[mode])
-    if new_root is None:
-        new_root = ET.Element(root.tag, dict(root.attrib))
-    selected = _serialize(new_root)
     report = es.evaluate_svg(selected, name=name)
-    report["layer"] = _layer_block(mode, svg_text, selected,
-                                   {name: int(counts[name])
-                                    for name in LAYER_NAMES},
+    report["layer"] = _layer_block(mode, svg_text, selected, counts,
                                    filtered=True)
     return report
 
 
 def _batch_summary(rows):
-    by_type = {}
-    evaluable = 0
-    for row in rows:
-        if row["evaluable"]:
-            evaluable += 1
-        for key, value in row["summary"]["by_type"].items():
-            by_type[key] = by_type.get(key, 0) + value
-    return {"n_images": len(rows), "n_evaluable": evaluable,
-            "n_not_evaluable": len(rows) - evaluable,
-            "n_issues": sum(by_type.values()), "by_type": by_type}
+    return es._report_summary(rows)
 
 
 def main():

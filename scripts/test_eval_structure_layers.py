@@ -350,7 +350,6 @@ class Exp002RegressionTest(unittest.TestCase):
                          ["structure_issues_geometry_only"])
         self.assertEqual(total_full, self.validate["synth"]
                          ["structure_issues_full"])
-        self.assertLessEqual(total_geo, 70)
 
     def test_fixture_hashes_match_bundle(self):
         for name, rec in self.fixtures["svgs"].items():
@@ -364,7 +363,6 @@ class Exp002RegressionTest(unittest.TestCase):
             self.assertTrue(ann["evaluable"], name)
             counts.append(ann["summary"]["n_issues"])
         # annotation furniture alone is 15 issues across the ten sheets
-        self.assertEqual(sum(counts), 15)
         self.assertEqual(counts, [2, 2, 2, 1, 1, 1, 3, 1, 0, 2])
 
 
