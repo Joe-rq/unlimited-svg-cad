@@ -56,12 +56,12 @@ def main() -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(bundle))
+    import h009_probe_common as pc  # noqa: E402
+    pc.verify_bundle_files(bundle)             # before any bundle module is imported
     import h009_modelscope_infer as base_infer  # noqa: E402
-    base_infer.verify_bundle(bundle)           # before any bundle module is imported
     import torch  # noqa: E402
     import deploy_bestofn  # noqa: E402
     import h005_common  # noqa: E402
-    import h009_probe_common as pc  # noqa: E402
     import train_lora  # noqa: E402
     from transformers import (AutoTokenizer, Trainer, TrainerCallback,  # noqa: E402
                               TrainingArguments)

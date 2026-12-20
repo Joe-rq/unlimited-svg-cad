@@ -25,6 +25,56 @@ def sha256_file(path) -> str:
     return h.hexdigest()
 
 
+def verify_bundle_files(bundle: Path) -> dict:
+    """Generic bundle check (same rules as h009_modelscope_infer.verify_bundle minus its #32
+    REQUIRED file list): every file must be listed in manifest.json with a matching sha256,
+    and nothing else may be present — no extra files, symlinks or bytecode caches."""
+    bundle = Path(bundle)
+    mpath = bundle / "manifest.json"
+    if not mpath.is_file():
+        raise SystemExit(f"bundle has no manifest.json: {bundle}")
+    try:
+        manifest = json.loads(mpath.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        raise SystemExit(f"bundle manifest is unreadable: {mpath}")
+    files = manifest.get("files")
+    if not isinstance(files, dict) or not files:
+        raise SystemExit("bundle manifest has no file table")
+    bad = []
+    for rel, want in files.items():
+        pure = Path(rel)
+        if pure.is_absolute() or ".." in pure.parts:
+            bad.append(f"{rel}: unsafe path in manifest")
+            continue
+        path = bundle / rel
+        if path.is_symlink():
+            bad.append(f"{rel}: symlink not allowed")
+        elif not path.is_file():
+            bad.append(f"{rel}: missing")
+        elif sha256_file(path) != want:
+            bad.append(f"{rel}: sha256 differs")
+    actual, symlinks, bytecode = set(), [], []
+    for p in bundle.rglob("*"):
+        rel = p.relative_to(bundle).as_posix()
+        if p.is_symlink():
+            symlinks.append(rel)
+        elif p.is_file():
+            if p.suffix == ".pyc" or "__pycache__" in p.parts:
+                bytecode.append(rel)
+            actual.add(rel)
+    actual.discard("manifest.json")
+    if symlinks:
+        bad.append(f"symlinks in the bundle: {symlinks[:5]}")
+    if bytecode:
+        bad.append(f"bytecode files not allowed (run with python -B): {bytecode[:5]}")
+    extra = sorted(actual - set(files))
+    if extra:
+        bad.append(f"not in the manifest (remove them / run with python -B): {extra[:5]}")
+    if bad:
+        raise SystemExit(f"bundle does not match its manifest: {bad[:5]} ({len(bad)} problems)")
+    return manifest
+
+
 def sha256_bytes(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 

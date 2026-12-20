@@ -23,6 +23,7 @@ import h009_make_probe_bundle as mpb  # noqa: E402
 import h009_make_train_bundle as mtb  # noqa: E402
 import h009_make_train_subset as mt  # noqa: E402
 import h009_probe_common as pc  # noqa: E402
+import h009_probe_freeze as pf  # noqa: E402
 import h009_probe_infer as pi  # noqa: E402
 import h009_probe_report as pr  # noqa: E402
 
@@ -66,6 +67,33 @@ class PrepareModelDirTests(unittest.TestCase):
         self.snap2.mkdir()
         with self.assertRaises(SystemExit):
             pc.prepare_model_dir(self.snap2, self.base / "work2")
+
+
+class VerifyBundleFilesTests(unittest.TestCase):
+    def _make(self, d: Path):
+        (d / "a.py").write_text("print(1)\n")
+        (d / "manifest.json").write_text(json.dumps({"files": {
+            "a.py": hashlib.sha256(b"print(1)\n").hexdigest()}}))
+
+    def test_valid_bundle_passes_and_extra_file_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            b = Path(d)
+            self._make(b)
+            self.assertIn("files", pc.verify_bundle_files(b))
+            (b / "extra.txt").write_text("x")
+            with self.assertRaises(SystemExit):
+                pc.verify_bundle_files(b)
+
+    def test_sha_mismatch_and_tampered_manifest_raise(self):
+        with tempfile.TemporaryDirectory() as d:
+            b = Path(d)
+            self._make(b)
+            (b / "a.py").write_text("print(2)\n")
+            with self.assertRaises(SystemExit):
+                pc.verify_bundle_files(b)
+            (b / "manifest.json").write_text(json.dumps({"files": {"../x": "0" * 64}}))
+            with self.assertRaises(SystemExit):
+                pc.verify_bundle_files(b)
 
 
 class LengthSmokePickTests(unittest.TestCase):
@@ -130,6 +158,30 @@ class BundleBuilderTests(unittest.TestCase):
         self.assertEqual(picks[8192]["drawing_id"], "f-d0")     # 7131 exactly
         with self.assertRaises(SystemExit):
             mlb.pick_items([c for c in cands if c["tokens_view"] > 2011])
+
+
+class LengthSmokeSelectionTests(unittest.TestCase):
+    def test_picks_highest_passing_case(self):
+        cases = [
+            {"case": 8192, "status": "oom", "peak_reserved_gib": None,
+             "step_seconds_median": None},
+            {"case": 4096, "status": "ok", "peak_reserved_gib": 17.2,
+             "step_seconds_median": 2.5},
+            {"case": 3072, "status": "ok", "peak_reserved_gib": 14.8,
+             "step_seconds_median": 2.0},
+        ]
+        self.assertEqual(pf.select_case(cases)["case"], 4096)
+
+    def test_rejects_memory_or_time_failures(self):
+        cases = [
+            {"case": 4096, "status": "ok", "peak_reserved_gib": 23.0,
+             "step_seconds_median": 2.5},
+            {"case": 3072, "status": "ok", "peak_reserved_gib": 14.8,
+             "step_seconds_median": 15.0},          # 1000 * 15 s > 4 h
+        ]
+        self.assertIsNone(pf.select_case(cases))
+        cases[1]["step_seconds_median"] = 2.0
+        self.assertEqual(pf.select_case(cases)["case"], 3072)
 
 
 class TrainBundleConfigTests(unittest.TestCase):
