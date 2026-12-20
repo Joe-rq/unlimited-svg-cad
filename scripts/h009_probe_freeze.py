@@ -70,6 +70,15 @@ FROZEN_EVAL_SCRIPTS = [
     "scripts/h009_modelscope_infer.py",
 ]
 SMOKE_CASES = {3072, 4096, 8192}
+SMOKE_BUNDLE_SCRIPTS = {
+    "h009_length_smoke.py", "h009_probe_common.py", "h009_modelscope_infer.py",
+    "h007_modelscope_bench.py", "infer_service.py", "deploy_bestofn.py", "eval_render.py",
+    "train_lora.py", "h005_common.py",
+}
+TRAIN_BUNDLE_SCRIPTS = {
+    "h009_train_probe.py", "h009_probe_common.py", "h009_modelscope_infer.py",
+    "deploy_bestofn.py", "eval_render.py", "train_lora.py", "h005_common.py",
+}
 TODO_MARKS = ("⬜", "待定", "TBD", "TODO", "XXX")
 MODEL_NAME_RE = re.compile(r"(?i)\b(gpt|claude|glm|deepseek|qwen|kimi|llama|ai|模型|bot)\b")
 PREREG_ID = "20261220-h009-training-probe"
@@ -262,6 +271,22 @@ def main() -> int:
             reviews.append({"path": rel, "sha256": digest})
     if len(review_resolved) < 2 or len(review_hashes) < 2:
         failures.append("need at least two distinct non-empty review artifacts")
+    for rel in args.review:
+        p = (ROOT / rel).resolve()
+        if not p.is_file():
+            continue
+        try:
+            key = (p.relative_to(ROOT.resolve()).as_posix()
+                   if p.is_relative_to(ROOT.resolve()) else str(p))
+            proc = subprocess.run(["git", "-C", str(ROOT), "show",
+                                   f"{prereg_commit_full}:{key}"], capture_output=True)
+            if proc.returncode != 0:
+                failures.append(f"review artifact {rel} is not in the prereg commit tree")
+            elif hashlib.sha256(proc.stdout).hexdigest() != sha256_file(p):
+                failures.append(f"review artifact {rel} content differs from the prereg commit "
+                                f"(the signed version must be the committed one)")
+        except subprocess.CalledProcessError as exc:
+            failures.append(f"review commit check failed for {rel}: {exc}")
     if receipt_path.is_file():
         signed_reviews = receipt.get("review_artifacts") if isinstance(receipt, dict) else None
         if not isinstance(signed_reviews, list) or len(signed_reviews) < 2:
@@ -354,6 +379,14 @@ def main() -> int:
         train_receipt = json.loads((ROOT / args.train_bundle_receipt).read_text(encoding="utf-8"))
         if train_receipt.get("schema") != "h009-train-bundle-v1":
             failures.append("train-bundle receipt schema is not h009-train-bundle-v1")
+        if set(train_receipt.get("scripts_sha256") or {}) != TRAIN_BUNDLE_SCRIPTS:
+            failures.append("train-bundle receipt scripts_sha256 table is not the expected set")
+        if train_receipt.get("items_sha256") != train_items_sha:
+            failures.append("train-bundle receipt items_sha256 != train subset items.jsonl")
+        if train_receipt.get("n_items") != train_summary.get("subset", {}).get("n"):
+            failures.append("train-bundle receipt n_items != train subset size")
+        if train_receipt.get("max_seq_len") != config.get("max_seq_len"):
+            failures.append("train-bundle receipt max_seq_len != config max_seq_len")
         if train_receipt.get("train_jsonl_sha256") != train_jsonl_sha:
             failures.append("train-bundle receipt train_jsonl_sha256 != train.jsonl")
         if train_receipt.get("config_sha256") != sha256_file(ROOT / args.config):
@@ -367,6 +400,8 @@ def main() -> int:
     try:
         if smoke_receipt is None:
             raise ValueError("smoke bundle receipt unavailable")
+        if set(smoke_receipt.get("scripts_sha256") or {}) != SMOKE_BUNDLE_SCRIPTS:
+            failures.append("smoke bundle receipt scripts_sha256 table is not the expected set")
         zip_fails, smoke_manifest, smoke_files = verify_bundle_zip(
             Path(args.smoke_bundle_zip), smoke_receipt.get("zip_sha256", ""))
         failures += zip_fails

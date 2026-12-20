@@ -28,17 +28,19 @@ ls /mnt/workspace/.cache/modelscope/models/baidu--Unlimited-SVG/snapshots/master
 上传并核对：
 - `_tmp/20261220-issue35/length-smoke/usvg-h009-length-smoke-bundle.zip`
   （sha256 `2fd47e675f6fdcece26947e135952788b043fd8ac3d59fc4b5f3ff55a86b74b3`）
-- `_tmp/20261220-issue35/probe-base-retest/usvg-h009-probe-base-retest.zip`
-  （sha256 `bc2d779e50d8c72bb70f067146ca8b029a42c05e16383714fd5ff13fdd9164eb`）
+- `_tmp/20261220-issue35/probe-base-retest-v2/usvg-h009-probe-base-retest-v2.zip`
+  （sha256 `efe7138164c7a2cd985ce1fbe8cb07439263206ab271345b08d13414858834ab`；正式复测包）
+  旧包 `_tmp/20261220-issue35/probe-base-retest/usvg-h009-probe-base-retest.zip`（`bc2d779e…`）
+  已由 v2 取代，仅留作首跑记录，**不要再用**。
 
 ```bash
 cd /mnt/workspace/usvg-h009-probe
-sha256sum usvg-h009-length-smoke-bundle.zip usvg-h009-probe-base-retest.zip
-rm -rf smoke-bundle base-retest-bundle
-mkdir smoke-bundle base-retest-bundle
+sha256sum usvg-h009-length-smoke-bundle.zip usvg-h009-probe-base-retest-v2.zip
+rm -rf smoke-bundle base-retest-v2-bundle
+mkdir smoke-bundle base-retest-v2-bundle
 unzip -q usvg-h009-length-smoke-bundle.zip -d smoke-bundle
-unzip -q usvg-h009-probe-base-retest.zip -d base-retest-bundle
-ls smoke-bundle | head; ls base-retest-bundle | head
+unzip -q usvg-h009-probe-base-retest-v2.zip -d base-retest-v2-bundle
+ls smoke-bundle | head; ls base-retest-v2-bundle | head
 ```
 
 **1a. 长度冒烟**（约 5–10 分钟：3 个档 3072/4096/8192，各一个子进程加载模型）：
@@ -51,21 +53,21 @@ python -B smoke-bundle/h009_length_smoke.py --bundle smoke-bundle \
 结束时终端打印 `case 3072: ok peak_alloc=… GiB …` 等三行并写出 `smoke-out/length_smoke.json`。
 任何一档 `oom` 是正常读数（脚本会记下继续跑别的档），照常取回。
 
-**1b. base 复测**（120 件，约 35–50 分钟；与 #32 同一 HF 路径/贪心参数，必须脱离终端）：
+**1b. base 复测（v2）**（120 件，约 35–40 分钟；与 #32 同一 HF 路径/贪心参数，必须脱离终端）：
 
 ```bash
 cd /mnt/workspace/usvg-h009-probe
-nohup python -B base-retest-bundle/h009_probe_infer.py --bundle base-retest-bundle \
-  --out /mnt/workspace/usvg-h009-probe/base-retest-out --layers L1,L2 \
-  > base-retest.log 2>&1 &
+nohup python -B base-retest-v2-bundle/h009_probe_infer.py --bundle base-retest-v2-bundle \
+  --out /mnt/workspace/usvg-h009-probe/base-retest-v2-out --layers L1,L2 \
+  > base-retest-v2.log 2>&1 &
 ```
 
 启动后**必须验证存活**（三条都有输出）：
 
 ```bash
-ps -p "$(cat /mnt/workspace/usvg-h009-probe/base-retest-out/pid)" -o pid,etime,cmd
-cat /mnt/workspace/usvg-h009-probe/base-retest-out/heartbeat.json
-tail -3 base-retest.log
+ps -p "$(cat /mnt/workspace/usvg-h009-probe/base-retest-v2-out/pid)" -o pid,etime,cmd
+cat /mnt/workspace/usvg-h009-probe/base-retest-v2-out/heartbeat.json
+tail -3 base-retest-v2.log
 ```
 
 之后隔一阵看 `heartbeat.json` 的 `done` 是否在涨；`status: finished` 即完成。
@@ -75,11 +77,11 @@ tail -3 base-retest.log
 ```bash
 cd /mnt/workspace/usvg-h009-probe
 zip -r smoke-out.zip smoke-out/length_smoke.json smoke-out/case_*.json
-zip -r base-retest-results.zip base-retest-out/gen base-retest-out/rows.jsonl \
-  base-retest-out/env.json base-retest-out/summary.json base-retest-out/heartbeat.json
+zip -r base-retest-v2-results.zip base-retest-v2-out/gen base-retest-v2-out/rows.jsonl \
+  base-retest-v2-out/env.json base-retest-v2-out/summary.json base-retest-v2-out/heartbeat.json
 ```
 
-用 JupyterLab 把 `smoke-out.zip`、`base-retest-results.zip` 下载到本机
+用 JupyterLab 把 `smoke-out.zip`、`base-retest-v2-results.zip` 下载到本机
 `_tmp/20261220-issue35/modelscope/`，告诉 AI。**实例用完即关。**
 
 ## 2. 会话 2 · LoRA 训练（prereg + receipt + freeze manifest 之后）
@@ -124,12 +126,36 @@ zip -r train-results.zip train-out/adapter train-out/loss_report.json train-out/
 
 ## 3. 会话 3 · 评测（LoRA L1/L2 + Voron 两臂）
 
-bundle 由本地脚本打包（含 adapter，`adapter/` 必须在 bundle 清单内）：
-- `scripts/h009_make_probe_bundle.py --name lora-eval --subset data/draftforge-subset --adapter-dir <train-out>/adapter`
-- `--name voron-base-retest --ood-dir _tmp/20261209-issue18/ood`
-- `--name voron-lora --ood-dir _tmp/20261209-issue18/ood --adapter-dir <train-out>/adapter`
+bundle 由本地脚本打包（含 adapter，`adapter/` 必须在 bundle 清单内）；三条完整命令（本机，先把下载的
+`train-results.zip` 解到 `_tmp/20261220-issue35/modelscope/train-out/`）：
 
-每个 zip 上传后 `sha256sum` 对收据 → 解压到各自新目录 → 运行（脱离终端）：
+```bash
+# 1) LoRA 评测包（DraftForge L1/L2）
+uv run --no-project python -I scripts/h009_make_probe_bundle.py --name lora-eval \
+    --subset data/draftforge-subset \
+    --adapter-dir _tmp/20261220-issue35/modelscope/train-out/adapter \
+    --out-dir _tmp/20261220-issue35/probe-lora-eval \
+    --receipt _tmp/20261220-issue35/probe-lora-eval/receipt.json
+# 2) Voron base 复测包
+uv run --no-project python -I scripts/h009_make_probe_bundle.py --name voron-base-retest \
+    --ood-dir _tmp/20261209-issue18/ood \
+    --out-dir _tmp/20261220-issue35/probe-voron-base-retest \
+    --receipt _tmp/20261220-issue35/probe-voron-base-retest/receipt.json
+# 3) Voron LoRA 包
+uv run --no-project python -I scripts/h009_make_probe_bundle.py --name voron-lora \
+    --ood-dir _tmp/20261209-issue18/ood \
+    --adapter-dir _tmp/20261220-issue35/modelscope/train-out/adapter \
+    --out-dir _tmp/20261220-issue35/probe-voron-lora \
+    --receipt _tmp/20261220-issue35/probe-voron-lora/receipt.json
+```
+
+三个收据（各含 `bundle_manifest_sha256` / `zip_sha256` / `scripts_sha256` / `adapter_sha256`）与
+`packed_items_sha256` 追加进 `docs/experiments/exp006-training-probe/probe-bundles.json`
+（role：`lora`、`voron_base_retest`、`voron_lora`；`base_retest` 已有），供报告逐臂核对。
+
+每个 zip（`_tmp/20261220-issue35/probe-*/usvg-h009-probe-*.zip`）上传到 `/mnt/workspace/usvg-h009-probe/`
+后 `sha256sum` 对收据 → 解压到 `lora-eval-bundle/`、`voron-base-bundle/`、`voron-lora-bundle/`
+（`rm -rf X && mkdir X && unzip -q <zip> -d X`）→ 运行（脱离终端）：
 
 ```bash
 cd /mnt/workspace/usvg-h009-probe

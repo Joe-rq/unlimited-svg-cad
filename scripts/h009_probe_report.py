@@ -63,6 +63,7 @@ import eval_render  # noqa: E402
 import h005_common as h5  # noqa: E402
 import h006_ood_score as h6  # noqa: E402
 import h009_dim_metrics as dm  # noqa: E402
+import h009_probe_freeze as _freeze  # noqa: E402
 import h009_score as sc  # noqa: E402
 
 # ---- frozen rule constants (must match research/h009-dimensioned-svg/prereg.md)
@@ -275,7 +276,8 @@ def cross_check_dims(recomputed: dict, dim_scores: dict, expected_layer: dict,
     return mismatches
 
 
-def sidecar_valid_outputs(gen_dir: Path, items_l12: list, env: dict):
+def sidecar_valid_outputs(gen_dir: Path, items_l12: list, env: dict,
+                          require_attempts: bool = False):
     """Independent reconstruction of the valid-output set from sidecars + env.json, using the
     same rules as the frozen h009_score (sidecar input hash, status ok, svg sha256).
     Returns (valid_ids set, problems list)."""
@@ -302,9 +304,12 @@ def sidecar_valid_outputs(gen_dir: Path, items_l12: list, env: dict):
         if fp is not None and rec.get("config_fingerprint") != fp:
             problems.append(f"{iid}: sidecar config_fingerprint differs from env.json")
             continue
-        attempts = rec.get("attempts", 1)
+        attempts = rec.get("attempts")
+        if attempts is None and not require_attempts:
+            attempts = 1            # legacy #32 sidecars predate the attempts field
         if not isinstance(attempts, int) or isinstance(attempts, bool) or not (1 <= attempts <= 2):
-            problems.append(f"{iid}: attempts {attempts!r} outside the 1..2 retry budget")
+            problems.append(f"{iid}: attempts {rec.get('attempts')!r} missing or outside the "
+                            f"1..2 retry budget")
             continue
         if rec.get("status") != "ok":
             continue
@@ -422,16 +427,10 @@ REQUIRED_MANIFEST_KEYS = (
     "probe_scripts", "frozen_eval_scripts", "config", "length_smoke", "train_subset",
     "eval_subset", "eval_artifacts", "model_snapshot", "reviews",
 )
-REQUIRED_PROBE_SCRIPTS = (
-    "scripts/h009_probe_freeze.py", "scripts/h009_probe_report.py",
-    "scripts/h009_probe_infer.py", "scripts/h009_train_probe.py",
-    "scripts/h009_make_train_subset.py", "scripts/h009_probe_common.py",
-    "scripts/h009_length_smoke.py", "scripts/h009_make_train_bundle.py",
-)
-REQUIRED_EVAL_SCRIPTS = (
-    "scripts/eval_render.py", "scripts/h009_score.py", "scripts/h009_dim_metrics.py",
-    "scripts/h006_ood_score.py", "scripts/h009_make_subset.py",
-)
+REQUIRED_PROBE_SCRIPTS = tuple(_freeze.PROBE_SCRIPTS)
+REQUIRED_EVAL_SCRIPTS = tuple(_freeze.FROZEN_EVAL_SCRIPTS)
+REQUIRED_EVAL_ARTIFACTS = ("exp003_scores", "exp004_scores", "exp004_baseline_outputs",
+                           "exp003_subset")
 
 
 def frozen_chain_checks(args, config: dict) -> tuple:
@@ -467,6 +466,9 @@ def frozen_chain_checks(args, config: dict) -> tuple:
         for rel in REQUIRED_EVAL_SCRIPTS:
             if rel not in (manifest.get("frozen_eval_scripts") or {}):
                 failures.append(f"freeze manifest frozen_eval_scripts missing {rel}")
+        for name in REQUIRED_EVAL_ARTIFACTS:
+            if name not in (manifest.get("eval_artifacts") or {}):
+                failures.append(f"freeze manifest eval_artifacts missing {name}")
         if (manifest.get("prereg") or {}).get("sha256") != prereg_sha:
             failures.append("freeze manifest prereg sha256 != prereg.md on disk")
         if receipt.get("file_sha256") != prereg_sha:
@@ -484,7 +486,13 @@ def frozen_chain_checks(args, config: dict) -> tuple:
         if (manifest.get("config") or {}).get("parsed") != config:
             failures.append("parsed config differs from the freeze manifest")
         for section in ("probe_scripts", "frozen_eval_scripts"):
-            for rel, want in (manifest.get(section) or {}).items():
+            table = manifest.get(section) or {}
+            if not isinstance(table, dict) or not table:
+                failures.append(f"freeze manifest {section} is empty")
+            for rel, want in table.items():
+                if not isinstance(want, str) or not HEX64.match(want):
+                    failures.append(f"{section}: {rel} sha256 is not a 64-hex digest")
+                    continue
                 p = ROOT / rel
                 if not p.is_file():
                     failures.append(f"{section}: missing {rel}")
@@ -537,9 +545,23 @@ def frozen_chain_checks(args, config: dict) -> tuple:
             failures.append("candidates_summary.json missing or sha256 differs from subset summary")
         if (manifest.get("train_subset") or {}).get("isolation") != iso:
             failures.append("freeze manifest train_subset.isolation != subset summary")
-        if (manifest.get("length_smoke") or {}).get("selected_max_seq_len") != config["max_seq_len"]:
+        ls = manifest.get("length_smoke") or {}
+        if ls.get("selected_max_seq_len") != config["max_seq_len"]:
             failures.append("freeze manifest selected max_seq_len != config max_seq_len")
-        info["model_files_sha256"] = (manifest.get("model_snapshot") or {}).get("model_files_sha256")
+        ls_path = ROOT / str(ls.get("path", ""))
+        if not ls_path.is_file() or sha256_file(ls_path) != ls.get("sha256"):
+            failures.append("length-smoke readings missing or sha256 != freeze manifest")
+        snap = manifest.get("model_snapshot") or {}
+        snap_dig = snap.get("model_files_sha256")
+        if (not isinstance(snap_dig, dict) or len(snap_dig) < 10
+                or not all(isinstance(k, str) and isinstance(v, str) and HEX64.match(v)
+                           for k, v in snap_dig.items())):
+            failures.append("freeze manifest model_snapshot.model_files_sha256 missing/invalid")
+            info["model_files_sha256"] = None
+        else:
+            info["model_files_sha256"] = snap_dig
+        if not (isinstance(snap.get("env_file_sha256"), str) and HEX64.match(snap["env_file_sha256"])):
+            failures.append("freeze manifest model_snapshot.env_file_sha256 missing/invalid")
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         failures.append(f"frozen chain check error: {type(exc).__name__}: {exc}")
     return failures, info
@@ -701,7 +723,10 @@ def env_checks(base_gen: Path, retest_gen: Path, lora_gen: Path, binding: dict,
     checks["model_snapshot_digest_equal"] = len(set(digests.values())) == 1
     if not checks["model_snapshot_digest_equal"]:
         failures.append("model snapshot digest differs between arms")
-    if manifest_model_digest is not None:
+    if not isinstance(manifest_model_digest, dict) or not manifest_model_digest:
+        checks["snapshot_matches_freeze_manifest"] = False
+        failures.append("freeze manifest model snapshot digest missing")
+    else:
         checks["snapshot_matches_freeze_manifest"] = (
             envs["base"].get("model_files_sha256") == manifest_model_digest)
         if not checks["snapshot_matches_freeze_manifest"]:
@@ -727,22 +752,28 @@ def env_checks(base_gen: Path, retest_gen: Path, lora_gen: Path, binding: dict,
     checks["retest_adapter_is_null"] = envs["base_retest"].get("adapter_sha256") is None
     if not checks["retest_adapter_is_null"]:
         failures.append("base-retest env records an adapter")
+    deploy_want = (manifest.get("frozen_eval_scripts") or {}).get("scripts/deploy_bestofn.py")
+    infer_want = (manifest.get("frozen_eval_scripts") or {}).get("scripts/infer_service.py")
+    want_ok = all(isinstance(x, str) and HEX64.match(x) for x in (deploy_want, infer_want))
     for arm, e in envs.items():
-        checks[f"{arm}_code_shas"] = (
-            e.get("deploy_bestofn_sha256") == (manifest.get("frozen_eval_scripts") or {})
-            .get("scripts/deploy_bestofn.py")
-            and e.get("infer_service_sha256") == (manifest.get("frozen_eval_scripts") or {})
-            .get("scripts/infer_service.py"))
+        dh, ih = e.get("deploy_bestofn_sha256"), e.get("infer_service_sha256")
+        checks[f"{arm}_code_shas"] = bool(
+            want_ok and isinstance(dh, str) and HEX64.match(dh) and dh == deploy_want
+            and isinstance(ih, str) and HEX64.match(ih) and ih == infer_want)
         if not checks[f"{arm}_code_shas"]:
-            failures.append(f"{arm}: inference-code sha256 differs from the freeze manifest")
+            failures.append(f"{arm}: inference-code sha256 missing or differs from the freeze "
+                            f"manifest")
     entry_sha = (manifest.get("probe_scripts") or {}).get("scripts/h009_probe_infer.py")
+    entry_want_ok = isinstance(entry_sha, str) and HEX64.match(entry_sha)
     for arm in ("base_retest", "lora"):
         e = envs[arm]
-        checks[f"{arm}_entry_sha"] = (entry_sha is not None and e.get("entry_sha256") == entry_sha)
+        checks[f"{arm}_entry_sha"] = bool(
+            entry_want_ok and e.get("entry_sha256") == entry_sha)
         if not checks[f"{arm}_entry_sha"]:
             failures.append(f"{arm}: env entry_sha256 differs from the frozen h009_probe_infer.py")
         checks[f"{arm}_bundle_manifest_present"] = bool(
-            HEX64.match(str(e.get("bundle_manifest_sha256") or "")))
+            isinstance(e.get("bundle_manifest_sha256"), str)
+            and HEX64.match(e["bundle_manifest_sha256"]))
         if not checks[f"{arm}_bundle_manifest_present"]:
             failures.append(f"{arm}: env bundle_manifest_sha256 missing")
     lora_sha = envs["lora"].get("adapter_sha256")
@@ -774,6 +805,35 @@ def env_checks(base_gen: Path, retest_gen: Path, lora_gen: Path, binding: dict,
     except OSError as exc:
         failures.append(f"cannot read training adapter files: {exc}")
     return {"checks": checks, "failures": failures, "ok": not failures}
+
+
+def bundle_record_checks(record: dict | None, env: dict, manifest: dict, role: str,
+                         expect_adapter) -> list:
+    """Verify one arm's packed bundle record against its env.json and the freeze manifest."""
+    failures = []
+    if not isinstance(record, dict):
+        return [f"bundle[{role}]: record missing"]
+    bms = record.get("bundle_manifest_sha256")
+    if not (isinstance(bms, str) and HEX64.match(bms)):
+        failures.append(f"bundle[{role}]: bundle_manifest_sha256 missing/invalid")
+    if bms != env.get("bundle_manifest_sha256"):
+        failures.append(f"bundle[{role}]: manifest sha256 != env bundle_manifest_sha256")
+    if record.get("adapter_sha256") != expect_adapter:
+        failures.append(f"bundle[{role}]: adapter_sha256 != expected")
+    zs = record.get("zip_sha256")
+    if not (isinstance(zs, str) and HEX64.match(zs)):
+        failures.append(f"bundle[{role}]: zip_sha256 missing/invalid")
+    scripts = record.get("scripts_sha256")
+    if not isinstance(scripts, dict) or not scripts:
+        failures.append(f"bundle[{role}]: scripts_sha256 empty")
+        scripts = {}
+    for name, want in scripts.items():
+        key = "scripts/" + name
+        frozen = (manifest.get("probe_scripts") or {}).get(key) or \
+                 (manifest.get("frozen_eval_scripts") or {}).get(key)
+        if frozen is None or want != frozen:
+            failures.append(f"bundle[{role}]: script {name} sha256 != frozen manifest")
+    return failures
 
 
 def score_env_binding(rep: dict, env: dict, label: str) -> list:
@@ -847,7 +907,7 @@ def summarize_voron(gen_dir: Path, parts: list, ood_dir: Path, pymupdf_dir: Path
                 rec = {}
         png_path = ood_dir / "png" / f"{part}.png"
         expected_input = sha256_file(png_path) if png_path.is_file() else None
-        attempts = rec.get("attempts", 1) if isinstance(rec, dict) else None
+        attempts = rec.get("attempts") if isinstance(rec, dict) else None
         if (isinstance(rec, dict)
                 and isinstance(fp, str) and HEX64.match(fp)
                 and rec.get("config_fingerprint") == fp
@@ -984,9 +1044,25 @@ def build_report(args) -> dict:
     env_res = env_checks(base_gen, retest_gen, lora_gen, binding, config, train_out,
                          manifest, model_digest)
     integrity_failures += env_res["failures"]
+    probe_bundles = {}
+    try:
+        probe_bundles = json.loads(Path(args.probe_bundles).read_text(encoding="utf-8"))
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        integrity_failures.append(f"probe-bundles record unreadable: {exc}")
+    if not isinstance(probe_bundles, dict):
+        probe_bundles = {}
+    for role, expect_adapter in (("base_retest", None),
+                                 ("lora", binding.get("adapter_sha256"))):
+        integrity_failures += bundle_record_checks(
+            probe_bundles.get(role), envs.get(role) or {}, manifest, role, expect_adapter)
+    br0 = (probe_bundles.get("base_retest") or {}).get("packed_items_sha256")
+    br1 = (probe_bundles.get("lora") or {}).get("packed_items_sha256")
+    if not br0 or br0 != br1:
+        integrity_failures.append("bundle base_retest / lora packed_items_sha256 differ")
     valid_ids, sidecar_problems = {}, {}
     for arm, gen in (("base", base_gen), ("base_retest", retest_gen), ("lora", lora_gen)):
-        v, probs = sidecar_valid_outputs(gen, items_l12, envs[arm])
+        v, probs = sidecar_valid_outputs(gen, items_l12, envs[arm],
+                                         require_attempts=(arm != "base"))
         valid_ids[arm] = v
         sidecar_problems[arm] = probs
         integrity_failures += [f"sidecar[{arm}]: {p}" for p in probs[:10]]
@@ -1178,6 +1254,15 @@ def build_report(args) -> dict:
                 h6p = Path(args.h006_report)
                 if h6p.is_file():
                     h006 = json.loads(h6p.read_text(encoding="utf-8")).get("summary")
+                von_bundle_fail = []
+                for role, arm_key, expect_adapter in (
+                        ("voron_base_retest", "base_retest", None),
+                        ("voron_lora", "lora", binding.get("adapter_sha256"))):
+                    von_bundle_fail += bundle_record_checks(
+                        (probe_bundles or {}).get(role), venv[arm_key], manifest, role,
+                        expect_adapter)
+                if von_bundle_fail:
+                    raise SystemExit("; ".join(von_bundle_fail[:3]))
                 von_checks = {
                     "ok": True,
                     "n_parts": len(parts),
@@ -1269,6 +1354,10 @@ def main() -> int:
                     help="downloaded training output dir (adapter/, loss_report.json, "
                          "length_report.json, summary.json)")
     ap.add_argument("--binding", default=None, help="default: <train-out>/adapter/binding.json")
+    ap.add_argument("--probe-bundles",
+                    default=str(ROOT / "docs/experiments/exp006-training-probe/probe-bundles.json"),
+                    help="packed probe bundle records (bundle_manifest_sha256, zip sha, "
+                         "scripts sha, adapter sha) per arm")
     ap.add_argument("--voron-base-gen-dir", default=None)
     ap.add_argument("--voron-lora-gen-dir", default=None)
     ap.add_argument("--ood-dir", default=str(ROOT / "_tmp/20261209-issue18/ood"))

@@ -405,6 +405,14 @@ class SidecarValidOutputTests(unittest.TestCase):
             (gen / "a.json").write_text(json.dumps(dict(rec, config_fingerprint="b" * 64)))
             valid, probs = pr.sidecar_valid_outputs(gen, items, env)
             self.assertTrue(any("config_fingerprint" in x for x in probs))
+            legacy = dict(rec)
+            legacy.pop("attempts")
+            (gen / "a.json").write_text(json.dumps(legacy))
+            valid, probs = pr.sidecar_valid_outputs(gen, items, env)   # legacy #32 sidecar
+            self.assertEqual(valid, {"a"})
+            valid, probs = pr.sidecar_valid_outputs(gen, items, env, require_attempts=True)
+            self.assertEqual(valid, set())
+            self.assertTrue(any("attempts" in x for x in probs))
 
 
 class RetryBudgetTests(unittest.TestCase):
@@ -657,6 +665,18 @@ class BuildReportEndToEndTests(unittest.TestCase):
                 return {"line_f1": 0.90 if "L90" in svg else 0.80, "renderable": True,
                         "svg_present": True, "gen_status": "ok"}
 
+            bundled = {
+                "base_retest": {"bundle_manifest_sha256": bm_sha, "adapter_sha256": None,
+                                "zip_sha256": "b" * 64, "packed_items_sha256": "p" * 64,
+                                "scripts_sha256": {"h009_probe_infer.py": entry_sha,
+                                                   "deploy_bestofn.py": deploy_sha,
+                                                   "infer_service.py": infer_sha}},
+                "lora": {"bundle_manifest_sha256": bm_sha, "adapter_sha256": adapter_sha,
+                         "zip_sha256": "c" * 64, "packed_items_sha256": "p" * 64,
+                         "scripts_sha256": {"h009_probe_infer.py": entry_sha,
+                                            "deploy_bestofn.py": deploy_sha,
+                                            "infer_service.py": infer_sha}}}
+            (root / "bundles.json").write_text(json.dumps(bundled))
             cfg_path = root / "config.json"
             cfg_path.write_text(json.dumps({"max_seq_len": 4096}))
             (root / "tr.json").write_text(json.dumps({"schema": "h009-train-bundle-v1"}))
@@ -679,7 +699,8 @@ class BuildReportEndToEndTests(unittest.TestCase):
                 prereg_receipt=str(root / "pr.json"), train_out=str(root / "train-out"),
                 binding=None, voron_base_gen_dir=None, voron_lora_gen_dir=None,
                 ood_dir=str(root / "ood"), pymupdf_dir=str(root / "py"),
-                h006_report=str(root / "h6.json"), out=str(root / "rep.json"))
+                h006_report=str(root / "h6.json"), out=str(root / "rep.json"),
+                probe_bundles=str(root / "bundles.json"))
 
             def pick(table, token):
                 return lambda p, require_base_sha=False: (

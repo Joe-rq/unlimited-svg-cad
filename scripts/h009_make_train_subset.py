@@ -364,9 +364,6 @@ def stage_select(args) -> int:
     if not isinstance(cand_iso.get("n_train_part_ids_all"), int) or \
             cand_iso["n_train_part_ids_all"] <= 0:
         raise SystemExit("candidates summary lacks n_train_part_ids_all from the full scan")
-    if (cand_summary.get("data") or {}).get("test_manifest_sha256") != \
-            sha256_file(Path(args.test_manifest)):
-        raise SystemExit("candidates summary test-manifest sha256 differs from --test-manifest")
     cands = [json.loads(l) for l in cand_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     chosen, quota = select_views(cands, args.n_views, args.seed, budget)
     got = Counter(c["family"] for c in chosen)

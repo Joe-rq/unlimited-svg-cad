@@ -119,6 +119,7 @@ def main() -> int:
         adapter_sha = digest.hexdigest()
     (bundle / "manifest.json").write_text(json.dumps({"files": files}, indent=1, sort_keys=True) + "\n",
                                           encoding="utf-8")
+    bundle_manifest_sha256 = sha(bundle / "manifest.json")
     zip_path = out / f"usvg-h009-probe-{args.name}.zip"
     if zip_path.exists():
         zip_path.unlink()
@@ -135,6 +136,7 @@ def main() -> int:
         "zip_sha256": sha(zip_path),
         "n_items": len(items), "items_per_layer": dict(Counter(it["layer"] for it in items)),
         "packed_items_sha256": files["items.jsonl"],
+        "bundle_manifest_sha256": bundle_manifest_sha256,
         "adapter_sha256": adapter_sha,
         "scripts_sha256": {name: files[name] for name in FILES},
         "contains_targets": False,
