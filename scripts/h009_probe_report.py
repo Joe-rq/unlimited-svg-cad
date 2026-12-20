@@ -80,7 +80,9 @@ MAX_TOKENS = 12288
 EXP004_SCORES_SHA256 = "3aa05f7d6594beb59694201e627f9ad52fa5da223ce44a6af7d64ec616e43376"
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 SCORE_KEYS = ("line_f1", "renderable", "svg_present", "gen_status")
-DIM_ROW_KEYS = ("n_dims", "dim_hit", "consistency_applicable", "consistency_pass", "parse_error")
+DIM_ROW_KEYS = ("n_dims", "dim_hit", "n_labels", "label_hit", "consistency_applicable",
+                "consistency_pass", "consistency_na", "parse_error", "hit_by_kind",
+                "consistency_by_kind", "consistency_status")
 
 
 def sha256_file(path) -> str:
@@ -191,6 +193,18 @@ def check_dim_coverage(rep: dict, expected_layer: dict, label: str) -> tuple:
     return by_id, failures
 
 
+def all_rows(rows_by_arm_l1: dict, rows_by_arm_l2: dict, arm: str) -> dict:
+    """All score rows of one arm (L1 + L2), keyed by item_id."""
+    return {**rows_by_arm_l1.get(arm, {}), **rows_by_arm_l2.get(arm, {})}
+
+
+def valid_score_ids(score_rows: dict, item_ids: list) -> set:
+    """Ids whose score row says the output was present with sidecar status ok."""
+    return {iid for iid in item_ids
+            if iid in score_rows and score_rows[iid].get("svg_present")
+            and score_rows[iid].get("gen_status") == "ok"}
+
+
 def f1_all(row: dict) -> float:
     return float(row["line_f1"]) if row.get("line_f1") is not None else 0.0
 
@@ -267,6 +281,8 @@ def sidecar_valid_outputs(gen_dir: Path, items_l12: list, env: dict):
     Returns (valid_ids set, problems list)."""
     valid, problems = set(), []
     fp = env.get("config_fingerprint")
+    if not isinstance(fp, str) or not HEX64.match(fp):
+        return set(), ["env config_fingerprint missing or not a 64-hex digest"]
     for it in items_l12:
         iid = it["item_id"]
         p = gen_dir / f"{iid}.json"
@@ -376,13 +392,17 @@ def consistency_stats(transitions: list, seed: int = BOOT_SEED,
 
 
 def base_retest_match(base_gen: Path, retest_gen: Path, item_ids: list,
-                      manifest: dict) -> dict:
-    """base-retest output SVG sha256 equals the #32 frozen manifest per item (missing or
-    differing counts as NOT matched; denominator fixed at all 120 items)."""
+                      manifest: dict, valid_retest: set | None = None) -> dict:
+    """base-retest output SVG sha256 equals the #32 frozen manifest per item, restricted to
+    sidecar-valid outputs (missing, sidecar-invalid or differing counts as NOT matched;
+    denominator fixed at all 120 items)."""
     matched, diffs, missing = 0, [], []
     for iid in item_ids:
         want = (manifest.get("svg_sha256") or {}).get(iid)
         p = retest_gen / f"{iid}.svg"
+        if valid_retest is not None and iid not in valid_retest:
+            missing.append(iid)
+            continue
         if not p.is_file():
             missing.append(iid)
             continue
@@ -397,6 +417,23 @@ def base_retest_match(base_gen: Path, retest_gen: Path, item_ids: list,
             "ok": bool(matched / len(item_ids) >= RETEST_MIN_MATCH)}
 
 
+REQUIRED_MANIFEST_KEYS = (
+    "schema", "prereg_id", "prereg", "prereg_commit", "code_commit", "receipt",
+    "probe_scripts", "frozen_eval_scripts", "config", "length_smoke", "train_subset",
+    "eval_subset", "eval_artifacts", "model_snapshot", "reviews",
+)
+REQUIRED_PROBE_SCRIPTS = (
+    "scripts/h009_probe_freeze.py", "scripts/h009_probe_report.py",
+    "scripts/h009_probe_infer.py", "scripts/h009_train_probe.py",
+    "scripts/h009_make_train_subset.py", "scripts/h009_probe_common.py",
+    "scripts/h009_length_smoke.py", "scripts/h009_make_train_bundle.py",
+)
+REQUIRED_EVAL_SCRIPTS = (
+    "scripts/eval_render.py", "scripts/h009_score.py", "scripts/h009_dim_metrics.py",
+    "scripts/h006_ood_score.py", "scripts/h009_make_subset.py",
+)
+
+
 def frozen_chain_checks(args, config: dict) -> tuple:
     """prereg -> receipt -> freeze manifest -> files on disk -> data artifacts."""
     failures = []
@@ -407,7 +444,9 @@ def frozen_chain_checks(args, config: dict) -> tuple:
         receipt_path = Path(args.prereg_receipt)
         config_path = Path(args.config)
         train_summary_path = Path(args.train_subset_summary)
-        for p in (manifest_path, prereg_path, receipt_path, config_path, train_summary_path):
+        train_receipt_path = Path(args.train_receipt)
+        for p in (manifest_path, prereg_path, receipt_path, config_path, train_summary_path,
+                  train_receipt_path):
             if not p.is_file():
                 failures.append(f"missing frozen file: {p}")
         if failures:
@@ -419,10 +458,21 @@ def frozen_chain_checks(args, config: dict) -> tuple:
         prereg_sha = sha256_file(prereg_path)
         if manifest.get("schema") != "h009-probe-freeze-manifest-v1":
             failures.append("freeze manifest schema is wrong")
+        for k in REQUIRED_MANIFEST_KEYS:
+            if k not in manifest:
+                failures.append(f"freeze manifest missing required key {k}")
+        for rel in REQUIRED_PROBE_SCRIPTS:
+            if rel not in (manifest.get("probe_scripts") or {}):
+                failures.append(f"freeze manifest probe_scripts missing {rel}")
+        for rel in REQUIRED_EVAL_SCRIPTS:
+            if rel not in (manifest.get("frozen_eval_scripts") or {}):
+                failures.append(f"freeze manifest frozen_eval_scripts missing {rel}")
         if (manifest.get("prereg") or {}).get("sha256") != prereg_sha:
             failures.append("freeze manifest prereg sha256 != prereg.md on disk")
         if receipt.get("file_sha256") != prereg_sha:
             failures.append("receipt file_sha256 != prereg.md on disk")
+        if (manifest.get("receipt") or {}).get("sha256") != sha256_file(receipt_path):
+            failures.append("freeze manifest receipt sha256 != the supplied receipt file")
         if receipt.get("prereg_commit") != manifest.get("prereg_commit"):
             failures.append("receipt prereg_commit != freeze manifest prereg_commit")
         if not str(receipt.get("signed_off_by") or "").strip():
@@ -448,9 +498,18 @@ def frozen_chain_checks(args, config: dict) -> tuple:
             failures.append("base scores sha256 != frozen exp003 scores")
         if sha256_file(args.base_dim_scores) != EXP004_SCORES_SHA256:
             failures.append("base dim scores sha256 != frozen exp004 scores")
+        if (manifest.get("eval_subset") or {}).get("items_sha256") != sc.FROZEN_ITEMS_SHA256:
+            failures.append("freeze manifest eval_subset items_sha256 != frozen #32 subset")
         if (manifest.get("train_subset") or {}).get("summary", {}).get("sha256") != \
                 sha256_file(train_summary_path):
             failures.append("train-subset summary sha256 != freeze manifest")
+        if (manifest.get("train_subset") or {}).get("train_bundle_receipt", {}).get("sha256") != \
+                sha256_file(train_receipt_path):
+            failures.append("train-bundle receipt sha256 != freeze manifest")
+        smoke_ent = (manifest.get("length_smoke") or {}).get("smoke_bundle_receipt") or {}
+        smoke_path = ROOT / smoke_ent.get("path", "")
+        if not smoke_path.is_file() or sha256_file(smoke_path) != smoke_ent.get("sha256"):
+            failures.append("length-smoke bundle receipt missing or sha256 != freeze manifest")
         if train_summary["files"]["train_jsonl_sha256"] != \
                 (manifest.get("train_subset") or {}).get("train_jsonl_sha256"):
             failures.append("train.jsonl sha256 != freeze manifest")
@@ -464,8 +523,20 @@ def frozen_chain_checks(args, config: dict) -> tuple:
                 failures.append(f"missing local train artifact: {p}")
             elif sha256_file(p) != want:
                 failures.append(f"{rel} sha256 != train-subset summary")
-        if (train_summary.get("isolation") or {}).get("train_test_part_id_intersection") != 0:
+        iso = train_summary.get("isolation") or {}
+        if iso.get("train_test_part_id_intersection") != 0:
             failures.append("train subset isolation: part_id intersection != 0")
+        if iso.get("test_manifest_sha256") != sha256_file(
+                ROOT / "research/h009-dimensioned-svg/draftforge-test-manifest.json"):
+            failures.append("train subset isolation: test manifest sha256 differs")
+        if not isinstance(iso.get("n_train_part_ids_all"), int) or iso["n_train_part_ids_all"] <= 0:
+            failures.append("train subset isolation: n_train_part_ids_all missing")
+        cand_sum_path = Path(args.train_items).parent / "candidates_summary.json"
+        if not cand_sum_path.is_file() or sha256_file(cand_sum_path) != \
+                iso.get("candidates_summary_sha256"):
+            failures.append("candidates_summary.json missing or sha256 differs from subset summary")
+        if (manifest.get("train_subset") or {}).get("isolation") != iso:
+            failures.append("freeze manifest train_subset.isolation != subset summary")
         if (manifest.get("length_smoke") or {}).get("selected_max_seq_len") != config["max_seq_len"]:
             failures.append("freeze manifest selected max_seq_len != config max_seq_len")
         info["model_files_sha256"] = (manifest.get("model_snapshot") or {}).get("model_files_sha256")
@@ -537,6 +608,10 @@ def training_checks(train_out: Path, binding_path: Path, config: dict, train_rec
         if not isinstance(binding.get("snapshot_files_sha256"), dict) or \
                 not binding["snapshot_files_sha256"]:
             failures.append("binding snapshot_files_sha256 missing")
+        if not isinstance(binding.get("versions"), dict) or not binding["versions"]:
+            failures.append("binding versions missing")
+        if not str(binding.get("gpu") or "").strip():
+            failures.append("binding gpu missing")
         loss = json.loads((train_out / "loss_report.json").read_text(encoding="utf-8"))
         if sha256_file(train_out / "loss_report.json") != binding.get("loss_report_sha256"):
             failures.append("loss_report.json sha256 != binding")
@@ -547,6 +622,28 @@ def training_checks(train_out: Path, binding_path: Path, config: dict, train_rec
         if loss.get("n_logged_steps") != config["max_steps"]:
             failures.append(f"loss_report n_logged_steps {loss.get('n_logged_steps')} != "
                             f"{config['max_steps']}")
+        losses = loss.get("losses")
+        if not isinstance(losses, list) or len(losses) != config["max_steps"]:
+            failures.append("loss_report.losses does not contain max_steps entries")
+        else:
+            steps, bad = [], None
+            for pair in losses:
+                if not (isinstance(pair, (list, tuple)) and len(pair) == 2):
+                    bad = "malformed entry"
+                    break
+                step, val = pair
+                if not isinstance(step, int) or isinstance(step, bool):
+                    bad = f"step is not an int: {step!r}"
+                    break
+                if not isinstance(val, (int, float)) or isinstance(val, bool) or \
+                        not math.isfinite(val):
+                    bad = f"non-finite loss at step {step}"
+                    break
+                steps.append(step)
+            if bad:
+                failures.append(f"loss_report.losses: {bad}")
+            elif steps != list(range(1, config["max_steps"] + 1)):
+                failures.append("loss_report.losses steps are not exactly 1..max_steps")
         length = json.loads((train_out / "length_report.json").read_text(encoding="utf-8"))
         if sha256_file(train_out / "length_report.json") != binding.get("length_report_sha256"):
             failures.append("length_report.json sha256 != binding")
@@ -554,6 +651,13 @@ def training_checks(train_out: Path, binding_path: Path, config: dict, train_rec
             failures.append("length_report has overlength targets")
         if length.get("n") != config["n_samples"] or length.get("max_seq_len") != config["max_seq_len"]:
             failures.append("length_report n / max_seq_len differs from config")
+        vals = [length.get(k) for k in ("min", "median", "max")]
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in vals):
+            failures.append("length_report min/median/max missing or not numeric")
+        else:
+            lo, med, hi = vals
+            if not (0 < lo <= med <= hi <= config["max_seq_len"]):
+                failures.append(f"length_report min/median/max inconsistent or over max_seq_len: {vals}")
         summary = json.loads((train_out / "summary.json").read_text(encoding="utf-8"))
         if summary.get("status") != "finished":
             failures.append(f"training summary status {summary.get('status')!r} != finished")
@@ -561,6 +665,8 @@ def training_checks(train_out: Path, binding_path: Path, config: dict, train_rec
             failures.append("training summary global_step != config max_steps")
         if summary.get("attempt_id") != binding.get("attempt_id"):
             failures.append("training summary attempt_id != binding attempt_id")
+        if summary.get("adapter_sha256") != binding.get("adapter_sha256"):
+            failures.append("training summary adapter_sha256 != binding adapter_sha256")
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         failures.append(f"training check error: {type(exc).__name__}: {exc}")
     return failures, binding
@@ -622,15 +728,23 @@ def env_checks(base_gen: Path, retest_gen: Path, lora_gen: Path, binding: dict,
     if not checks["retest_adapter_is_null"]:
         failures.append("base-retest env records an adapter")
     for arm, e in envs.items():
-        if arm == "base":
-            continue          # #32 env.json predates the probe fields
-        checks[f"{arm}_probe_code_shas"] = (
+        checks[f"{arm}_code_shas"] = (
             e.get("deploy_bestofn_sha256") == (manifest.get("frozen_eval_scripts") or {})
             .get("scripts/deploy_bestofn.py")
             and e.get("infer_service_sha256") == (manifest.get("frozen_eval_scripts") or {})
             .get("scripts/infer_service.py"))
-        if not checks[f"{arm}_probe_code_shas"]:
+        if not checks[f"{arm}_code_shas"]:
             failures.append(f"{arm}: inference-code sha256 differs from the freeze manifest")
+    entry_sha = (manifest.get("probe_scripts") or {}).get("scripts/h009_probe_infer.py")
+    for arm in ("base_retest", "lora"):
+        e = envs[arm]
+        checks[f"{arm}_entry_sha"] = (entry_sha is not None and e.get("entry_sha256") == entry_sha)
+        if not checks[f"{arm}_entry_sha"]:
+            failures.append(f"{arm}: env entry_sha256 differs from the frozen h009_probe_infer.py")
+        checks[f"{arm}_bundle_manifest_present"] = bool(
+            HEX64.match(str(e.get("bundle_manifest_sha256") or "")))
+        if not checks[f"{arm}_bundle_manifest_present"]:
+            failures.append(f"{arm}: env bundle_manifest_sha256 missing")
     lora_sha = envs["lora"].get("adapter_sha256")
     checks["lora_adapter_matches_binding"] = bool(
         isinstance(lora_sha, str) and HEX64.match(lora_sha)
@@ -641,6 +755,11 @@ def env_checks(base_gen: Path, retest_gen: Path, lora_gen: Path, binding: dict,
                                 and envs["lora"].get("probe") is True)
     if not checks["probe_envs"]:
         failures.append("probe env.json missing probe=true")
+    checks["env_fingerprints_valid"] = all(
+        isinstance(e.get("config_fingerprint"), str) and HEX64.match(e["config_fingerprint"])
+        for e in envs.values())
+    if not checks["env_fingerprints_valid"]:
+        failures.append("env config_fingerprint missing or not a 64-hex digest in an arm")
     adapter_dir = train_out / "adapter"
     try:
         want_files = {n: sha256_file(adapter_dir / n)
@@ -658,13 +777,18 @@ def env_checks(base_gen: Path, retest_gen: Path, lora_gen: Path, binding: dict,
 
 
 def score_env_binding(rep: dict, env: dict, label: str) -> list:
-    """scores.<inference_env>.config_fingerprint / limits must equal this arm's env.json."""
+    """scores.<inference_env>.config_fingerprint / limits must equal this arm's env.json and
+    both fingerprints must be non-empty 64-hex digests."""
     failures = []
     ie = rep.get("inference_env") or {}
     if not env:
         failures.append(f"scores[{label}]: env.json missing")
         return failures
-    if ie.get("config_fingerprint") != env.get("config_fingerprint"):
+    a, b = ie.get("config_fingerprint"), env.get("config_fingerprint")
+    if not (isinstance(a, str) and HEX64.match(a)) or not (isinstance(b, str) and HEX64.match(b)):
+        failures.append(f"scores[{label}]: config_fingerprint missing or not 64-hex "
+                        f"(scores={a!r}, env={b!r})")
+    elif a != b:
         failures.append(f"scores[{label}]: inference_env.config_fingerprint != env.json")
     if ie.get("limits") != env.get("limits"):
         failures.append(f"scores[{label}]: inference_env.limits != env.json limits")
@@ -705,11 +829,13 @@ def compare_line_f1(recomputed: dict, score_rows: dict, item_ids: list, label: s
     return failures
 
 
-def summarize_voron(gen_dir: Path, parts: list, ood_dir: Path, pymupdf_dir: Path) -> dict:
+def summarize_voron(gen_dir: Path, parts: list, ood_dir: Path, pymupdf_dir: Path,
+                    env: dict | None = None) -> dict:
     """OOD descriptive arm (20 Voron pages): zero-filled means over ALL 20 parts for both
     reference modes — pdftotext (h006-comparable) and PyMuPDF — with coverage counts and
     denominators shown. Missing sidecar/SVG counts as a failed item (0), never dropped."""
     rows = []
+    fp = (env or {}).get("config_fingerprint")
     for part in parts:
         gp = gen_dir / f"{part}.svg"
         sidecar = gen_dir / f"{part}.json"
@@ -719,18 +845,30 @@ def summarize_voron(gen_dir: Path, parts: list, ood_dir: Path, pymupdf_dir: Path
                 rec = json.loads(sidecar.read_text(encoding="utf-8"))
             except (json.JSONDecodeError, UnicodeDecodeError, OSError):
                 rec = {}
-        if (isinstance(rec, dict) and rec.get("status") == "ok"
+        png_path = ood_dir / "png" / f"{part}.png"
+        expected_input = sha256_file(png_path) if png_path.is_file() else None
+        attempts = rec.get("attempts", 1) if isinstance(rec, dict) else None
+        if (isinstance(rec, dict)
+                and isinstance(fp, str) and HEX64.match(fp)
+                and rec.get("config_fingerprint") == fp
+                and rec.get("item_id") == part
+                and expected_input is not None and rec.get("input_sha256") == expected_input
+                and isinstance(attempts, int) and not isinstance(attempts, bool)
+                and 1 <= attempts <= 2
+                and rec.get("status") == "ok"
                 and isinstance(rec.get("svg_sha256"), str) and gp.is_file()
                 and sha256_file(gp) == rec["svg_sha256"]):
             valid = True
         gen = gp.read_text(encoding="utf-8") if valid else ""
         cairo_gt = (ood_dir / "svg" / f"{part}.svg").read_text(encoding="utf-8")
         py_svg = (pymupdf_dir / f"{part}.svg").read_text(encoding="utf-8")
-        txt = (ood_dir / "txt" / f"{part}.txt").read_text(encoding="utf-8")
+        txt_path = ood_dir / "txt" / f"{part}.txt"
+        txt = txt_path.read_text(encoding="utf-8") if txt_path.is_file() else None
         c = eval_render.score_one(gen or None, cairo_gt, 512, 2.0, 200)
         p = eval_render.score_one(gen or None, py_svg, 512, 2.0, 200)
         pieces = h6.gen_text_pieces(py_svg)
-        t_pdftotext = h6.text_metrics(gen or "", txt)
+        t_pdftotext = h6.text_metrics(gen or "", txt) if txt is not None else {
+            "token_recall": None, "numeric_recall": None}
         t_pymupdf = h6.text_metrics(gen or "", " ".join(pieces))
         rows.append({
             "part": part, "sidecar_valid": valid, "svg_present": gp.is_file(),
@@ -852,10 +990,8 @@ def build_report(args) -> dict:
         valid_ids[arm] = v
         sidecar_problems[arm] = probs
         integrity_failures += [f"sidecar[{arm}]: {p}" for p in probs[:10]]
-        score_valid = {iid for iid in l1_ids + l2_ids
-                       if rows_iid(rows, rows_l2, iid) and
-                       rows_iid(rows, rows_l2, iid).get("svg_present")
-                       and rows_iid(rows, rows_l2, iid).get("gen_status") == "ok"}
+        arm_rows = all_rows(rows, rows_l2, arm)
+        score_valid = valid_score_ids(arm_rows, l1_ids + l2_ids)
         if score_valid != v:
             integrity_failures.append(
                 f"sidecar[{arm}]: valid set differs from the score rows "
@@ -899,18 +1035,16 @@ def build_report(args) -> dict:
             integrity_failures.append(f"line_f1 recompute[{arm}] failed: {exc}")
 
     # ---- integrity: valid output counts + base-retest reproduction
-    def valid_count(arm, ids):
-        return sum(1 for i in ids if i in rows_iid(rows, rows_l2, i)
-                   and rows_iid(rows, rows_l2, i).get("svg_present")
-                   and rows_iid(rows, rows_l2, i).get("gen_status") == "ok")
-
-    valid_l1 = {a: valid_count(a, l1_ids) for a in ("base", "base_retest", "lora")}
-    valid_l2 = {a: valid_count(a, l2_ids) for a in ("base", "base_retest", "lora")}
+    valid_l1 = {a: len(valid_score_ids(all_rows(rows, rows_l2, a), l1_ids))
+                for a in ("base", "base_retest", "lora")}
+    valid_l2 = {a: len(valid_score_ids(all_rows(rows, rows_l2, a), l2_ids))
+                for a in ("base", "base_retest", "lora")}
     if min(valid_l1.values()) < MIN_VALID_L1:
         integrity_failures.append(f"L1 valid outputs below {MIN_VALID_L1}: {valid_l1}")
     if min(valid_l2.values()) < MIN_VALID_L2:
         integrity_failures.append(f"L2 valid outputs below {MIN_VALID_L2}: {valid_l2}")
-    retest_match = base_retest_match(base_gen, retest_gen, l1_ids + l2_ids, manifest_out)
+    retest_match = base_retest_match(base_gen, retest_gen, l1_ids + l2_ids, manifest_out,
+                                     valid_retest=valid_ids["base_retest"])
     if not retest_match["ok"]:
         integrity_failures.append(f"base-retest match rate {retest_match['match_rate']} < "
                                   f"{RETEST_MIN_MATCH}")
@@ -980,7 +1114,7 @@ def build_report(args) -> dict:
                                             valid_base=valid_ids["base"],
                                             valid_other=valid_ids["lora"])),
             }
-        except Exception as exc:  # noqa: BLE001
+        except (Exception, SystemExit) as exc:  # noqa: BLE001
             l2_desc = {"error": f"{type(exc).__name__}: {exc}"}
     else:
         sensitivity, tail, l2_desc = None, None, {"error": "primary not computed"}
@@ -1003,47 +1137,65 @@ def build_report(args) -> dict:
     if args.voron_base_gen_dir and args.voron_lora_gen_dir:
         try:
             ood_dir, py_dir = Path(args.ood_dir), Path(args.pymupdf_dir)
-            parts = sorted(p.stem for p in (ood_dir / "png").glob("*.png"))
-            vbase = summarize_voron(Path(args.voron_base_gen_dir), parts, ood_dir, py_dir)
-            vlora = summarize_voron(Path(args.voron_lora_gen_dir), parts, ood_dir, py_dir)
-            h006 = None
-            h6p = Path(args.h006_report)
-            if h6p.is_file():
-                h006 = json.loads(h6p.read_text(encoding="utf-8")).get("summary")
+            ood_manifest = ROOT / "research/h006-vector-eval/ood-manifest.json"
+            parts = sorted(p["part_id"] for p in json.loads(
+                ood_manifest.read_text(encoding="utf-8")).get("parts", []))
+            if len(parts) != 20:
+                raise SystemExit(f"ood-manifest part_ids != 20: {len(parts)}")
+            png_parts = sorted(p.stem for p in (ood_dir / "png").glob("*.png"))
+            if png_parts != parts:
+                raise SystemExit("Voron PNG inputs do not match the ood-manifest part_ids")
+            vbase_dir = Path(args.voron_base_gen_dir).resolve()
+            vlora_dir = Path(args.voron_lora_gen_dir).resolve()
             venv = {}
-            for arm, gd in (("base_retest", Path(args.voron_base_gen_dir)),
-                            ("lora", Path(args.voron_lora_gen_dir))):
+            for arm, gd in (("base_retest", vbase_dir), ("lora", vlora_dir)):
                 ep = gd.parent / "env.json"
                 venv[arm] = (json.loads(ep.read_text(encoding="utf-8"))
                              if ep.is_file() else {})
-            ood_manifest = ROOT / "research/h006-vector-eval/ood-manifest.json"
-            part_ids_match = None
-            if ood_manifest.is_file():
-                exp_parts = sorted(p["part_id"] for p in json.loads(
-                    ood_manifest.read_text(encoding="utf-8")).get("parts", []))
-                part_ids_match = (exp_parts == parts)
-            von_checks = {
-                "n_parts": len(parts),
-                "part_ids_match_manifest": part_ids_match,
-                "base_retest_adapter_null": venv["base_retest"].get("adapter_sha256") is None,
-                "lora_adapter_matches_binding":
-                    (isinstance(binding.get("adapter_sha256"), str)
-                     and venv["lora"].get("adapter_sha256") == binding.get("adapter_sha256")),
-                "snapshot_digest_equal": (
-                    venv["base_retest"].get("model_files_sha256")
-                    == venv["lora"].get("model_files_sha256")
-                    == envs["base"].get("model_files_sha256")),
-                "base_retest_sidecar_valid": vbase["n_sidecar_valid"],
-                "lora_sidecar_valid": vlora["n_sidecar_valid"],
-            }
-            voron = {"n_parts": len(parts), "base_retest": vbase, "lora": vlora,
-                     "h006_vllm_base_reference": h006, "checks": von_checks,
-                     "note": "OOD descriptive arm only — not part of the verdict; "
-                             "base_retest and lora use the same ModelScope HF path; both "
-                             "reference modes (pdftotext h006-comparable + PyMuPDF) shown "
-                             "with all-20 zero-filled means and coverage counts"}
-        except Exception as exc:  # noqa: BLE001
-            voron = {"error": f"{type(exc).__name__}: {exc}"}
+            von_fail = []
+            if vbase_dir == vlora_dir:
+                von_fail.append("voron base-retest and lora point at the same gen dir")
+            if venv["base_retest"].get("adapter_sha256") is not None:
+                von_fail.append("voron base-retest env records an adapter")
+            if not (isinstance(binding.get("adapter_sha256"), str)
+                    and venv["lora"].get("adapter_sha256") == binding.get("adapter_sha256")):
+                von_fail.append("voron lora adapter_sha256 != training binding")
+            von_digests = [venv[a].get("model_files_sha256") for a in ("base_retest", "lora")]
+            if not all(isinstance(d, dict) and len(d) >= 10 for d in von_digests) or \
+                    not (von_digests[0] == von_digests[1] == envs["base"].get("model_files_sha256")):
+                von_fail.append("voron snapshot digest missing or differs from the main arms")
+            for a in ("base_retest", "lora"):
+                if not (isinstance(venv[a].get("config_fingerprint"), str)
+                        and HEX64.match(venv[a]["config_fingerprint"])):
+                    von_fail.append(f"voron {a} env config_fingerprint missing/invalid")
+            if von_fail:
+                voron = {"error": "; ".join(von_fail), "checks": {"ok": False}}
+            else:
+                vbase = summarize_voron(vbase_dir, parts, ood_dir, py_dir,
+                                        venv["base_retest"])
+                vlora = summarize_voron(vlora_dir, parts, ood_dir, py_dir, venv["lora"])
+                h006 = None
+                h6p = Path(args.h006_report)
+                if h6p.is_file():
+                    h006 = json.loads(h6p.read_text(encoding="utf-8")).get("summary")
+                von_checks = {
+                    "ok": True,
+                    "n_parts": len(parts),
+                    "part_ids_match_manifest": True,
+                    "base_retest_adapter_null": True,
+                    "lora_adapter_matches_binding": True,
+                    "snapshot_digest_equal": True,
+                    "base_retest_sidecar_valid": vbase["n_sidecar_valid"],
+                    "lora_sidecar_valid": vlora["n_sidecar_valid"],
+                }
+                voron = {"n_parts": len(parts), "base_retest": vbase, "lora": vlora,
+                         "h006_vllm_base_reference": h006, "checks": von_checks,
+                         "note": "OOD descriptive arm only — not part of the verdict; "
+                                 "base_retest and lora use the same ModelScope HF path; both "
+                                 "reference modes (pdftotext h006-comparable + PyMuPDF) shown "
+                                 "with all-20 zero-filled means and coverage counts"}
+        except (Exception, SystemExit) as exc:  # noqa: BLE001
+            voron = {"error": f"{type(exc).__name__}: {exc}", "checks": {"ok": False}}
 
     inputs = {}
     for k, p in (("base_scores", args.base_scores), ("base_retest_scores", args.base_retest_scores),
@@ -1084,13 +1236,6 @@ def build_report(args) -> dict:
         "tail": tail,
         "voron": voron,
     }
-
-
-def rows_iid(rows: dict, rows_l2: dict, iid: str) -> dict | None:
-    for layer in (rows, rows_l2):
-        if iid in layer:
-            return layer[iid]
-    return None
 
 
 def main() -> int:
@@ -1149,8 +1294,18 @@ def main() -> int:
         }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=1, ensure_ascii=False, allow_nan=False) + "\n",
-                   encoding="utf-8")
+    try:
+        text = json.dumps(report, indent=1, ensure_ascii=False, allow_nan=False) + "\n"
+    except (TypeError, ValueError) as exc:
+        report = {"schema": "h009-probe-report-v1", "verdict": "uncertain",
+                  "verdict_reasons": ["integrity check failed",
+                                      f"serialization error: {type(exc).__name__}: {exc}"],
+                  "integrity": {"ok": False,
+                                "failures": [f"serialization error: {type(exc).__name__}: {exc}"]},
+                  "guards": {"ok": False, "failures": ["not computed"]},
+                  "primary": {"line_f1": None, "consistency": None, "both_pass": False}}
+        text = json.dumps(report, indent=1, ensure_ascii=False, allow_nan=False) + "\n"
+    out.write_text(text, encoding="utf-8")
     summary = {"verdict": report.get("verdict"),
                "reasons": report.get("verdict_reasons"),
                "integrity_ok": (report.get("integrity") or {}).get("ok"),

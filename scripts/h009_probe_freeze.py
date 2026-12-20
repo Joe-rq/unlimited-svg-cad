@@ -22,6 +22,8 @@ Refuses to write the manifest unless all of the following hold:
       --prereg-commit <prereg-only commit> \
       --review research/h009-dimensioned-svg/review/issue35-round1-gpt-6.2-sol.md \
       --review research/h009-dimensioned-svg/review/issue35-round1-stepfun-step5.md
+Freeze order: prereg alone commit -> Sato signs receipt (separate commit) -> this script
+(clean tree) -> freeze-manifest.json committed separately.
 Writes research/h009-dimensioned-svg/freeze-manifest.json.
 """
 import argparse
@@ -93,6 +95,44 @@ def entry(rel: str) -> dict:
     return {"path": rel, "sha256": sha256_file(p)}
 
 
+def verify_bundle_zip(zip_path: Path, expect_zip_sha: str) -> tuple:
+    """Open the actual bundle zip: sha match, internal manifest.json present, every listed
+    file present with matching sha256, no extra files. Returns (failures, manifest_bytes,
+    file_sha map)."""
+    import zipfile
+    failures = []
+    if not zip_path.is_file():
+        return [f"bundle zip missing: {zip_path}"], None, {}
+    if sha256_file(zip_path) != expect_zip_sha:
+        failures.append(f"{zip_path.name}: zip sha256 != receipt")
+    try:
+        with zipfile.ZipFile(zip_path) as zf:
+            names = [n for n in zf.namelist() if not n.endswith("/")]
+            if "manifest.json" not in names:
+                return failures + [f"{zip_path.name}: manifest.json missing inside the zip"], None, {}
+            manifest_bytes = zf.read("manifest.json")
+            files = json.loads(manifest_bytes.decode("utf-8")).get("files")
+            if not isinstance(files, dict) or not files:
+                return failures + [f"{zip_path.name}: inner manifest has no file table"], manifest_bytes, {}
+            file_sha = {}
+            for n in names:
+                if n == "manifest.json":
+                    continue
+                data = zf.read(n)
+                file_sha[n] = hashlib.sha256(data).hexdigest()
+            extra = sorted(set(file_sha) - set(files))
+            if extra:
+                failures.append(f"{zip_path.name}: files not in inner manifest: {extra[:5]}")
+            for rel, want in files.items():
+                if rel not in file_sha:
+                    failures.append(f"{zip_path.name}: listed file missing: {rel}")
+                elif file_sha[rel] != want:
+                    failures.append(f"{zip_path.name}: inner sha mismatch: {rel}")
+            return failures, manifest_bytes, file_sha
+    except (zipfile.BadZipFile, OSError, ValueError, json.JSONDecodeError) as exc:
+        return failures + [f"{zip_path.name}: unreadable zip: {exc}"], None, {}
+
+
 def select_case(cases: list) -> dict:
     """Frozen rule: all three cases must be present with status ok|oom; from 8192 down, the
     first ok case with peak_reserved_gib <= 22.5 and 1000 * step_seconds_median <= 4 h."""
@@ -130,7 +170,9 @@ def check_prereg_file(prereg_path: Path) -> list:
     if not m or not re.fullmatch(r"[1-8]", m.group(1)):
         failures.append("foreknowledge.human is not filled with a 1-8 integer")
     checker = Path.home() / ".claude/skills/rd-prereg/scripts/check_prereg.py"
-    if checker.is_file():
+    if not checker.is_file():
+        failures.append(f"prereg format checker not found: {checker}")
+    else:
         proc = subprocess.run([sys.executable, str(checker), "check", str(prereg_path)],
                               capture_output=True, text=True)
         if proc.returncode != 0:
@@ -156,6 +198,10 @@ def main() -> int:
     ap.add_argument("--smoke-bundle-receipt",
                     default="docs/experiments/exp006-training-probe/length-smoke-bundle.json")
     ap.add_argument("--base-env", default="_tmp/20261219-issue32/modelscope/full/out/env.json")
+    ap.add_argument("--smoke-bundle-zip",
+                    default="_tmp/20261220-issue35/length-smoke/usvg-h009-length-smoke-bundle.zip")
+    ap.add_argument("--train-bundle-zip",
+                    default="_tmp/20261220-issue35/train-bundle/usvg-h009-train-bundle.zip")
     ap.add_argument("--review", action="append", default=[])
     ap.add_argument("--out", default="research/h009-dimensioned-svg/freeze-manifest.json")
     args = ap.parse_args()
@@ -167,16 +213,18 @@ def main() -> int:
     prereg = ROOT / args.prereg
     if not prereg.is_file():
         raise SystemExit(f"missing prereg: {prereg}")
+    prereg_commit_full = args.prereg_commit
     try:
         git("cat-file", "-e", f"{args.prereg_commit}^{{commit}}")
-        git("merge-base", "--is-ancestor", args.prereg_commit, "HEAD")
+        prereg_commit_full = git("rev-parse", f"{args.prereg_commit}^{{commit}}")
+        git("merge-base", "--is-ancestor", prereg_commit_full, "HEAD")
         names = [x for x in git("diff-tree", "--no-commit-id", "--name-only", "-r",
-                                args.prereg_commit).splitlines() if x.strip()]
+                                prereg_commit_full).splitlines() if x.strip()]
         if names != [args.prereg]:
-            failures.append(f"prereg commit {args.prereg_commit[:12]} changed {names}, "
+            failures.append(f"prereg commit {prereg_commit_full[:12]} changed {names}, "
                             f"expected exactly [{args.prereg}]")
         committed = subprocess.run(["git", "-C", str(ROOT), "show",
-                                    f"{args.prereg_commit}:{args.prereg}"],
+                                    f"{prereg_commit_full}:{args.prereg}"],
                                    capture_output=True).stdout
         if hashlib.sha256(committed).hexdigest() != sha256_file(prereg):
             failures.append("prereg bytes on disk differ from the prereg commit")
@@ -190,8 +238,8 @@ def main() -> int:
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         if receipt.get("file_sha256") != sha256_file(prereg):
             failures.append("receipt file_sha256 != prereg sha256")
-        if receipt.get("prereg_commit") != args.prereg_commit:
-            failures.append("receipt prereg_commit != --prereg-commit")
+        if receipt.get("prereg_commit") != prereg_commit_full:
+            failures.append("receipt prereg_commit != --prereg-commit (full hash)")
         if receipt.get("prereg_id") != PREREG_ID:
             failures.append(f"receipt prereg_id != {PREREG_ID}")
         signer = str(receipt.get("signed_off_by") or "").strip()
@@ -199,15 +247,39 @@ def main() -> int:
             failures.append(f"receipt signed_off_by is empty or looks like a model: {signer!r}")
         if not str(receipt.get("signed_off_at") or "").strip():
             failures.append("receipt signed_off_at is empty")
-    reviews = []
+    reviews, review_resolved, review_hashes = [], set(), set()
     for rel in args.review:
-        p = ROOT / rel
-        if not p.is_file() or p.stat().st_size == 0:
-            failures.append(f"review artifact missing or empty: {rel}")
+        p = (ROOT / rel).resolve()
+        if not p.is_file() or not p.read_text(encoding="utf-8", errors="ignore").strip():
+            failures.append(f"review artifact missing or blank: {rel}")
         else:
-            reviews.append({"path": rel, "sha256": sha256_file(p)})
-    if len({r["path"] for r in reviews}) < 2:
+            key = p.relative_to(ROOT.resolve()).as_posix() if p.is_relative_to(ROOT.resolve()) else str(p)
+            digest = sha256_file(p)
+            if key in review_resolved or digest in review_hashes:
+                failures.append(f"duplicate review artifact (path or identical content): {rel}")
+            review_resolved.add(key)
+            review_hashes.add(digest)
+            reviews.append({"path": rel, "sha256": digest})
+    if len(review_resolved) < 2 or len(review_hashes) < 2:
         failures.append("need at least two distinct non-empty review artifacts")
+    if receipt_path.is_file():
+        signed_reviews = receipt.get("review_artifacts") if isinstance(receipt, dict) else None
+        if not isinstance(signed_reviews, list) or len(signed_reviews) < 2:
+            failures.append("receipt lists fewer than two review artifacts")
+        else:
+            signed_resolved, signed_hashes = set(), set()
+            for rel in signed_reviews:
+                p = (ROOT / rel).resolve()
+                if not p.is_file() or not p.read_text(encoding="utf-8", errors="ignore").strip():
+                    failures.append(f"receipt review artifact missing or blank: {rel}")
+                else:
+                    signed_resolved.add(p.relative_to(ROOT.resolve()).as_posix()
+                                        if p.is_relative_to(ROOT.resolve()) else str(p))
+                    signed_hashes.add(sha256_file(p))
+            if len(signed_resolved) < 2 or len(signed_hashes) < 2 or \
+                    signed_resolved != review_resolved:
+                failures.append("receipt review_artifacts do not match the supplied distinct "
+                                "review artifacts")
 
     # ---- length smoke readings + smoke bundle receipt
     smoke = json.loads((ROOT / args.length_smoke).read_text(encoding="utf-8"))
@@ -260,6 +332,15 @@ def main() -> int:
     iso = train_summary.get("isolation") or {}
     if iso.get("train_test_part_id_intersection") != 0 or not iso.get("n_test_part_ids"):
         failures.append("train subset isolation summary missing or non-zero intersection")
+    if not isinstance(iso.get("n_train_part_ids_all"), int) or iso["n_train_part_ids_all"] <= 0:
+        failures.append("train subset isolation lacks n_train_part_ids_all from the full scan")
+    test_manifest = ROOT / "research/h009-dimensioned-svg/draftforge-test-manifest.json"
+    if iso.get("test_manifest_sha256") != sha256_file(test_manifest):
+        failures.append("train subset isolation test_manifest_sha256 != test manifest")
+    cand_sum_path = ROOT / "data/draftforge-train-subset/candidates_summary.json"
+    if not cand_sum_path.is_file() or sha256_file(cand_sum_path) != \
+            iso.get("candidates_summary_sha256"):
+        failures.append("candidates_summary.json missing or sha != subset summary")
     if train_summary.get("files", {}).get("train_jsonl_sha256") != train_jsonl_sha:
         failures.append("train.jsonl sha256 != train subset summary")
     if train_summary.get("files", {}).get("items_sha256") != train_items_sha:
@@ -271,6 +352,8 @@ def main() -> int:
     train_receipt = {}
     try:
         train_receipt = json.loads((ROOT / args.train_bundle_receipt).read_text(encoding="utf-8"))
+        if train_receipt.get("schema") != "h009-train-bundle-v1":
+            failures.append("train-bundle receipt schema is not h009-train-bundle-v1")
         if train_receipt.get("train_jsonl_sha256") != train_jsonl_sha:
             failures.append("train-bundle receipt train_jsonl_sha256 != train.jsonl")
         if train_receipt.get("config_sha256") != sha256_file(ROOT / args.config):
@@ -279,6 +362,41 @@ def main() -> int:
             failures.append("train-bundle receipt has no bundle_manifest_sha256")
     except (OSError, json.JSONDecodeError) as exc:
         failures.append(f"train-bundle receipt check failed: {exc}")
+
+    # ---- actual bundle zips against receipts + inner manifests + current scripts
+    try:
+        if smoke_receipt is None:
+            raise ValueError("smoke bundle receipt unavailable")
+        zip_fails, smoke_manifest, smoke_files = verify_bundle_zip(
+            Path(args.smoke_bundle_zip), smoke_receipt.get("zip_sha256", ""))
+        failures += zip_fails
+        for name, want in (smoke_receipt.get("scripts_sha256") or {}).items():
+            if smoke_files.get(name) != want:
+                failures.append(f"smoke zip {name} sha != receipt scripts_sha256")
+        for name, want in (smoke_receipt.get("scripts_sha256") or {}).items():
+            cur = sha256_file(ROOT / "scripts" / name)
+            if name == "h009_probe_common.py":
+                continue        # registered difference (additive verify_bundle_files, unused by smoke)
+            if cur != want:
+                failures.append(f"smoke bundle script {name} differs from HEAD outside the "
+                                f"registered probe_common exception")
+        zip_fails, train_manifest, train_files = verify_bundle_zip(
+            Path(args.train_bundle_zip), train_receipt.get("zip_sha256", "") if train_receipt else "")
+        failures += zip_fails
+        if train_manifest is not None and \
+                hashlib.sha256(train_manifest).hexdigest() != train_receipt.get("bundle_manifest_sha256"):
+            failures.append("train zip inner manifest sha != receipt bundle_manifest_sha256")
+        for name, want in (train_receipt.get("scripts_sha256") or {}).items():
+            if train_files.get(name) != want:
+                failures.append(f"train zip {name} sha != receipt scripts_sha256")
+            if sha256_file(ROOT / "scripts" / name) != want:
+                failures.append(f"train bundle script {name} differs from HEAD")
+        if train_files.get("train.jsonl") != train_jsonl_sha:
+            failures.append("train zip train.jsonl sha != local train.jsonl")
+        if train_files.get("config.json") != sha256_file(ROOT / args.config):
+            failures.append("train zip config.json sha != local config.json")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        failures.append(f"bundle zip verification error: {type(exc).__name__}: {exc}")
 
     # ---- model snapshot from #32 env + eval artifacts + script hashes
     base_env = None
@@ -316,7 +434,7 @@ def main() -> int:
         "schema": "h009-probe-freeze-manifest-v1",
         "prereg_id": PREREG_ID,
         "prereg": entry(args.prereg),
-        "prereg_commit": args.prereg_commit,
+        "prereg_commit": prereg_commit_full,
         "code_commit": git("rev-parse", "HEAD"),
         "receipt": entry(args.receipt),
         "probe_scripts": probe_scripts,
@@ -363,7 +481,7 @@ def main() -> int:
     out = ROOT / args.out
     out.write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"freeze manifest -> {out}")
-    print(f"selected max_seq_len={chosen['case']} prereg_commit={args.prereg_commit[:12]} "
+    print(f"selected max_seq_len={chosen['case']} prereg_commit={prereg_commit_full[:12]} "
           f"code_commit={manifest['code_commit'][:12]}")
     return 0
 

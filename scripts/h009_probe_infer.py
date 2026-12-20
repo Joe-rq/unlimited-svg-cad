@@ -243,6 +243,8 @@ def main() -> int:
             env = existing_env               # keep the first run's environment record
         else:
             env = dict(runtime, probe=True, model_path=backend.model_path,
+                       entry_sha256=base_infer.sha256_file(bundle / "h009_probe_infer.py"),
+                       bundle_manifest_sha256=static_cfg["bundle_manifest_sha256"],
                        model_source=model_source, revision_requested=revision,
                        revision_fallback=rev_fallback,
                        model_load_seconds=round(model_load_s, 2), max_seconds=args.max_seconds,
@@ -266,6 +268,18 @@ def main() -> int:
         for it in todo:
             if it["item_id"] in done:
                 continue
+            prev_attempts = 0
+            prev_diag = out / "gen" / f"{it['item_id']}.json"
+            if prev_diag.is_file():
+                try:
+                    prev = json.loads(prev_diag.read_text(encoding="utf-8"))
+                    a = prev.get("attempts") if isinstance(prev, dict) else None
+                    prev_attempts = a if isinstance(a, int) and not isinstance(a, bool) and a >= 1 else 1
+                except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+                    prev_attempts = 0
+            if prev_attempts >= MAX_ATTEMPTS:
+                raise SystemExit(f"{it['item_id']}: retry budget exhausted "
+                                 f"(attempts={prev_attempts}) — refusing a further attempt")
             image_path = bundle / it["image_file"]
             beat("running", it["item_id"], n_done)
             try:
@@ -277,15 +291,6 @@ def main() -> int:
                 res = {"status": "error", "detail": f"{type(exc).__name__}: {exc}"[:200],
                        "svg": None, "generated_tokens": None, "hit_token_limit": None,
                        "timeout": False, "prepare_seconds": None, "generation_seconds": 0.0}
-            prev_attempts = 0
-            prev_diag = out / "gen" / f"{it['item_id']}.json"
-            if prev_diag.is_file():
-                try:
-                    prev = json.loads(prev_diag.read_text(encoding="utf-8"))
-                    a = prev.get("attempts") if isinstance(prev, dict) else None
-                    prev_attempts = a if isinstance(a, int) and not isinstance(a, bool) and a >= 1 else 1
-                except (json.JSONDecodeError, UnicodeDecodeError, OSError):
-                    prev_attempts = 0
             rec = {"item_id": it["item_id"], "layer": it["layer"], "family": it.get("family"),
                    "input_sha256": it["input_sha256"], "tokens_view": it.get("tokens_view"),
                    "config_fingerprint": fingerprint, "attempts": prev_attempts + 1,

@@ -82,23 +82,85 @@ zip -r base-retest-results.zip base-retest-out/gen base-retest-out/rows.jsonl \
 用 JupyterLab 把 `smoke-out.zip`、`base-retest-results.zip` 下载到本机
 `_tmp/20261220-issue35/modelscope/`，告诉 AI。**实例用完即关。**
 
-## 2. 会话 2 · LoRA 训练（预检 2 步 → 全量 125 步；待 prereg 冻结后）
+## 2. 会话 2 · LoRA 训练（prereg + receipt + freeze manifest 之后）
 
-（待 bundle 建好后回填：zip 路径、sha256、解压目录、命令）
+上传并核对 `_tmp/20261220-issue35/train-bundle/usvg-h009-train-bundle.zip`
+（sha256 `66306203ede71b2cfb0e080b9d90c20290d3f06d00cbae2634cff9194077e3eb`，15,852,893 B；
+见 `docs/experiments/exp006-training-probe/train-bundle.json`）。
 
 ```bash
-# 预检（2 步，写进单独的 preflight-out，约 5–10 分钟）
+cd /mnt/workspace/usvg-h009-probe
+sha256sum usvg-h009-train-bundle.zip
+rm -rf train-bundle && mkdir train-bundle && unzip -q usvg-h009-train-bundle.zip -d train-bundle
+# 预检（2 步；写进单独的 preflight-out，约 5–10 分钟；preflight 不是注册跑，不得送评）
 python -B train-bundle/h009_train_probe.py --bundle train-bundle \
   --out /mnt/workspace/usvg-h009-probe/preflight-out --max-steps 2
-# 全量（nohup）
+# 全量（125 步，预计 0.7–1.5 h；必须脱离终端）
 nohup python -B train-bundle/h009_train_probe.py --bundle train-bundle \
   --out /mnt/workspace/usvg-h009-probe/train-out > train.log 2>&1 &
 ```
 
-取回：`train-out/adapter/`（`adapter_model.safetensors`、`adapter_config.json`、`binding.json`）、
-`train-out/{length_report,loss_report,summary,heartbeat}.json`、`train.log`，zip 下载到
-`_tmp/20261220-issue35/modelscope/train/`。**实例用完即关。**
+启动后**必须验证存活**（三条）：
 
-## 3. 会话 3 · 评测（LoRA L1/L2 + Voron 两臂；与训练同会话或另起）
+```bash
+ps -p "$(cat /mnt/workspace/usvg-h009-probe/train-out/pid)" -o pid,etime,cmd
+cat /mnt/workspace/usvg-h009-probe/train-out/heartbeat.json
+tail -3 train.log
+```
 
-（待 LoRA bundle 建好后回填）
+结束后 `heartbeat.json` 的 `status` 为 `finished`，`train-out/summary.json` 的 `status=finished`、
+`global_step=125`、`adapter/` 里有 `adapter_model.safetensors`、`adapter_config.json`、`binding.json`。
+若 `status=failed`（非有限 loss 或步数不足）→ 记录失败，不送评。
+
+取回：
+
+```bash
+cd /mnt/workspace/usvg-h009-probe
+zip -r train-results.zip train-out/adapter train-out/loss_report.json train-out/length_report.json \
+  train-out/summary.json train-out/heartbeat.json train.log
+```
+
+下载 `train-results.zip` 到本机 `_tmp/20261220-issue35/modelscope/`。**实例用完即关。**
+
+## 3. 会话 3 · 评测（LoRA L1/L2 + Voron 两臂）
+
+bundle 由本地脚本打包（含 adapter，`adapter/` 必须在 bundle 清单内）：
+- `scripts/h009_make_probe_bundle.py --name lora-eval --subset data/draftforge-subset --adapter-dir <train-out>/adapter`
+- `--name voron-base-retest --ood-dir _tmp/20261209-issue18/ood`
+- `--name voron-lora --ood-dir _tmp/20261209-issue18/ood --adapter-dir <train-out>/adapter`
+
+每个 zip 上传后 `sha256sum` 对收据 → 解压到各自新目录 → 运行（脱离终端）：
+
+```bash
+cd /mnt/workspace/usvg-h009-probe
+nohup python -B lora-eval-bundle/h009_probe_infer.py --bundle lora-eval-bundle \
+  --out /mnt/workspace/usvg-h009-probe/lora-eval-out --layers L1,L2 --adapter-dir adapter \
+  > lora-eval.log 2>&1 &
+nohup python -B voron-base-bundle/h009_probe_infer.py --bundle voron-base-bundle \
+  --out /mnt/workspace/usvg-h009-probe/voron-base-out --layers OOD > voron-base.log 2>&1 &
+nohup python -B voron-lora-bundle/h009_probe_infer.py --bundle voron-lora-bundle \
+  --out /mnt/workspace/usvg-h009-probe/voron-lora-out --layers OOD --adapter-dir adapter \
+  > voron-lora.log 2>&1 &
+```
+
+依次检查 `out/pid`、`heartbeat.json`、日志尾；完成后分别 zip `out/gen rows.jsonl env.json
+summary.json heartbeat.json` 下载到 `_tmp/20261220-issue35/modelscope/`。**实例用完即关。**
+本地评分与判决：`h009_score.py`（L1,L2）→ `h009_dim_metrics.py --baseline-scores ""`
+→ `h009_probe_report.py`（见 `docs/experiments/exp006-training-probe/README.md`）。
+
+## 4. 执行记录（2026-12-20，会话 1）
+
+- 实例：魔搭 Notebook 免费 24GB GPU（NVIDIA A10；torch 2.13.0+cu130 / transformers 4.46.3 /
+  modelscope 1.40.1 / peft 0.17.1 / Python 3.12.13；`venv-usvg` 缺 peft → `pip install peft==0.17.1`）。
+- 长度冒烟：`smoke-bundle`（zip sha `2fd47e67…`）`python -B smoke-bundle/h009_length_smoke.py
+  --bundle smoke-bundle --out /mnt/workspace/usvg-h009-probe/smoke-out`；
+  3072 ok（12.682 / 14.760 GiB，2.093 s）· 4096 ok（14.476 / 17.234 GiB，2.557 s）· 8192 OOM（3.94 GiB 要不到）；
+  按冻结规则选 4096。取回 `_tmp/20261220-issue35/modelscope/smoke-out/`。
+- base 复测：`base-retest-bundle`（zip sha `bc2d779e…`）120 件 `nohup python -B
+  base-retest-bundle/h009_probe_infer.py --bundle base-retest-bundle --out
+  /mnt/workspace/usvg-h009-probe/base-retest-out --layers L1,L2`；120/120 ok、wall 2,170.6 s（36.2 min）、
+  L1 p50 17.5 s / L2 p50 21.1 s；取回 `_tmp/20261220-issue35/modelscope/base-retest-results.zip`
+  （206,527 B）。本地核对：120/120 SVG sha256 与 #32 冻结 manifest 完全一致；冻结 `h009_score.py`
+  读数与 exp003 逐位一致（L1 F1 0.863329，B 0.97561）。
+- 操作偏差：无（终端首次 `keyboard.paste` 粘到剪贴板旧文本、长命令 `keyboard.type` 偶发首字符重复，
+  改用「先点击终端 + 前置空格 + 逐条短命令」后正常；不影响任何产物）。

@@ -291,7 +291,8 @@ def stage_candidates(args) -> int:
                   "input_canvas": ms.INPUT_CANVAS},
         "data": {"dataset": "dattasid/draftforge-cad-engineering-drawings",
                  "split": "train", "manifest": ms.display_path(Path(args.manifest)),
-                 "manifest_sha256": sha256_file(Path(args.manifest))},
+                 "manifest_sha256": sha256_file(Path(args.manifest)),
+                 "test_manifest_sha256": sha256_file(Path(args.test_manifest))},
         "tokenizer": {"file": Path(args.tokenizer).name,
                       "sha256": sha256_file(Path(args.tokenizer))},
         "candidates": {"drawings_sampled": total_drawings,
@@ -349,6 +350,9 @@ def stage_select(args) -> int:
         raise SystemExit("candidates summary tokenizer sha256 differs from --tokenizer")
     if (cand_summary.get("data") or {}).get("manifest_sha256") != sha256_file(Path(args.manifest)):
         raise SystemExit("candidates summary train-manifest sha256 differs from --manifest")
+    if (cand_summary.get("data") or {}).get("test_manifest_sha256") != \
+            sha256_file(Path(args.test_manifest)):
+        raise SystemExit("candidates summary test-manifest sha256 differs from --test-manifest")
     if (cand_summary.get("files") or {}).get("candidates_sha256") != ms.sha256_bytes(cand_path.read_bytes()):
         raise SystemExit("candidates summary sha256 differs from candidates.jsonl")
     cand_iso = cand_summary.get("isolation") or {}
@@ -357,6 +361,12 @@ def stage_select(args) -> int:
     if cand_iso.get("train_test_part_id_intersection") != 0 or \
             cand_iso.get("scope", "").find("full") < 0:
         raise SystemExit("candidates summary lacks the full train/test isolation scan")
+    if not isinstance(cand_iso.get("n_train_part_ids_all"), int) or \
+            cand_iso["n_train_part_ids_all"] <= 0:
+        raise SystemExit("candidates summary lacks n_train_part_ids_all from the full scan")
+    if (cand_summary.get("data") or {}).get("test_manifest_sha256") != \
+            sha256_file(Path(args.test_manifest)):
+        raise SystemExit("candidates summary test-manifest sha256 differs from --test-manifest")
     cands = [json.loads(l) for l in cand_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     chosen, quota = select_views(cands, args.n_views, args.seed, budget)
     got = Counter(c["family"] for c in chosen)
@@ -495,11 +505,13 @@ def stage_select(args) -> int:
         "tokenizer": {"file": Path(args.tokenizer).name,
                       "sha256": sha256_file(Path(args.tokenizer))},
         "candidates_source": {"candidates_sha256": ms.sha256_bytes(cand_path.read_bytes())},
-        "isolation": {"scope": "train/test part_id isolated; summary counted over the "
-                               "candidates stage full train/test scan",
+        "isolation": {"scope": cand_iso.get("scope"),
                       "n_test_part_ids": len(ids_test),
+                      "n_train_part_ids_all": cand_iso.get("n_train_part_ids_all"),
                       "n_train_part_ids_selected": len(parts),
-                      "train_test_part_id_intersection": 0},
+                      "train_test_part_id_intersection": cand_iso.get("train_test_part_id_intersection"),
+                      "test_manifest_sha256": (cand_summary.get("data") or {}).get("test_manifest_sha256"),
+                      "candidates_summary_sha256": ms.sha256_bytes(cand_summary_path.read_bytes())},
         "subset": {"n": len(items),
                    "families": dict(sorted(Counter(it["family"] for it in items).items())),
                    "tokens_median": med([it["tokens_view"] for it in items]),
