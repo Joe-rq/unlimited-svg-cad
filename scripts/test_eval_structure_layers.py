@@ -448,7 +448,64 @@ class MetadataAndRobustnessTest(unittest.TestCase):
         root = ET.fromstring(selected)
         defs = [el for el in root if str(el.tag).endswith("defs")]
         self.assertEqual(len(defs), 1)
-        self.assertIn('id="edge"', ET.tostring(root, encoding="unicode"))
+        self.assertIn("__usvgref_", selected)
+
+    def test_selected_use_partially_kept_target_uses_original_subtree(self):
+        svg = make_svg(
+            '<g id="shape"><path class="visible" d="M10 10 L110 10"/>'
+            '<path d="M10 30 L110 30"/></g>'
+            '<use class="visible" href="#shape" y="100"/>')
+        geo = esl.evaluate_svg(svg, "geometry")
+        self.assertTrue(geo["evaluable"])
+        # direct filtered visible line (1) + full original shape via use (2)
+        self.assertEqual(geo["geometry"]["n_segments"], 3)
+
+    def test_reference_copies_have_unique_ids_and_deterministic_hash(self):
+        import os
+        import subprocess
+        svg = make_svg(
+            '<g id="shape"><path id="edge" class="visible" '
+            'd="M10 10 L110 10"/><path id="inner" d="M10 30 L110 30"/></g>'
+            '<use class="visible" href="#shape"/><use class="visible" '
+            'href="#edge" transform="translate(0,100)"/>')
+        selected = esl.select_layer(svg, "geometry")
+        root = ET.fromstring(selected)
+        ids = [el.get("id") for el in root.iter() if el.get("id")]
+        self.assertEqual(len(ids), len(set(ids)))
+        code = ("import sys, hashlib; sys.path.insert(0, 'scripts'); "
+                "import eval_structure_layers as e; "
+                f"print(hashlib.sha256(e.select_layer({svg!r}, 'geometry')"
+                ".encode()).hexdigest())")
+        digests = []
+        for seed in ("1", "2"):
+            env = {**os.environ, "PYTHONHASHSEED": seed}
+            out = subprocess.check_output([sys.executable, "-c", code],
+                                          cwd=str(ROOT), env=env)
+            digests.append(out.decode().strip())
+        self.assertEqual(digests[0], digests[1])
+
+    def test_plain_namespace_element_keeps_no_namespace(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
+               '<defs><data xmlns=""/></defs>'
+               '<g id="outline"><path d="M10 10 L110 10"/></g></svg>')
+        selected = esl.select_layer(svg, "geometry")
+        root = ET.fromstring(selected)
+        self.assertEqual(root.tag, "{http://www.w3.org/2000/svg}svg")
+        data = next(el for el in root.iter() if str(el.tag).endswith("data"))
+        self.assertEqual(data.tag, "data")
+
+    def test_deep_tspan_is_depth_checked_in_every_mode(self):
+        svg = make_svg(
+            '<text class="text">' + '<tspan>' * 405 + 'x'
+            + '</tspan>' * 405 + '</text>'
+            '<path class="visible" d="M10 10 L110 10"/>')
+        for mode in ("full", "geometry", "annotation"):
+            rep = esl.evaluate_svg(svg, mode)
+            self.assertFalse(rep["evaluable"], mode)
+            self.assertEqual(rep["not_evaluable_reason"], "xml_too_deep",
+                             mode)
+        with self.assertRaises(ValueError):
+            esl.select_layer(svg, "full")
 
     def test_concurrent_external_namespace_registration_is_isolated(self):
         import threading
