@@ -66,13 +66,15 @@ def _validate_size(size):
             f"size must be an integer in [1, {MAX_SIZE}], got {size!r}")
 
 
-def _validate_render_args(size, ink_threshold, tol=TOL):
+def _validate_render_args(size, ink_threshold, tol=None):
     _validate_size(size)
     if (isinstance(ink_threshold, bool)
             or not isinstance(ink_threshold, (int, float))
             or not 1 <= ink_threshold <= 255):
         raise ValueError(
             f"ink_threshold must be in [1, 255], got {ink_threshold!r}")
+    if tol is None:
+        return
     if (isinstance(tol, bool) or not isinstance(tol, (int, float))
             or not math.isfinite(tol) or tol < 0
             or tol > size * MAX_TOL_FRAC):
@@ -199,12 +201,19 @@ def _check_svg_viewport(svg_text):
             return None
         return float(match.group(1)), match.group(2).lower()
 
+    px_per_unit = {"": 1.0, "px": 1.0, "in": 96.0, "cm": 96.0 / 2.54,
+                   "mm": 96.0 / 25.4, "pt": 96.0 / 72.0, "pc": 16.0,
+                   "q": 96.0 / 101.6}
     width, height = dim("width"), dim("height")
-    if not width or not height or width[1] == "%" or height[1] == "%":
+    if not width or not height:
         return
-    if width[1] != height[1] or width[0] <= 0 or height[0] <= 0:
+    if width[1] not in px_per_unit or height[1] not in px_per_unit:
+        return  # percentage / unknown unit: cannot judge statically
+    w_px = width[0] * px_per_unit[width[1]]
+    h_px = height[0] * px_per_unit[height[1]]
+    if w_px <= 0 or h_px <= 0:
         return
-    r_vp = width[0] / height[0]
+    r_vp = w_px / h_px
     r_vb = vbw / vbh
     if abs(r_vp - 1.0) <= 0.01:
         return

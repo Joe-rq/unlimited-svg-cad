@@ -251,6 +251,7 @@ def _serialize(root):
     used_uris = []
     seen = set()
     svg_attr = False
+    plain_el = False
 
     def note(uri):
         if uri is None or uri == XML_NS:
@@ -261,6 +262,8 @@ def _serialize(root):
 
     for el in root.iter():
         uri, _ = _split_qname(el.tag)
+        if uri is None:
+            plain_el = True  # e.g. <data xmlns=""/> under a namespaced tree
         note(uri)
         for key in el.attrib:
             auri, _ = _split_qname(key)
@@ -271,7 +274,9 @@ def _serialize(root):
     mapping = {}
     decls = []
     if SVG_NS in seen:
-        if svg_attr:  # namespaced attributes must not collapse into no-namespace
+        if svg_attr or plain_el:
+            # default namespace would capture plain elements / collapse
+            # namespaced attributes; use an explicit svg: prefix instead.
             mapping[SVG_NS] = "svg"
             decls.append(("svg", SVG_NS))
         else:
@@ -339,6 +344,7 @@ def _validate_mode(mode):
 
 def _filter_document(svg_text, mode):
     root = ET.fromstring(svg_text)
+    _check_subtree_depth(root, 0)
     new_root, counts = _process(root, None, MODE_LAYERS[mode])
     if new_root is None:
         new_root = ET.Element(root.tag, dict(root.attrib))
@@ -349,48 +355,116 @@ def _filter_document(svg_text, mode):
 _URL_REF_RE = re.compile(r"url\(\s*['\"]?#([^)'\"\s]+)")
 
 
-def _referenced_ids(element):
-    refs = set()
-    for el in element.iter():
+def _iter_references(root):
+    for el in root.iter():
         for key, value in el.attrib.items():
             if not isinstance(value, str):
                 continue
             local = key.rsplit("}", 1)[-1].lower()
             if local == "href":
                 stripped = value.strip()
-                if stripped.startswith("#"):
-                    refs.add(stripped[1:])
+                if stripped.startswith("#") and len(stripped) > 1:
+                    yield stripped[1:]
             else:
-                refs.update(_URL_REF_RE.findall(value))
-    return refs
+                for match in _URL_REF_RE.finditer(value):
+                    yield match.group(1)
+
+
+def _rewrite_references(element, mapping):
+    for el in element.iter():
+        for key, value in list(el.attrib.items()):
+            if not isinstance(value, str):
+                continue
+            local = key.rsplit("}", 1)[-1].lower()
+            if local == "href":
+                stripped = value.strip()
+                if stripped.startswith("#") and len(stripped) > 1:
+                    old = stripped[1:]
+                    if old in mapping:
+                        el.set(key, "#" + mapping[old])
+            elif "url(" in value:
+                new = _URL_REF_RE.sub(
+                    lambda m: f"url(#{mapping[m.group(1)]})"
+                    if m.group(1) in mapping else m.group(0), value)
+                if new != value:
+                    el.set(key, new)
+
+
+def _ids_under_keep(root):
+    keep_ids = set()
+    stack = list(root)
+    while stack:
+        el = stack.pop()
+        if _svg_tag(el) in KEEP_TAGS:
+            for sub in el.iter():
+                eid = sub.get("id")
+                if eid:
+                    keep_ids.add(eid)
+            continue
+        stack.extend(list(el))
+    return keep_ids
 
 
 def _attach_referenced_targets(original_root, filtered_root):
-    """Put copies of referenced targets missing from the filtered tree in <defs>.
+    """Copy referenced resource targets into a non-rendered <defs> and rewire.
 
-    A kept <use>/marker/clip-path may point at an id that lives in a layer
-    excluded from the filtered SVG. The target is placed inside a non-rendered
-    <defs> so the evaluator can resolve the reference without evaluating the
-    target as standalone geometry.
+    Any href="#id" / url(#id) reference kept in the filtered tree is resolved
+    against the ORIGINAL document: the original target subtree is copied with
+    fresh unique ids (so a partially kept target is not reused and no id is
+    duplicated), the copied subtree's internal references are rewired, and the
+    references in the filtered tree are pointed at the copies. Targets living
+    inside an intact KEEP_TAGS definition subtree are left alone.
     """
-    present = {el.get("id") for el in filtered_root.iter() if el.get("id")}
+    initial_refs = list(_iter_references(filtered_root))
+    if not initial_refs:
+        return
     targets = {}
     for el in original_root.iter():
         eid = el.get("id")
         if eid and eid not in targets:
             targets[eid] = el
-    missing = []
-    queue = list(_referenced_ids(filtered_root))
+    keep_ids = _ids_under_keep(original_root)
+    filtered_ids = {el.get("id") for el in filtered_root.iter()
+                    if el.get("id")}
+    used_ids = set(filtered_ids)
+    mapping = {}
+    copies = []
+    counter = 0
+    queue = list(initial_refs)
+    seen = set()
     while queue:
-        rid = queue.pop()
-        if rid in present or rid not in targets:
+        rid = queue.pop(0)
+        if rid in seen:
             continue
-        target = targets[rid]
-        missing.append(target)
-        present.add(rid)
-        queue.extend(_referenced_ids(target))
-    if not missing:
+        seen.add(rid)
+        if rid in keep_ids and rid in filtered_ids:
+            continue
+        if rid in mapping:
+            continue  # already copied as a descendant of an earlier target
+        target = targets.get(rid)
+        if target is None or _svg_tag(target) is None:
+            continue
+        copied = copy.deepcopy(target)
+        for sub in copied.iter():
+            eid = sub.get("id")
+            if eid and eid not in mapping:
+                while f"__usvgref_{counter}" in used_ids:
+                    counter += 1
+                new_id = f"__usvgref_{counter}"
+                counter += 1
+                mapping[eid] = new_id
+                used_ids.add(new_id)
+        copies.append(copied)
+        queue.extend(_iter_references(target))
+    if not copies:
         return
+    _rewrite_references(filtered_root, mapping)
+    for copied in copies:
+        for sub in copied.iter():
+            eid = sub.get("id")
+            if eid in mapping:
+                sub.set("id", mapping[eid])
+        _rewrite_references(copied, mapping)
     root_tag = filtered_root.tag
     ns = root_tag.split("}", 1)[0] + "}" if isinstance(root_tag, str) \
         and root_tag.startswith("{") else ""
@@ -402,8 +476,8 @@ def _attach_referenced_targets(original_root, filtered_root):
     if defs is None:
         defs = ET.Element(ns + "defs")
         filtered_root.append(defs)
-    for target in missing:
-        defs.append(copy.deepcopy(target))
+    for copied in copies:
+        defs.append(copied)
 
 
 def select_layer(svg_text, mode="full"):
@@ -416,6 +490,14 @@ def select_layer(svg_text, mode="full"):
     """
     _validate_mode(mode)
     if mode == "full":
+        try:
+            root = ET.fromstring(svg_text)
+        except ET.ParseError:
+            return svg_text
+        try:
+            _check_subtree_depth(root, 0)
+        except (_TooDeep, RecursionError) as exc:
+            raise ValueError(str(exc)) from exc
         return svg_text
     try:
         selected, _ = _filter_document(svg_text, mode)
@@ -466,6 +548,7 @@ def evaluate_svg(svg_text, mode="full", name=None):
             report["layer"] = block
             return report
         try:
+            _check_subtree_depth(root, 0)
             counts = _normalize_counts(_process(root, None, None)[1])
         except (_TooDeep, RecursionError) as exc:
             report = _not_evaluable_report(svg_text, name, "xml_too_deep",

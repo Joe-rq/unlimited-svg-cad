@@ -225,6 +225,28 @@ class SameImagePairTest(unittest.TestCase):
         png = self.svg2png(svg, 512, 512)
         self.assertGreaterEqual(em.svg_png_line_f1(svg, png), 0.95)
 
+    def test_viewport_viewbox_aspect_mismatch_mixed_units(self):
+        for width, height in (("1200px", "600"), ("12.5in", "600px")):
+            svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
+                   f'height="{height}" viewBox="0 0 600 600">'
+                   '<rect x="40" y="40" width="520" height="520" fill="none" '
+                   'stroke="black" stroke-width="5"/></svg>')
+            png = self.svg2png(svg, 1200, 600)
+            with self.assertRaises(ValueError):
+                em.svg_png_line_f1(svg, png)
+
+    def test_small_size_mask_does_not_validate_default_tol(self):
+        im = Image.new("L", (20, 20), 255)
+        mask = em.png_to_mask(im, size=16)
+        self.assertEqual(mask.shape, (16, 16))
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" '
+               'height="16" viewBox="0 0 16 16">'
+               '<rect x="2" y="2" width="12" height="12" fill="none" '
+               'stroke="black"/></svg>')
+        png = self.svg2png(svg, 16, 16)
+        self.assertGreaterEqual(em.svg_png_line_f1(svg, png, size=16,
+                                                   tol=0.0), 0.95)
+
     def test_malformed_svg_api_raises_value_error(self):
         png = self.svg2png(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
