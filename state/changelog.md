@@ -2,6 +2,14 @@
 
 > 每条只答三问：**变了什么 · 为什么变 · 对你意味着什么**。每里程碑一条，倒序追加；细节见 `state/board.md` 与 git log。
 
+## 2026-12-20 · #34 工具定标（exp005）：结构检查按图层评估；非方形图掩码口径统一
+
+**变了什么**：新增 `scripts/eval_structure_layers.py`（`eval_structure.py` 外包一层：`full`/`geometry`/`annotation` 三模式，认 exp002 `<g id>` 与 DraftForge `<style>` 类名，未识别/外命名空间元素不混入；`<use>` 引用目标按原始文档复制进非渲染 `<defs>` 并唯一重映射）与 `scripts/eval_mask.py`（`png_to_mask` 把 PNG 嵌进自身像素 viewBox 走与 `eval_render.svg_to_mask` 相同的 cairosvg 留边路径，`letterbox_placement`、`svg_png_line_f1`），测试 +40/+23，文档 `docs/experiments/exp005-layer-eval/README.md`。
+
+**为什么变**：`eval_structure` 为纯几何单视图写的，带尺寸家具的图会把合法标注/图框报成结构问题（exp002 全图 234 条 vs 几何层 70 条，切换模式净减 164 条）；非方形 SVG 与 PNG 真值比较若一侧被拉伸或视口/viewBox 比例不同构就会错位（exp002 0.39→0.974 教训）。
+
+**对你意味着什么**：GT 卫生检查与生成结果结构诊断可按层看（几何层/标注层分开报）；exp002 回归 234/70 与 `results_validate.json` 逐件一致，同图 SVG/PNG 对 line F1 全部 ≥0.95（exp002 fixtures 10/10 ≥0.9898、DraftForge 冻结子集 123/123 ≥0.9595），冻结文件与既有阈值零改动。已知边界（静态层白名单、无分层图显式 `not_evaluable`、掩码前置条件、嵌套 >400 层 `xml_too_deep`、旧灰 pad 路径冻结未迁移等）写在 exp005 README。PR #38 待合并。
+
 ## 2026-12-20 · #33 尺寸级指标落地（exp004）：尺子自检 + 基线并列读数
 
 **变了什么**：新增独立确定性尺子 `scripts/h009_dim_metrics.py`（+83 单测）与 `docs/experiments/exp004-dimension-metrics/`（定义冻结 commit `043de0d`、`ruler_selftest.json`、`scores.json`、`exp002_check.json`、`baseline-outputs.json`、`freeze-receipt.json`、`fixtures/`）；真值 393/393 命中、389/389 一致性；5 扰动、2 盲区例、exp002 73/73；基线 L1/L2 命中 0.993/0.990、一致性 0.652/0.583，与 #32 line F1/召回并列。
