@@ -152,6 +152,8 @@ def _process(el, inherited, wanted):
             kept_children.append(kept)
     if wanted is not None and (layer in wanted or kept_children):
         new = ET.Element(el.tag, dict(el.attrib))
+        new.text = el.text
+        new.tail = el.tail
         for child in kept_children:
             new.append(child)
         return new, counts

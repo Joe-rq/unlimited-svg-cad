@@ -13,6 +13,7 @@ import hashlib
 import json
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -310,6 +311,18 @@ class MetadataAndRobustnessTest(unittest.TestCase):
         self.assertTrue(rep["evaluable"])
         self.assertEqual(rep["layer"]["element_layers"]["geometry"], 1)
         self.assertEqual(rep["layer"]["element_layers"]["sheet"], 1)
+
+    def test_mixed_text_content_survives_container_filter(self):
+        svg = make_svg('<g class="dims"><g data-kind="linear">'
+                       '<text class="text" x="10" y="10">A<tspan>B</tspan>C</text>'
+                       '<path class="dim" d="M10 20 L90 20"/></g></g>')
+        selected = esl.select_layer(svg, "annotation")
+        root = ET.fromstring(selected)
+        text = next(el for el in root.iter()
+                    if el.tag.endswith("}text") or el.tag == "text")
+        self.assertEqual(text.text, "A")
+        self.assertEqual(text[0].text, "B")
+        self.assertEqual(text[0].tail, "C")
 
 
 class Exp002RegressionTest(unittest.TestCase):
