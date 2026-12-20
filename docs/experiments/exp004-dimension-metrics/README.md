@@ -33,18 +33,21 @@
 分母 = 实点尺寸类标注数（L1+L2 = 390）。一条标注**命中**，当且仅当它的每一条文本行都一对一匹配到
 一个不同的被评 `<text>` 元素，且该行满足：
 
-1. **四字段逐项相等**：数值（数值相等，容忍小数尾零，如 `15` = `15.0`；**不做小数位四舍五入**，
-   `1.0000001` ≠ `1.0000002`）、前缀符号（`Ø R SØ SR C M`，独立于数字解析：`R FULL` 保留独立前缀 `R`，
-   前缀后可跟有符号数）、公差（ISO 配合如 `H7` / `±` 偏差）、单位（小词表：`mm / cm / m / µm(um) /
-   in(inch) / deg / °` 归一同义，`mm` 与 `cm` 不同；`°` 与 `DEG` 同义；未知限定词不计单位）。
+1. **四字段逐项相等**：数值用**精确十进制**（Decimal）比较，容忍小数尾零（`15` = `15.0`），
+   不做二进制浮点近似的合并（`1.00000000000000001` ≠ `1.00000000000000002`）；前缀符号
+   （`Ø R SØ SR C M`）独立于数字解析：数字前可跟有符号数；无数字的独立前缀仅 `Ø/R/SØ/SR` 保留为
+   `PFX` token（如 `R WORD` ≠ `WORD`），`C`/`M` 等须后接数字或词边界（`CSK` 等限定词、含撇号的限定词不拆前缀）；
+   公差（ISO 配合如 `H7` / `±` 偏差）；单位（小词表：`mm / cm / m / µm(um) / in(inch) / deg / °` 归一同义，
+   微符号 `µ/μ` 归一为 `u`；`mm` 与 `cm` 不同；`°` 与 `DEG` 同义；未知限定词不计单位）。
    计数前缀 `2×` / `2X`（后接前缀或字母时）记作独立计数 token：`2×R2` = `2X R2` ≠ `R2`。
    归一化：大小写、空白、`×`/`x`、连字符/破折号、小数点两侧空白（`6 . 5` = `6.5`）。限定词
-   （`THRU / TYP / CSK / …`）不属于这四个字段，不参与比对。多行标注（如两行沉头孔标注）须逐行命中。
+   （`THRU / TYP / CSK / …`，含撇号的字母限定词同理）不属于这四个字段，不参与比对。多行标注（如两行沉头孔标注）须逐行命中。
 2. **文字位置在容差内**：两侧用同一估计器算文字的视觉中心（x/y、`text-anchor`、`font-size`、transform；
    宽 ≈ 0.58 em × 字数，基线中心上移 0.35 em），映射到 512×512 画布（与 line F1 同一 cairosvg 等比贴合
    居中规则）。容差 = `max(2 × 参考文字在 512 画布上的字号, 8 画布 px)`。
 
-匹配是全局一对一的（按距离最小化二分图匹配）；同一张图里重复的相同标注各占一个位置。
+匹配是全局一对一的（按距离最小化二分图匹配；dimension 与 label 共用同一批被评文本的所有权，
+dimension 优先，已被 dimension 占用的文本不能同时算 label 命中）；同一张图里重复的相同标注各占一个位置。
 
 ### B · 数值—几何一致性（value–geometry consistency）
 
@@ -57,7 +60,9 @@
 一条可评标注**一致性通过**，当且仅当：在被评 SVG 里找到该标注位置的**数值**（先按四字段相等找最近文本——
 所以文字被挪动仍按它写的值评；找不到则取位置容差内最近文本——所以改了数字/前缀仍读得到新值；已被四字段
 匹配给其它参考标注的文本不被借用（同字段优先与位置回落查找都排除），防重复文本或删标注时张冠李戴；
-数值槽按参考文字中声明值所在的数字 token 下标读取，槽缺失记 `no_value`、不借末数），
+声明值按**前缀角色**在被评行定位：先看参考原下标位置的前缀角色是否一致；否则在被评行找同角色的唯一
+数字 token（`Ø/R/SØ/SR` 同属一个角色，其它前缀与无前缀各自成角色）；缺失或同角色多 token 有歧义记
+`no_value`，不借末数、不读别的字段数字），
 与**被评 SVG 自己画出的零件几何**实测值比较（不是只量尺寸家具），按该视图 `px_per_mm`
 （已含 2:1 / 1:5 / 剖视放大）换算回实际 mm，在容差内：
 
@@ -71,12 +76,12 @@
 
 | kind | 被测几何 | 规则 |
 |---|---|---|
-| linear / aligned | **零件几何**上两特征点的跨距 | 从被评尺寸家具定位锚点：先找与标注方向垂直、穿过参考尺寸线的两条延伸线，取各延伸线位于尺寸线内侧的端点（每条端点的内侧符号取自目标延伸线；生成图无该符号时取靠零件几何更近的端点）；没有延伸线时依次取箭头 marker 端点、参考箭头端点。再从每个锚点沿垂直标注方向的两向射线（上限 6 mm）求与**被评零件几何**（排除 dimension/arrow/leader/extension/label/callout/indicator 类组后的线段、圆、弧、曲线）的首个交点，无交点时取 6 mm 内最近零件几何点；两交点沿标注方向的投影差 × 比例 = 实测长度。零件轮廓缺失、移走或画错宽度时射线打不到对应特征或落到别的特征 → `no_geom` / `fail_geom`。 |
+| linear / aligned | **零件几何**上两特征点的跨距 | 从被评尺寸家具定位锚点：先找与标注方向垂直、穿过参考尺寸线的两条延伸线，取各延伸线位于尺寸线内侧的端点（内侧符号取自目标延伸线；生成图无该符号时取离尺寸线更远的端点）；没有延伸线时依次取箭头 marker 端点、参考箭头端点。再从每个锚点沿垂直标注方向的两向射线（上限 6 mm）只接受**特征边界**交点：与射线共线的线段/曲线、线段端点（多边形顶点）、圆/弧切点（切线平行射线）、以及中心线（构造十字）交点；横穿无关轮廓边的内部交点不算。无射线交点时取 6 mm 内与射线平行（或圆/弧切点）的最近零件几何点。两交点沿标注方向的投影差 × 比例 = 实测长度。零件轮廓缺失、移走、画错宽度或只靠同一条连续边上的两交点冒充宽度端点 → `no_geom` / `fail_geom`。 |
 | diameter（单箭头 leader） | 圆/弧的直径族 | 候选 = `<circle>` / 椭圆（近似圆）/ path `A` 弧 / Q/C 曲线拟合弧 / 离散折线拟合弧；在参考特征中心附近（窗口 max(12 mm, 0.5×参考半径)）按 `|r − 参考半径| + 0.2×中心距` 选特征；同心候选（≤1 mm）只保留与所选特征半径相差 ≤`max(2%×半径, 0.5 mm)` 的同类候选构成直径族（不把同心的其它直径当本标注的答案）。 |
 | diameter（双箭头） | 若目标几何中两箭头尖端落在同一圆上：圆直径族；否则跨距 | 同单箭头选圆；否则按 linear 几何跨距规则量两箭头尖端跨距。 |
-| radius / fillet | 圆弧半径 | 候选同上；按参考特征半径/中心选；Q/C 贝塞尔弧用**切线交点半径**（四分之一圆二次贝塞尔给出设计半径 R；最小二乘拟合会低估约 10–12%）。 |
-| angle | 两射线夹角 | 参考顶点与两方向附近（≤4 mm）的被评直线段两两夹角，取与参考两射线方向最一致的那对。 |
-| chamfer | 倒角边 | 参考倒角边中点附近（≤6 mm）、方向差 ≤12° 的被评几何线段，取最近者，`边长 / √2` 与标注值比。 |
+| radius / fillet | 圆弧半径 | 候选同上（均取自**零件几何**）；按参考特征半径/中心选；Q/C 贝塞尔弧用**切线交点半径**（四分之一圆二次贝塞尔给出设计半径 R；最小二乘拟合会低估约 10–12%）。 |
+| angle | 两射线夹角 | 参考顶点与两方向附近（≤4 mm）的**零件几何**直线段两两夹角，取与参考两射线方向最一致的那对。 |
+| chamfer | 倒角边 | 参考倒角边中点附近（≤6 mm）、方向差 ≤12° 的**零件几何**线段，取最近者，`边长 / √2` 与标注值比。 |
 
 **实现参数（启发式，非判据；与脚本常量一致，S1 逐条核对）：**
 
@@ -84,25 +89,33 @@
   参考侧与被评侧都继承祖先 `font-size` / `text-anchor`，缺省 16；`<defs>/<marker>/<pattern>/<clipPath>/
   <mask>/<symbol>` 内文本不算可见文本。
 - **简化绘制可见性模型（几何与文本共用）**：`display:none` 与 `opacity<=0` 屏蔽整棵子树；
-  `visibility:hidden/collapse`、`fill`、`stroke` 可继承并可被子孙覆盖；元素只有在
-  `fill ≠ none/transparent` 或 `stroke ≠ none/transparent` 时才算已绘（缺省 fill=black、stroke=none；
-  不解析 `<style>` 样式表）。根节点 `fill="none" stroke="none"` 的空白图因此不拿任何命中/一致性分。
+  `visibility:hidden/collapse`、`fill`、`stroke`、`fill-opacity`、`stroke-opacity` 可继承并可被子孙覆盖；
+  属性优先级 inline style > `<style>` 里的 `.class` 规则 > presentation attribute（其它 CSS 选择器不解析）。
+  按图元类型判已绘：`line` 必须有有效 stroke（fill 不画线）；`polyline/polygon/path` 要有有效 stroke，
+  或有效 fill 且面积非零（零面积开放线路径不算已绘）；圆/椭圆/文字有有效 fill 或 stroke 即可。
+  `<use>` 把 use 元素当前计算样式带入 shadow tree（含其 visibility/fill/stroke/opacity），引用内容可覆盖。
+  根节点 `fill="none" stroke="none"`、`fill-opacity="0" stroke-opacity="0"`、`stroke="none"` 的线等
+  空白图不拿任何命中/一致性分。
 - linear/aligned：延伸线与标注方向垂直容差 8°，穿过参考尺寸线 ±3 mm，两端评分 ≤ `max(0.25 L, 8 mm)`，
-  两端最小间距 0.15 L；延伸线端点内侧符号取自目标延伸线（端点离参考线更远的一侧），生成侧缺失时取靠
-  零件几何更近的端点；射线搜索半径 6 mm（`LINEAR_FEATURE_RADIUS_MM`）；零件几何 = 解析时排除
-  `FURNITURE_RE` 组（dimension/arrow/leader/extension/label/callout/indicator）与目标 `class="dims"`；
-  exp002 合成图纸张单元间距大，K4 专用搜索半径 50 mm（`EXP002_LINEAR_RADIUS_MM`）。
+  两端最小间距 0.15 L；延伸线端点内侧符号取自目标延伸线（端点离参考线更远的一侧），生成侧缺失时取
+  离尺寸线更远的端点；射线搜索半径 6 mm（`LINEAR_FEATURE_RADIUS_MM`）；射线只接受平行/共线边界、
+  线段端点、圆/弧切点与中心线交点（中心线 = class/id 含 `center` 的几何）；零件几何 = 解析时排除
+  `g[data-kind]`、`class="dims"`、`FURNITURE_RE` 命中的 id/class（dimension/dim/ext/extension/arrow/
+  arrows/arrowheads/leader/extension/label/callout/indicator 及其复数/连字符形式）以及这些 class 的图元，
+  另排除 frame/title/title-block/border 组；直径/半径/圆角/角度/倒角同样只从该零件几何取候选（完整几何
+  只用于定位尺寸锚点）；exp002 合成图纸张单元间距大，K4 专用搜索半径 50 mm（`EXP002_LINEAR_RADIUS_MM`）。
 - diameter/radius/fillet：参考特征候选值匹配容差 `max(5%×val, 1 mm)`；`near` 门槛：双箭头
-  `max(2%×val, 0.5 mm)`、单箭头 `max(1 mm, 10%×val)`；单箭头多行复合标注（如 `3X Ø3.4 THRU, CSK Ø6.5`）
-  优先取与箭头所指候选**同心**且直径等于声明值的候选；半径窗口 `max(12 mm, 0.5×参考半径)`；
+  `max(2%×val, 0.5 mm)`、单箭头 `max(1 mm, 10%×val)`；单箭头多直径复合标注优先取与箭头所指候选
+  **同心**且直径等于声明值的候选；半径窗口 `max(12 mm, 0.5×参考半径)`；
   选择代价 `|r − 参考半径| + 0.2×中心距`；同心直径族中心距 ≤1 mm 且半径差 ≤`max(2%×r, 0.5 mm)`；
   chamfer 参考边取距参考箭头尖端最近的几何段。
 - chamfer：被评段长度 ≥0.05 mm；angle：候选线段距顶点或两射线 20 mm 探针点 ≤4 mm；成对匹配按线方向
   （模 180° 折叠）评分，量角沿匹配的参考射线定向后取 0–180°。
 - 拟合：Q/C 贝塞尔切线交点半径 RMS ≤6%R；最小二乘拟合 RMS ≤2%R；折线圆窗口 10 点（步长 4，起止
   `n ≥ 8`）、RMS ≤3%R+0.3、半径 ≤500 mm；椭圆近似圆容差 2%。
-- 数值匹配：meta 声明值与图上数字满足 `|n − value| ≤ max(1e-6, 1e-4 × |value|)`（`VALUE_MATCH_ABS=1e-6`、
-  `VALUE_MATCH_REL=1e-4`，写入 `FROZEN_RULES`）；数字允许正负号；`H7` 类配合公差可在数字后紧邻。
+- 数值匹配：数字 token 以精确 Decimal 保留与比较；meta 声明值与图上数字满足
+  `|n − value| ≤ max(1e-6, 1e-4 × |value|)`（`VALUE_MATCH_ABS=1e-6`、`VALUE_MATCH_REL=1e-4`，写入
+  `FROZEN_RULES`）；数字允许正负号；`H7` 类配合公差可在数字后紧邻。
   参考文字含数字 token 但无一个匹配 meta 声明值时，视为参考数据错误并**大声报错退出**（不记 N/A）；
   只有参考文字完全没有数字 token 才记 `non_numeric_text` N/A。
 - 盲区构造例通过线：例 a line F1 ≥0.90 且命中/一致性 = 0；例 b line F1 ≤0.75 且命中/一致性 = 1。
@@ -113,11 +126,13 @@
   再缺省 SVG 视口 `300×150`；不支持 `skewX/skewY`、百分比坐标、`<tspan>` 多行、
   祖先 `<g transform>` 作用于 `<text>`、嵌套 `<svg>` viewBox（冻结数据均不涉及）。
 - **非相似变换**（如 `scale(1 0.5)` 或斜切）下圆/弧会变椭圆：只有相似变换（旋转/反射/等比缩放）
-  才把 `<circle>`、近圆 `<ellipse>`、`A` 弧、Q/C 曲线记入圆候选；非相似变换不产出圆候选（按 `no_geom`
-  计，不把椭圆当圆假通过）。
-- 并列报告绑定：`--baseline-scores`（默认 exp003 `scores.json`）只与 `baseline-outputs.json` 中记录的
-  120 个 #32 输出 SVG 的 SHA-256 逐件校验后拼接；输出目录不同或改动任一 SVG 会退出，要求
-  `--baseline-scores ""` 独立评分（不拼接旧指标）。基线清单另记 `source_zip_sha256` 与 exp003 scores 哈希。
+  才把 `<circle>`、近圆 `<ellipse>`、`A` 弧、Q/C 曲线记入圆候选，折线圆拟合也跳过非相似变换产生的
+  subpath 采样点；非相似变换不产出圆候选（按 `no_geom` 计，不把椭圆当圆假通过）。
+- 并列报告绑定：`--baseline-scores`（默认 exp003 `scores.json`）的原始字节 SHA-256 必须等于冻结凭据
+  `EXP003_SCORES_SHA256`（并校验 schema/subset）；`baseline-outputs.json` 必须记录同一
+  `baseline_scores_sha256` 与 `source_zip_sha256`（`EXP003_SOURCE_ZIP_SHA256`），并逐件校验 120 个
+  #32 输出 SVG 原始字节 SHA-256 后才拼接；空/篡改 scores、输出目录不同或改动任一 SVG 都会退出，
+  要求 `--baseline-scores ""` 独立评分（不拼接旧指标）。
 - `<defs>/<marker>/<pattern>/<clipPath>/<mask>/<symbol>` 本体与 `display:none` / `visibility:hidden` /
   `opacity:0` 的几何与文本都不算已绘（可见性对几何与文字同一条规则）。
 
@@ -158,13 +173,16 @@
 
 ### exp002 合成图（K4）
 
-在 exp002 的 10 张合成图（73 条尺寸：linear 60 / diameter 13，入库于
-`docs/experiments/exp004-dimension-metrics/fixtures/exp002_synth/`；JSON 为真值参照、SVG 几何为实测对象）
-上，一致性必须 **73/73** 通过，且组成锁死 10 件 / 73 条（linear 60 / diameter 13）；
-`exp002_check.json` 记每件 JSON/SVG 的 SHA-256，输入目录与 `synth_drawing.py` 生成命令写进复跑记录。
+在 exp002 的 10 张合成图（73 条尺寸：linear 60 / diameter 13；JSON fixtures 入库于
+`docs/experiments/exp004-dimension-metrics/fixtures/exp002_synth/`，SVG 被 `.gitignore` 忽略故打包为
+`fixtures/exp002_synth_svgs.json`；`--exp002` 默认读这对入库 fixtures，缺 `.svg` 时自动从 bundle 取并校验
+其 SHA-256；JSON 为真值参照、SVG 几何为实测对象）上，一致性必须 **73/73** 通过，且组成锁死 10 件 /
+73 条（linear 60 / diameter 13）；`exp002_check.json` 记每件 JSON/SVG **原始字节** SHA-256，
+输入目录与 `synth_drawing.py` 生成命令写进复跑记录。
 **K4 的覆盖范围**：回归 JSON 声明值、SVG **零件几何**实测与比例换算（linear 量零件轮廓特征跨距，
-移除轮廓不再通过；diameter 量零件圆并检查 JSON 引线尖端落在声明圆上）；**不**检查 exp002 SVG 的
-文字/引线/箭头是否实际画出（那部分由 K1–K3 与 DraftForge 命中指标覆盖），不是完整语义测试。合成图可重生成：
+移除轮廓不再通过；diameter 候选只取零件几何并检查 JSON 引线尖端落在**最终选中的实测圆**上）；
+**不**检查 exp002 SVG 的文字/引线/箭头是否实际画出（那部分由 K1–K3 与 DraftForge 命中指标覆盖），
+不是完整语义测试。合成图可重生成：
 `uv run --no-project --python 3.12 --with cadquery --with ezdxf python
 docs/experiments/exp002-dimensioned-svg-smoke/synth_drawing.py --out <dir> --summary <json>`。
 
@@ -190,8 +208,10 @@ docs/experiments/exp002-dimensioned-svg-smoke/synth_drawing.py --out <dir> --sum
   （退化为到终点的弦）、缺延伸线又缺箭头标记的 linear、无任何圆/弧/曲线的 diameter/radius，可能落到
   `no_geom`（按不通过计）。linear 的零件几何锚定依赖“延伸线脚 + 垂直方向射线/最近点”启发式：生成图把
   延伸线放得离轮廓较远（>6 mm）或延伸线/零件分组名命中 `FURNITURE_RE` 时可能误判 `no_geom`。
-- 简化可见性模型不解析 `<style>` CSS 样式表，也不展开 `<use>` 实例化文本（`<use>` 几何已展开）；根上
-  大量用 CSS 类隐藏的输入可能与本模型不一致。非相似变换下的圆/弧/曲线一律不作为圆候选（保守拒绝）。
+- 简化可见性模型只解析 `<style>` 中的 `.class` 规则与 inline style，不解析 id/标签/后代/属性等其它 CSS
+  选择器；不展开 `<use>` 实例化文本（`<use>` 几何已展开且继承 use 样式）。非相似变换下的圆/弧/曲线及
+  其折线采样点不作为圆候选（保守拒绝）。`center` 类/名几何按中心线参与 linear 交点；frame/title/
+  title-block/border 组不作为零件几何。
 - 本尺子是矢量/XML 级：只要求被评 SVG XML 可解析，不调用 cairosvg 判可渲染（与 #32 的 line F1 / 召回口径
   不同——#32 把不可渲染记 0）。本子集唯一的不可渲染件同时 XML 不合法，按解析失败记 0。
 - L2（预算外、输出更长）结构更杂；失败类型分开报告（fail_geom / no_geom / no_text / no_value）。

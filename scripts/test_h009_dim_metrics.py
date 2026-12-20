@@ -28,6 +28,7 @@ def make_target():
     """
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">'
+        '<style>.visible{fill:none;stroke:#000}.dim,.ext,.arrow,.leader{fill:none;stroke:#333}</style>'
         '<g id="view-front" class="view">'
         '<g class="visible">'
         '<path d="M20 40H60V100H20Z"/>'
@@ -107,8 +108,20 @@ class CanonFieldsTests(unittest.TestCase):
         self.assertEqual(dm.canon_fields("20 mm"), dm.canon_fields("20mm"))
         self.assertEqual(dm.canon_fields("20 mm"), dm.canon_fields("20 MM"))
         self.assertNotEqual(dm.canon_fields("R FULL"), dm.canon_fields("FULL"))
+        self.assertEqual(dm.canon_fields("Ø8 CSK"), dm.canon_fields("Ø8"))
+        # qualifier words with/without apostrophe are ignored
+        self.assertEqual(dm.canon_fields("2X Ø4.5 THRU, C'BORE Ø8"),
+                         dm.canon_fields("2X Ø4.5 THRU, CBORE Ø8"))
         self.assertEqual(dm.canon_fields("2×R2"), dm.canon_fields("2X R2"))
         self.assertNotEqual(dm.canon_fields("2×R2"), dm.canon_fields("R2"))
+        self.assertEqual(dm.canon_fields("20 μm"), dm.canon_fields("20 um"))
+        self.assertEqual(dm.canon_fields("20 µm"), dm.canon_fields("20 UM"))
+        self.assertNotEqual(dm.canon_fields("20 μm"), dm.canon_fields("20 mm"))
+        self.assertEqual(dm.canon_fields("Ø8 CSK"), dm.canon_fields("Ø8"))
+        self.assertNotEqual(dm.canon_fields("1.00000000000000001"),
+                            dm.canon_fields("1.00000000000000002"))
+        self.assertNotEqual(dm.canon_fields("9007199254740992"),
+                            dm.canon_fields("9007199254740993"))
 
     def test_signed_prefix_and_exact_decimals(self):
         self.assertNotEqual(dm.canon_fields("R−6"), dm.canon_fields("-6"))
@@ -210,7 +223,7 @@ class GeometryTests(unittest.TestCase):
                '<marker id="m"><path d="M0 0L50 50"/></marker>'
                '<g id="hole"><circle cx="0" cy="0" r="5"/></g></defs>'
                '<use href="#hole" x="30" y="40"/>'
-               '<line x1="0" y1="0" x2="10" y2="0" marker-end="url(#m)"/></svg>')
+               '<line x1="0" y1="0" x2="10" y2="0" stroke="#000" marker-end="url(#m)"/></svg>')
         g = geom(svg)
         self.assertEqual(len(g["circles"]), 1)
         cx, cy, r = g["circles"][0]
@@ -223,7 +236,9 @@ class GeometryTests(unittest.TestCase):
 
     def test_paint_visibility_blank_and_hidden_circle(self):
         # root fill=none stroke=none: nothing is painted -> no text/geometry credit
-        blank = make_target().replace('<svg ', '<svg fill="none" stroke="none" ', 1)
+        blank = make_target().replace(
+            '<style>.visible{fill:none;stroke:#000}.dim,.ext,.arrow,.leader{fill:none;stroke:#333}</style>',
+            '', 1).replace('<svg ', '<svg fill="none" stroke="none" ', 1)
         g = geom(blank)
         self.assertEqual((len(g["segments"]), len(g["circles"]), len(g["arcs"])), (0, 0, 0))
         rm = dm.canvas_root(dm.svg_viewbox(dm.ET.fromstring(blank)))
@@ -273,6 +288,48 @@ class GeometryTests(unittest.TestCase):
         self.assertAlmostEqual(ref["cx"], ev["cx"], places=6)
         self.assertAlmostEqual(ref["cy"], ev["cy"], places=6)
 
+    def test_fill_stroke_opacity_and_per_tag_paint(self):
+        blank = make_target().replace(
+            '<style>.visible{fill:none;stroke:#000}.dim,.ext,.arrow,.leader{fill:none;stroke:#333}</style>',
+            '', 1).replace('<svg ', '<svg fill-opacity="0" stroke-opacity="0" ', 1)
+        r = dm.score_item_dimensions(make_item(), make_meta(), make_target(), blank)
+        self.assertEqual((r["dim_hit"], r["consistency_pass"]), (0, 0))
+        g = geom('<svg viewBox="0 0 100 100"><line x1="0" y1="0" x2="10" y2="10"/>'
+                 '<path d="M0 0L10 10"/></svg>')
+        self.assertEqual(g["segments"], [])
+        g2 = geom('<svg viewBox="0 0 100 100" stroke="#000"><line x1="0" y1="0" x2="10" y2="10"/></svg>')
+        self.assertEqual(len(g2["segments"]), 1)
+
+    def test_use_instance_visibility_hides_referenced_circle(self):
+        wrong = make_target().replace(
+            '<circle cx="110" cy="50" r="20"/>',
+            '<defs><circle id="correct" cx="110" cy="50" r="20"/></defs>'
+            '<use href="#correct" visibility="hidden"/>'
+            '<circle cx="110" cy="50" r="24"/>')
+        r = dm.score_item_dimensions(make_item(), make_meta(), make_target(), wrong)
+        self.assertIn(r["cons"]["d_d"][0], ("fail_geom", "no_geom"))
+        hidden_fill = make_target().replace(
+            '<circle cx="110" cy="50" r="20"/>',
+            '<defs><circle id="correct" cx="110" cy="50" r="20"/></defs>'
+            '<use href="#correct" fill="none" stroke="none"/>'
+            '<circle cx="110" cy="50" r="24"/>')
+        r2 = dm.score_item_dimensions(make_item(), make_meta(), make_target(), hidden_fill)
+        self.assertIn(r2["cons"]["d_d"][0], ("fail_geom", "no_geom"))
+
+    def test_nonuniform_curve_and_polyline_not_circle_candidates(self):
+        bez = ('<svg viewBox="0 0 200 200"><g transform="translate(0 2.4) scale(1 .98)">'
+               '<path d="M38.68629 108.68629 C44.93468 102.4379 55.06532 102.4379 61.31371 108.68629"/>'
+               '</g></svg>')
+        g = geom(bez)
+        self.assertTrue(g["subpath_uniform"] and not any(g["subpath_uniform"]))
+        self.assertEqual(dm.polyline_circle_cands(g, 0.1953125), [])
+        n = 96
+        pts = [(100 + 20 * math.cos(2 * math.pi * i / n), 100 + 20 * math.sin(2 * math.pi * i / n))
+               for i in range(n + 1)]
+        d = "M" + "L".join(f"{x:.4f} {y:.4f}" for x, y in pts)
+        poly = geom(f'<svg viewBox="0 0 200 200"><g transform="scale(1 0.5)"><path d="{d}"/></g></svg>')
+        self.assertEqual(dm.polyline_circle_cands(poly, 0.1953125), [])
+
     def test_malformed_svg_inputs_raise_svg_parse_error(self):
         cases = [
             '<svg viewBox="0 0 100 100"><g transform="translate()">'
@@ -311,7 +368,7 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(len(g["circles"]), 1)
 
     def test_commas_between_transforms_are_accepted(self):
-        root = dm.ET.fromstring('<svg viewBox="0 0 100 100">'
+        root = dm.ET.fromstring('<svg viewBox="0 0 100 100" stroke="#000">'
                                 '<g transform="translate(1 2), rotate(3)">'
                                 '<line x1="0" y1="0" x2="1" y2="1"/></g></svg>')
         g = dm.parse_svg_geometry(dm.ET.tostring(root, encoding="unicode"))
@@ -402,13 +459,13 @@ class MeasurementTests(unittest.TestCase):
         self.assertAlmostEqual(r, 8.0, places=6)
 
     def test_chamfer_and_angle_measurements(self):
-        svg = ('<svg viewBox="0 0 200 200">'
+        svg = ('<svg viewBox="0 0 200 200" stroke="#000">'
                '<line x1="100" y1="100" x2="100" y2="50"/>'
                '<line x1="100" y1="100" x2="150" y2="100"/></svg>')
         g = geom(svg)
         mm = 0.1953125
         # chamfer edge along 45 degrees, length 20 units = 10 mm -> leg = 10/sqrt(2)
-        ch = geom('<svg viewBox="0 0 200 200">'
+        ch = geom('<svg viewBox="0 0 200 200" stroke="#000">'
                   '<line x1="10" y1="10" x2="30" y2="30"/></svg>')
         sp = {"ref_edge": ((20 * 2.56, 20 * 2.56), (30 * 2.56, 30 * 2.56))}
         leg, how = dm.measure_chamfer(sp, ch, mm)
@@ -420,7 +477,7 @@ class MeasurementTests(unittest.TestCase):
         ang, _ = dm.measure_angle(sp_a, g, mm)
         self.assertAlmostEqual(ang, 90.0, places=3)
         # obtuse 120-degree pair: rays along +x and 120 degrees (canvas y-down)
-        ob = geom('<svg viewBox="0 0 200 200">'
+        ob = geom('<svg viewBox="0 0 200 200" stroke="#000">'
                   '<line x1="100" y1="100" x2="160" y2="100"/>'
                   '<line x1="100" y1="100" x2="70" y2="151.9615"/></svg>')
         sp_o = {"vertex": (100 * 2.56, 100 * 2.56), "u1": (1.0, 0.0),
@@ -505,6 +562,63 @@ class ScoreTests(unittest.TestCase):
         r = self._score(no_outline)
         self.assertEqual(r["dim_hit"], 3)                  # text/furniture untouched
         self.assertIn(r["cons"]["d_w"][0], ("no_geom", "fail_geom"))
+
+    def test_furniture_without_outer_dims_group_cannot_pass_linear(self):
+        svg = make_target().replace('<g class="dims">', '<g>', 1).replace(
+            '<path d="M20 40H60V100H20Z"/>', '')
+        r = self._score(svg)
+        self.assertNotEqual(r["cons"]["d_w"][0], "pass")
+        self.assertIn(r["cons"]["d_w"][0], ("no_geom", "fail_geom"))
+
+    def test_wrong_outline_edge_trap_does_not_pass(self):
+        svg = make_target().replace('<path d="M20 40H60V100H20Z"/>',
+                                    '<path d="M20 40H70V65H20Z"/>')
+        r = self._score(svg)
+        self.assertEqual(r["dim_hit"], 3)
+        self.assertNotEqual(r["cons"]["d_w"][0], "pass")
+
+    def test_role_lookup_does_not_read_other_prefix_number(self):
+        ref = make_target().replace('<text x="142" y="46" font-size="10">Ø20</text>',
+                                    '<text x="142" y="46" font-size="10">M6 Ø20</text>')
+        meta = make_meta()
+        for a in meta["annotations"]:
+            if a["id"] == "d_d":
+                a["text"] = "M6 Ø20"
+        ev = ref.replace('<text x="142" y="46" font-size="10">M6 Ø20</text>',
+                         '<text x="142" y="46" font-size="10">Ø20 M6</text>').replace(
+            '<circle cx="110" cy="50" r="20"/>', '<circle cx="110" cy="50" r="6"/>')
+        r = dm.score_item_dimensions(make_item(), meta, ref, ev)
+        self.assertNotEqual(r["cons"]["d_d"][0], "pass")
+
+    def test_label_and_dimension_are_global_one_to_one(self):
+        ref = make_target().replace('<text x="100" y="180" font-size="10">A</text>',
+                                    '<text x="100" y="180" font-size="10">20</text>')
+        meta = make_meta()
+        for a in meta["annotations"]:
+            if a["id"] == "title":
+                a["text"] = "20"
+        ev = ref.replace('<text x="100" y="180" font-size="10">20</text>', '')
+        r = dm.score_item_dimensions(make_item(), meta, ref, ev)
+        self.assertTrue(r["hits"]["d_w"])
+        self.assertEqual(r["label_hit"], 0)
+
+    def test_baseline_credentials_are_bound(self):
+        exp3 = ROOT / "docs/experiments/exp003-dimensioned-baseline/scores.json"
+        if exp3.is_file():
+            data = dm.verify_baseline_scores(exp3.read_bytes())
+            self.assertEqual(data["schema"], "h009-scores-v1")
+            with self.assertRaises(SystemExit):
+                dm.verify_baseline_scores(exp3.read_bytes() + b"\n")
+        with self.assertRaises(SystemExit):
+            dm.verify_baseline_scores(b"{}")
+        man = ROOT / "docs/experiments/exp004-dimension-metrics/baseline-outputs.json"
+        if man.is_file():
+            m = dm.verify_baseline_output_manifest(man.read_bytes())
+            self.assertEqual(m["n"], 120)
+            bad = json.loads(man.read_text(encoding="utf-8"))
+            bad["baseline_scores_sha256"] = "0" * 64
+            with self.assertRaises(SystemExit):
+                dm.verify_baseline_output_manifest(json.dumps(bad).encode())
 
     def test_break_span_is_consistency_na(self):
         meta = make_meta()
@@ -717,7 +831,7 @@ class Exp002Tests(unittest.TestCase):
             ],
         }
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297">'
-               '<g id="dimension">'
+               '<g id="dimension" fill="none" stroke="#000">'
                '<line x1="10" y1="15" x2="10" y2="25"/>'
                '<line x1="40" y1="15" x2="40" y2="25"/>'
                '<line x1="10" y1="20" x2="40" y2="20"/>'
@@ -737,12 +851,40 @@ class Exp002Tests(unittest.TestCase):
                 "dimensions": [{"id": "w", "type": "linear", "value_mm": 30.0,
                                 "p1": [10.0, 20.0], "p2": [40.0, 20.0], "view": "top"}]}
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 297 420">'
-               '<g id="dimension"><line x1="10" y1="15" x2="10" y2="25"/>'
+               '<g id="dimension" fill="none" stroke="#000"><line x1="10" y1="15" x2="10" y2="25"/>'
                '<line x1="40" y1="15" x2="40" y2="25"/>'
                '<line x1="10" y1="20" x2="40" y2="20"/></g>'
                '<g id="outline"><path d="M10 10H40V30H10Z"/></g></svg>')
         ok, total, _ = dm.score_exp002_drawing(meta, svg)
         self.assertEqual((ok, total), (1, 1))
+
+
+    def test_diameter_rejects_furniture_circle_and_tip_mismatch(self):
+        meta = {"part": "mini", "scale": 1.0,
+                "views": [{"id": "top", "bbox_sheet_mm": [0, 0, 80, 80],
+                           "bbox_model_mm": [0, 0, 80, 80]}],
+                "dimensions": [{"id": "d", "type": "diameter", "value_mm": 12.0,
+                                "p1": [31.0, 25.0], "p2": None, "view": "top",
+                                "linked": {"kind": "circle", "center_model_mm": [25.0, 55.0]}}]}
+        base = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">{}</svg>'
+        furniture = base.format('<g id="dimension" fill="none" stroke="#000">'
+                                '<circle cx="25" cy="25" r="6"/></g>')
+        self.assertEqual(dm.score_exp002_drawing(meta, furniture)[0], 0)
+        mismatched = base.format('<g id="outline" fill="none" stroke="#000">'
+                                 '<circle cx="32" cy="25" r="6"/></g>')
+        self.assertEqual(dm.score_exp002_drawing(meta, mismatched)[0], 0)
+
+    def test_exp002_bundle_loader_reads_svg_json(self):
+        import types
+        src = ROOT / "docs/experiments/exp004-dimension-metrics/fixtures/exp002_synth"
+        bundle = ROOT / "docs/experiments/exp004-dimension-metrics/fixtures/exp002_synth_svgs.json"
+        if not (src.is_dir() and bundle.is_file()):
+            self.skipTest("exp002 fixtures not present")
+        with tempfile.TemporaryDirectory() as td:
+            for jp in sorted(src.glob("*.json")):
+                (Path(td) / jp.name).write_text(jp.read_text(encoding="utf-8"), encoding="utf-8")
+            res = dm.mode_exp002(types.SimpleNamespace(synth_dir=td, synth_bundle=str(bundle)))
+            self.assertEqual((res["n_parts"], res["n_dims"], res["pass"]), (10, 73, 73))
 
 
 class ConstantsTests(unittest.TestCase):

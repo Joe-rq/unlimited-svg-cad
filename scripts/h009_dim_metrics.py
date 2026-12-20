@@ -75,6 +75,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -102,7 +103,9 @@ TEXT_CHAR_W = 0.58
 TEXT_CENTER_Y = 0.35
 LINEAR_FEATURE_RADIUS_MM = 6.0
 EXP002_LINEAR_RADIUS_MM = 50.0
-FURNITURE_RE = re.compile(r"(?:dimension|arrow|leader|extension|label|callout|indicator)", re.I)
+FURNITURE_RE = re.compile(
+    r"(?:^|[-_\s])(?:dimension|dimensions|dim|ext|extension|extensions|arrow|arrows|"
+    r"leader|leaders|label|labels|callout|callouts|indicator|indicators|arrowheads)(?:$|[-_\s])", re.I)
 CANVAS = float(SIZE)
 FROZEN_RULES = {
     "dimension_kinds": list(DIMENSION_KINDS),
@@ -119,11 +122,16 @@ FROZEN_RULES = {
                        "3 texts without any numeric token (see consistency_na_ids)",
                        "1 linear spanning a drawing break"],
     "linear_measurement": "part-geometry feature span: anchors from extension-line feet / marker / "
-                          "reference arrows, then a <=6 mm perpendicular ray / nearest part-geometry point "
-                          "(furniture-only cannot pass); exp002 K4 uses a 50 mm search radius",
-    "paint_visibility": "display:none and opacity<=0 block subtree; visibility/fill/stroke inherited; "
-                        "painted iff fill or stroke != none; <style> CSS stylesheets not evaluated",
-    "nonuniform_transform": "circle/arc/curve candidates only under similarity transforms",
+                          "reference arrows, then a <=6 mm perpendicular ray accepting parallel/collinear "
+                          "boundaries, vertices, circle/arc tangents and centerline crossings (or parallel "
+                          "nearest point); all kinds measured on part geometry (g[data-kind], furniture "
+                          "classes, frame/title/border excluded); exp002 K4 uses a 50 mm search radius",
+    "paint_visibility": "display:none and opacity<=0 block subtree; visibility/fill/stroke/fill-opacity/"
+                        "stroke-opacity inherited; inline style > CSS .class rules in <style> > attributes; "
+                        "line and zero-area open paths require stroke; <use> shadow inherits use state",
+    "nonuniform_transform": "circle/arc/curve candidates and polyline circle fits only under similarity transforms",
+    "value_role": "declared value located by prefix role: Ø/R/SØ/SR share a role; missing or ambiguous -> no_value",
+    "label_one_to_one": "dimension and label matches share one global ownership of evaluated texts (dimension first)",
 }
 BLIND_SPOT_F1_HIGH_ITEM = "conrod-2800076-d1__top"
 BLIND_SPOT_F1_LOW_ITEM = "shaft-800114-d1__section_A"
@@ -134,6 +142,8 @@ BLIND_F1_LOW_MAX = 0.75
 EXP002_DIMS = 73
 EXP002_PARTS = 10
 EXP002_BY_TYPE = {"linear": 60, "diameter": 13}
+EXP003_SCORES_SHA256 = "69320c1a53d64dcc548ea47309a99fcc950f8468d57a3d769d7fbd3694f7709e"
+EXP003_SOURCE_ZIP_SHA256 = "00935cd97d92fb13ff651c4808ba326b731cde19d8eee0b20cad9a5a83a10214"
 FROZEN_TRUTH = {"n_items": 123, "n_dims": 393, "dim_hit": 393, "n_labels": 59,
                 "label_hit": 59, "consistency_applicable": 389, "consistency_pass": 389,
                 "consistency_na": 4, "parse_error_items": 0}
@@ -164,7 +174,7 @@ def _flt(v, default=0.0):
 NS = "{http://www.w3.org/2000/svg}"
 NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 CMD_RE = re.compile(r"([MmLlHhVvAaCcQqSsTtZz])|(" + NUM + ")")
-PREFIX_RE = re.compile(r"(SØ|SR|Ø|R|C|M)\s?")
+PREFIX_RE = re.compile(r"(SØ|SR|Ø|R|C|M)")
 FIT_RE = re.compile(r"(?:JS|JJ|H|h|G|g|F|f|K|k|N|n|P|p)\d{1,2}")
 
 
@@ -518,6 +528,24 @@ def svg_viewbox(root_or_svg):
     return [_flt(x) for x in parts]
 
 
+def _collect_css(root):
+    """Tiny CSS subset: .class { prop: value; } rules found in <style> elements."""
+    css = {}
+    for st in root.iter(NS + "style"):
+        text = "".join(st.itertext())
+        for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", text):
+            props = {}
+            for part in body.split(";"):
+                if ":" in part:
+                    k, v = part.split(":", 1)
+                    props[k.strip().lower()] = v.strip()
+            for sel_one in sel.split(","):
+                sel_one = sel_one.strip()
+                if re.fullmatch(r"\.[A-Za-z_][\w-]*", sel_one):
+                    css.setdefault(sel_one[1:], {}).update(props)
+    return css
+
+
 def _style_props(el):
     d = {}
     style = el.get("style")
@@ -529,56 +557,121 @@ def _style_props(el):
     return d
 
 
-def _el_prop(el, name, style):
+def _el_prop(el, name, style, css):
+    """Computed property precedence: inline style > CSS class rules > presentation attribute."""
     if name in style:
         return style[name]
+    if css:
+        val = None
+        for cls in (el.get("class") or "").split():
+            if cls in css and name in css[cls]:
+                val = css[cls][name]
+        if val is not None:
+            return val
     return el.get(name)
 
 
-def _paint_states(root):
-    """Simplified paint state per element: display:none / opacity<=0 block the subtree;
-    visibility, fill and stroke are inherited and can be overridden by descendants.
-    CSS <style> stylesheets are not evaluated (documented limitation)."""
-    states = {}
+def _initial_paint():
+    return {"blocked": False, "visibility": "visible", "fill": "black", "stroke": "none",
+            "fill_opacity": 1.0, "stroke_opacity": 1.0}
 
-    def walk(el, state):
-        style = _style_props(el)
-        blocked = state["blocked"]
-        vis = state["visibility"]
-        fill = state["fill"]
-        stroke = state["stroke"]
-        disp = _el_prop(el, "display", style)
-        if disp is not None and disp.strip().lower() == "none":
-            blocked = True
-        op = _el_prop(el, "opacity", style)
-        if op is not None:
+
+def _next_paint(parent, el, css):
+    style = _style_props(el)
+    blocked = parent["blocked"]
+    vis = parent["visibility"]
+    fill = parent["fill"]
+    stroke = parent["stroke"]
+    fo = parent["fill_opacity"]
+    so = parent["stroke_opacity"]
+    disp = _el_prop(el, "display", style, css)
+    if disp is not None and disp.strip().lower() == "none":
+        blocked = True
+    op = _el_prop(el, "opacity", style, css)
+    if op is not None:
+        try:
+            if float(op) <= 0:
+                blocked = True
+        except ValueError:
+            pass
+    v = _el_prop(el, "visibility", style, css)
+    if v is not None:
+        vis = v.strip().lower()
+    f = _el_prop(el, "fill", style, css)
+    if f is not None:
+        fill = f.strip().lower()
+    stk = _el_prop(el, "stroke", style, css)
+    if stk is not None:
+        stroke = stk.strip().lower()
+    for key, cur in (("fill-opacity", fo), ("stroke-opacity", so)):
+        raw = _el_prop(el, key, style, css)
+        if raw is not None:
             try:
-                if float(op) <= 0:
-                    blocked = True
+                val = float(raw)
+                if val <= 0:
+                    val = 0.0
+                elif val > 1:
+                    val = 1.0
+                if key == "fill-opacity":
+                    fo = val
+                else:
+                    so = val
             except ValueError:
                 pass
-        v = _el_prop(el, "visibility", style)
-        if v is not None:
-            vis = v.strip().lower()
-        f = _el_prop(el, "fill", style)
-        if f is not None:
-            fill = f.strip().lower()
-        stk = _el_prop(el, "stroke", style)
-        if stk is not None:
-            stroke = stk.strip().lower()
-        st = {"blocked": blocked, "visibility": vis, "fill": fill, "stroke": stroke}
+    return {"blocked": blocked, "visibility": vis, "fill": fill, "stroke": stroke,
+            "fill_opacity": fo, "stroke_opacity": so}
+
+
+def _paint_states(root):
+    """Paint state per element: display:none / opacity<=0 block the subtree; visibility,
+    fill/stroke and their opacities are inherited and can be overridden by descendants.
+    CSS .class rules from <style> are honored; other CSS selectors are not."""
+    css = _collect_css(root)
+    states = {}
+
+    def walk(el, parent):
+        st = _next_paint(parent, el, css)
         states[el] = st
         for ch in el:
             walk(ch, st)
 
-    walk(root, {"blocked": False, "visibility": "visible", "fill": "black", "stroke": "none"})
+    walk(root, _initial_paint())
     return states
 
 
-def _is_painted(st):
+def _paint_flags(st):
     if st["blocked"] or st["visibility"] in ("hidden", "collapse"):
-        return False
-    return st["fill"] not in ("none", "transparent") or st["stroke"] not in ("none", "transparent")
+        return False, False
+    fill_on = st["fill"] not in ("none", "transparent") and st["fill_opacity"] > 0
+    stroke_on = st["stroke"] not in ("none", "transparent") and st["stroke_opacity"] > 0
+    return fill_on, stroke_on
+
+
+def _is_painted(st, tag="text", has_area=True):
+    """Whether an element of `tag` paints any ink under the simplified paint model."""
+    fill_on, stroke_on = _paint_flags(st)
+    if tag == "line":
+        return stroke_on
+    if tag in ("polyline", "polygon", "path"):
+        return stroke_on or (fill_on and has_area)
+    return fill_on or stroke_on
+
+
+def _poly_area(pts):
+    if len(pts) < 3:
+        return 0.0
+    s = 0.0
+    for i in range(len(pts)):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % len(pts)]
+        s += x1 * y2 - x2 * y1
+    return abs(s) / 2.0
+
+
+def _path_has_area(pp):
+    if pp["arcs"] or pp["curves"]:
+        return True
+    return any(_poly_area(sp) > 1e-9 for sp in pp["samples"])
 
 
 def _element_hidden(el):
@@ -607,18 +700,39 @@ def _check_svg_root(root):
         raise SvgParseError(f"unsupported preserveAspectRatio: {par!r}")
 
 
+FURNITURE_CLASSES = {"dim", "ext", "arrow", "leader", "dimension", "extension",
+                     "label", "callout", "indicator", "dims"}
+
+
+def _is_furniture_el(el, tag):
+    if tag == "g":
+        if el.get("data-kind") is not None:
+            return True
+        if el.get("class") == "dims":
+            return True
+        for token in [el.get("id") or "", el.get("class") or ""]:
+            if FURNITURE_RE.search(token):
+                return True
+        return bool(set((el.get("class") or "").split()) & FURNITURE_CLASSES)
+    if tag not in ("title", "desc", "metadata"):
+        return bool(set((el.get("class") or "").split()) & FURNITURE_CLASSES)
+    return False
+
+
 def parse_svg_geometry(svg_text, skip_dim=False, skip_furniture=False, skip_nonpart=False):
     """All geometry primitives of an SVG in 512-canvas coordinates.
 
-    skip_furniture also drops groups whose id/class looks like dimension furniture
-    (dimension*, arrow*, leader*, extension*, label*, callout*, indicator*; class=dims)."""
+    skip_furniture drops groups with data-kind, class=dims, or furniture id/class tokens
+    (dimension/arrow/leader/extension/label/callout/indicator) and primitives whose own
+    class is a furniture class.
+    skip_nonpart also drops frame/title/border groups."""
     root = ET.fromstring(svg_text)
     _check_svg_root(root)
     vb = svg_viewbox(root)
     rm = canvas_root(vb)
     out = {"segments": [], "circles": [], "arcs": [], "curves": [], "subpaths": [],
-           "root": root, "vb": vb, "rm": rm}
-    states = _paint_states(root)
+           "subpath_uniform": [], "root": root, "vb": vb, "rm": rm}
+    css = _collect_css(root)
     id_map = {el.get("id"): el for el in root.iter() if el.get("id")}
     XLINK = "{http://www.w3.org/1999/xlink}href"
 
@@ -629,22 +743,19 @@ def parse_svg_geometry(svg_text, skip_dim=False, skip_furniture=False, skip_nonp
                 or budget["points"] > MAX_POINTS:
             raise SvgParseError("geometry budget exceeded")
 
-    def walk(el, m, skip, depth=0, use_depth=0, from_use=False):
+    def walk(el, m, skip, depth=0, use_depth=0, from_use=False, parent_state=None,
+             center_ctx=False):
         tag = el.tag.split("}")[-1]
         if depth > MAX_DEPTH:
             raise SvgParseError("SVG nesting too deep")
         budget["nodes"] += 1
         _check_budget()
-        st = states.get(el, {"blocked": False, "visibility": "visible",
-                             "fill": "black", "stroke": "none"})
+        st = _next_paint(parent_state if parent_state is not None else _initial_paint(), el, css)
         if st["blocked"]:
             return
-        painted = _is_painted(st)
         if tag in NO_DRAW_TAGS and not (from_use and tag == "symbol"):
             return
-        furn = skip_furniture and tag == "g" and (
-            el.get("class") == "dims" or bool(FURNITURE_RE.search(el.get("id") or "")) or
-            bool(FURNITURE_RE.search(el.get("class") or "")))
+        furn = skip_furniture and _is_furniture_el(el, tag)
         if skip_nonpart and tag == "g" and (
                 (el.get("id") or "").lower() in ("frame", "title", "title-block", "titleblock", "border") or
                 (el.get("class") or "").lower() in ("frame", "title", "title-block", "titleblock", "border")):
@@ -654,6 +765,8 @@ def parse_svg_geometry(svg_text, skip_dim=False, skip_furniture=False, skip_nonp
         mm = mul_mat(m, parse_tr(el.get("transform")))
         sc = math.hypot(mm[0], mm[1])
         uniform = _is_similarity(mm)
+        center_here = center_ctx or "center" in (el.get("class") or "").lower() or \
+            (tag == "g" and "center" in (el.get("id") or "").lower())
         if tag == "use" and not sk:
             href = el.get("href") or el.get(XLINK) or ""
             if href.startswith("#") and href[1:] in id_map:
@@ -661,53 +774,65 @@ def parse_svg_geometry(svg_text, skip_dim=False, skip_furniture=False, skip_nonp
                     raise SvgParseError("use chain too deep (cycle?)")
                 tx, ty = _flt(el.get("x"), 0.0), _flt(el.get("y"), 0.0)
                 m_use = mul_mat(m, mul_mat(parse_tr(el.get("transform")), (1, 0, 0, 1, tx, ty)))
-                walk(id_map[href[1:]], m_use, sk, depth + 1, use_depth + 1, from_use=True)
+                walk(id_map[href[1:]], m_use, sk, depth + 1, use_depth + 1, from_use=True,
+                     parent_state=st, center_ctx=center_here)
             return
-        if not sk and painted:
+        if not sk:
             if tag == "line":
-                p1 = ap(mm, _flt(el.get("x1")), _flt(el.get("y1")))
-                p2 = ap(mm, _flt(el.get("x2")), _flt(el.get("y2")))
-                out["segments"].append({"p1": p1, "p2": p2, "el": el})
+                if _is_painted(st, "line"):
+                    p1 = ap(mm, _flt(el.get("x1")), _flt(el.get("y1")))
+                    p2 = ap(mm, _flt(el.get("x2")), _flt(el.get("y2")))
+                    out["segments"].append({"p1": p1, "p2": p2, "el": el, "center": center_here})
             elif tag in ("polyline", "polygon"):
                 vals = [_flt(x) for x in re.findall(NUM, el.get("points") or "")]
                 pts = [ap(mm, *vals[i:i + 2]) for i in range(0, len(vals) - 1, 2)]
-                budget["points"] += len(pts)
-                for k in range(len(pts) - 1):
-                    out["segments"].append({"p1": pts[k], "p2": pts[k + 1], "el": el})
-                if tag == "polygon" and len(pts) > 2:
-                    out["segments"].append({"p1": pts[-1], "p2": pts[0], "el": el})
-                out["subpaths"].append(pts)
+                has_area = _poly_area(pts) > 1e-9
+                if _is_painted(st, tag, has_area):
+                    budget["points"] += len(pts)
+                    for k in range(len(pts) - 1):
+                        out["segments"].append({"p1": pts[k], "p2": pts[k + 1], "el": el,
+                                                "center": center_here})
+                    if tag == "polygon" and len(pts) > 2:
+                        out["segments"].append({"p1": pts[-1], "p2": pts[0], "el": el,
+                                                "center": center_here})
+                    out["subpaths"].append(pts)
+                    out["subpath_uniform"].append(uniform)
             elif tag == "path":
                 pp = parse_path(el.get("d") or "")
-                for (p1, p2) in pp["segs"]:
-                    out["segments"].append({"p1": ap(mm, *p1), "p2": ap(mm, *p2), "el": el})
-                for (cx, cy, r, apts) in pp["arcs"]:
-                    c = ap(mm, cx, cy)
-                    budget["points"] += len(apts)
-                    if uniform:
-                        out["arcs"].append((c[0], c[1], r * sc, [ap(mm, *p) for p in apts]))
-                for (cx, cy, r, pts) in pp["curves"]:
-                    c = ap(mm, cx, cy)
-                    budget["points"] += len(pts)
-                    if uniform:
-                        out["curves"].append((c[0], c[1], r * sc, [ap(mm, *p) for p in pts]))
-                for sp in pp["samples"]:
-                    budget["points"] += len(sp)
-                    out["subpaths"].append([ap(mm, *p) for p in sp])
+                if _is_painted(st, "path", _path_has_area(pp)):
+                    for (p1, p2) in pp["segs"]:
+                        out["segments"].append({"p1": ap(mm, *p1), "p2": ap(mm, *p2), "el": el,
+                                                "center": center_here})
+                    for (cx, cy, r, apts) in pp["arcs"]:
+                        c = ap(mm, cx, cy)
+                        budget["points"] += len(apts)
+                        if uniform:
+                            out["arcs"].append((c[0], c[1], r * sc, [ap(mm, *p) for p in apts]))
+                    for (cx, cy, r, pts) in pp["curves"]:
+                        c = ap(mm, cx, cy)
+                        budget["points"] += len(pts)
+                        if uniform:
+                            out["curves"].append((c[0], c[1], r * sc, [ap(mm, *p) for p in pts]))
+                    for sp in pp["samples"]:
+                        budget["points"] += len(sp)
+                        out["subpaths"].append([ap(mm, *p) for p in sp])
+                        out["subpath_uniform"].append(uniform)
             elif tag == "circle":
-                if uniform:
+                if uniform and _is_painted(st, "circle"):
                     c = ap(mm, _flt(el.get("cx")), _flt(el.get("cy")))
                     out["circles"].append((c[0], c[1], _flt(el.get("r")) * sc))
             elif tag == "ellipse":
                 rx, ry = _flt(el.get("rx")), _flt(el.get("ry"))
-                if uniform and abs(rx - ry) <= 0.02 * max(rx, ry, 1e-9):
+                if uniform and _is_painted(st, "ellipse") and \
+                        abs(rx - ry) <= 0.02 * max(rx, ry, 1e-9):
                     c = ap(mm, _flt(el.get("cx")), _flt(el.get("cy")))
                     out["circles"].append((c[0], c[1], (rx + ry) / 2 * sc))
             _check_budget()
         for ch in el:
-            walk(ch, mm, sk, depth + 1, use_depth)
+            walk(ch, mm, sk, depth + 1, use_depth, False, parent_state=st,
+                 center_ctx=center_here)
 
-    walk(root, rm, False)
+    walk(root, rm, False, parent_state=_initial_paint())
     return out
 
 
@@ -731,7 +856,10 @@ def pt_poly_dist(p, pts):
 def polyline_circle_cands(geom, mm):
     """Fit local circles to dense polyline runs (arcs discretised into line segments)."""
     out = []
-    for sub in geom["subpaths"]:
+    unis = geom.get("subpath_uniform") or [True] * len(geom["subpaths"])
+    for sub, uni in zip(geom["subpaths"], unis):
+        if not uni:
+            continue
         n = len(sub)
         if n < 8:
             continue
@@ -771,7 +899,8 @@ def all_circle_cands(geom, mm):
 # =====================================================================  text fields & positions
 def _norm_numeric(text):
     """Upper-case, ×->X and collapse spaces around a decimal point (shared by canon/numbers/perturb)."""
-    s = text.upper().replace("×", "X")
+    # micro sign / Greek mu are normalized to ASCII u before upper-casing (otherwise μ -> Greek Μ)
+    s = text.replace("µ", "u").replace("μ", "u").upper().replace("×", "X")
     return re.sub(r"(?<=\d)\s*\.\s*(?=\d)", ".", s)
 
 
@@ -803,13 +932,21 @@ def _consume_unit(s, i, units):
     return i
 
 
+def _dec_str(d):
+    s = format(d.normalize(), "f")
+    if "." in s:
+        s = s.rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s
+
+
 def canon_fields(text):
     """Text -> the four compared fields (numbers, prefixes, units, tolerances).
 
-    Units are normalized against a small vocabulary (mm/cm/m/um/in/inch/deg/°); unknown
-    qualifier words (THRU/FULL/TYP...) are ignored.  Count prefixes such as 2× / 2X are
-    kept as unit-like tokens so 2×R2 == 2X R2 but != R2.  Standalone prefixes (R FULL)
-    are preserved.  Numbers are not rounded."""
+    Numbers are exact Decimal tokens (no binary-float rounding).  Units use a small
+    vocabulary (mm/cm/m/um/in/inch/deg/°); unknown qualifier words are ignored.  Count
+    prefixes such as 2× / 2X are kept as unit-like tokens so 2×R2 == 2X R2 but != R2.
+    Standalone prefixes (R FULL) are preserved as PFX tokens.  Prefs stay aligned 1:1
+    with numeric tokens."""
     s = _norm_numeric(text).replace("–", "-").replace("—", "-").replace("−", "-")
     s = s.replace("⌀", "Ø")
     s = " ".join(s.split())
@@ -837,8 +974,8 @@ def canon_fields(text):
         # count prefix: 2X / 2× followed by a prefix/letter (but 1.0X45° is two numbers)
         m = re.match(r"(\d+(?:\.\d+)?)\s*X\s*(?=[A-ZØ⌀])", s[i:])
         if m:
-            num = float(m.group(1))
-            units.append(f"COUNT:{num:g}X")
+            num = Decimal(m.group(1))
+            units.append(f"COUNT:{_dec_str(num)}X")
             i += m.end()
             continue
         m = PREFIX_RE.match(s, i)
@@ -850,16 +987,17 @@ def canon_fields(text):
                 k += 1
             m2 = re.match(r"[-+]?\d+(?:\.\d+)?", s[k:])
             if m2:
-                nums.append(float(m2.group(0)))
+                nums.append(Decimal(m2.group(0)))
                 prefs.append(pfx)
                 i = _consume_unit(s, k + m2.end(), units)
                 continue
-            prefs.append(pfx)
-            i = j
-            continue
+            if pfx in ("Ø", "R", "SØ", "SR") and not (j < n and s[j].isalpha()):
+                units.append("PFX:" + pfx)
+                i = j
+                continue
         m = re.match(r"[-+]?\d+(?:\.\d+)?", s[i:])
         if m:
-            nums.append(float(m.group(0)))
+            nums.append(Decimal(m.group(0)))
             prefs.append(None)
             i = _consume_unit(s, i + m.end(), units)
             continue
@@ -1164,11 +1302,14 @@ def build_specs(item, meta, target_svg):
                 for ni, x in enumerate(ln["canon"][0]):
                     if value_matches(x, val):
                         spec["value_line"], spec["value_index"] = li, ni
+                        pr = ln["canon"][1]
+                        spec["value_prefix"] = pr[ni] if ni < len(pr) else None
                         break
                 if spec["value_line"] is not None:
                     break
             if spec["value_line"] is None and ann["lines"]:
                 spec["value_line"], spec["value_index"] = 0, 0
+                spec["value_prefix"] = None
         if spec["consistency_na"]:
             specs.append(spec)
             continue
@@ -1271,20 +1412,26 @@ def pos_tol(fs_canvas):
 
 
 def value_matches(n, value):
-    return abs(n - float(value)) <= max(VALUE_MATCH_ABS, VALUE_MATCH_REL * abs(float(value)))
+    try:
+        nf, vf = float(n), float(value)
+    except (TypeError, ValueError):
+        return False
+    return abs(nf - vf) <= max(VALUE_MATCH_ABS, VALUE_MATCH_REL * abs(vf))
 
 
-def measure_circle_feature(spec, geom, mm, kind, cands=None):
-    """Radius (or family of diameters) of the generated feature corresponding to spec."""
+def measure_circle_feature_info(spec, geom, mm, kind, cands=None):
+    """(family/radius, why, best) for the generated feature corresponding to spec.
+
+    best = (score, dc, dr, cx, cy, r_mm) of the selected measured candidate."""
     ref_center = spec.get("ref_center")
     ref_r = spec.get("ref_radius")
     if not ref_center or ref_r is None:
-        return None, "no_ref"
+        return None, "no_ref", None
     ref_r_mm = ref_r * mm
     if cands is None:
         cands = all_circle_cands(geom, mm)
     if not cands:
-        return None, "no_gen"
+        return None, "no_gen", None
     window = max(12.0, 0.5 * ref_r_mm)
     scored = []
     for (cx, cy, r) in cands:
@@ -1295,7 +1442,7 @@ def measure_circle_feature(spec, geom, mm, kind, cands=None):
         dr = abs(rmm - ref_r_mm)
         scored.append((dr + 0.2 * dc, dc, dr, cx, cy, rmm))
     if not scored:
-        return None, "no_nearby"
+        return None, "no_nearby", None
     scored.sort(key=lambda z: z[0])
     best = scored[0]
     if kind == "diameter":
@@ -1303,8 +1450,14 @@ def measure_circle_feature(spec, geom, mm, kind, cands=None):
         fam = [2 * r * mm for (cx, cy, r) in cands
                if math.hypot(cx - bx, cy - by) * mm <= 1.0 and
                abs(r * mm - br) <= max(0.02 * br, 0.5)]
-        return fam, f"dr={best[2]:.2f}"
-    return best[5], f"dr={best[2]:.2f}"
+        return fam, f"dr={best[2]:.2f}", best
+    return best[5], f"dr={best[2]:.2f}", best
+
+
+def measure_circle_feature(spec, geom, mm, kind, cands=None):
+    """Radius (or family of diameters) of the generated feature corresponding to spec."""
+    val, why, _ = measure_circle_feature_info(spec, geom, mm, kind, cands=cands)
+    return val, why
 
 
 def measure_chamfer(spec, geom, mm):
@@ -1426,20 +1579,31 @@ def _find_ext_pair(spec, geom, mm):
     return None
 
 
-def _ray_intersections(geom, origin, direction, radius):
-    """First intersections of a ray (both directions handled by caller) with geometry primitives."""
+def _ray_intersections(geom, origin, direction, radius, parallel_only=False):
+    """First intersections of a ray (caller probes both directions) with geometry primitives.
+
+    parallel_only accepts only feature boundaries locally parallel to the ray (collinear
+    line/curve segments, tangent circle/arc points): a ray crossing an unrelated outline
+    edge transversally (e.g. a horizontal edge under a vertical measurement ray) is not
+    a feature endpoint."""
     ox, oy = origin
     dx, dy = direction
+    dl = math.hypot(dx, dy)
+    if dl < 1e-12:
+        return []
+    dx, dy = dx / dl, dy / dl
+    tan_tol = math.sin(math.radians(8))
+    perp = lambda p: abs((p[0] - ox) * dy - (p[1] - oy) * dx)
+    proj = lambda p: (p[0] - ox) * dx + (p[1] - oy) * dy
     hits = []
     for seg in geom["segments"]:
         p1, p2 = seg["p1"], seg["p2"]
         vx, vy = p2[0] - p1[0], p2[1] - p1[1]
         den = dx * vy - dy * vx
         if abs(den) < 1e-9:
-            if abs((p1[0] - ox) * dy - (p1[1] - oy) * dx) > 1e-6:
+            if perp(p1) > 1e-6:
                 continue
-            s1 = (p1[0] - ox) * dx + (p1[1] - oy) * dy
-            s2 = (p2[0] - ox) * dx + (p2[1] - oy) * dy
+            s1, s2 = proj(p1), proj(p2)
             lo, hi = min(s1, s2), max(s1, s2)
             if hi >= 0 and lo <= radius:
                 s = max(0.0, lo)
@@ -1447,26 +1611,62 @@ def _ray_intersections(geom, origin, direction, radius):
             continue
         s = ((p1[0] - ox) * vy - (p1[1] - oy) * vx) / den
         tt = ((p1[0] - ox) * dy - (p1[1] - oy) * dx) / den
+        if parallel_only and not seg.get("center"):
+            # only a segment endpoint (a feature vertex, e.g. hexagon corner) is a valid
+            # feature point for a ray crossing a non-parallel outline edge; centerlines
+            # (hole/axis crosshairs) are valid construction features
+            if not (-1e-6 <= tt <= 1e-6 or 1 - 1e-6 <= tt <= 1 + 1e-6):
+                continue
         if 0 <= s <= radius and -1e-9 <= tt <= 1 + 1e-9:
             hits.append((s, (ox + s * dx, oy + s * dy)))
-    for (cx, cy, r) in geom["circles"]:
+    def circle_hits(cx, cy, r):
         fx, fy = ox - cx, oy - cy
         b = 2 * (fx * dx + fy * dy)
         c = fx * fx + fy * fy - r * r
         disc = b * b - 4 * c
         if disc < 0:
             if -disc > 1e-6 * max(1.0, r * r):
-                continue
+                return
             disc = 0.0
         for s in ((-b - math.sqrt(disc)) / 2, (-b + math.sqrt(disc)) / 2):
             if 0 <= s <= radius:
-                hits.append((s, (ox + s * dx, oy + s * dy)))
-    for (cx, cy, r, pts) in list(geom["arcs"]) + list(geom["curves"]):
+                px, py = ox + s * dx, oy + s * dy
+                if parallel_only:
+                    # tangent parallel to ray <=> radius perpendicular to ray
+                    if abs((px - cx) * dx + (py - cy) * dy) > tan_tol * r + 1e-9:
+                        continue
+                hits.append((s, (px, py)))
+    for (cx, cy, r) in geom["circles"]:
+        circle_hits(cx, cy, r)
+    for (cx, cy, r, pts) in geom["arcs"]:
+        if parallel_only:
+            circle_hits(cx, cy, r)
+        else:
+            for i in range(len(pts) - 1):
+                p1, p2 = pts[i], pts[i + 1]
+                vx, vy = p2[0] - p1[0], p2[1] - p1[1]
+                den = dx * vy - dy * vx
+                if abs(den) < 1e-9:
+                    continue
+                s = ((p1[0] - ox) * vy - (p1[1] - oy) * vx) / den
+                tt = ((p1[0] - ox) * dy - (p1[1] - oy) * dx) / den
+                if 0 <= s <= radius and -1e-9 <= tt <= 1 + 1e-9:
+                    hits.append((s, (ox + s * dx, oy + s * dy)))
+    for (cx, cy, r, pts) in geom["curves"]:
         for i in range(len(pts) - 1):
             p1, p2 = pts[i], pts[i + 1]
             vx, vy = p2[0] - p1[0], p2[1] - p1[1]
             den = dx * vy - dy * vx
             if abs(den) < 1e-9:
+                if perp(p1) > 1e-6:
+                    continue
+                s1, s2 = proj(p1), proj(p2)
+                lo, hi = min(s1, s2), max(s1, s2)
+                if hi >= 0 and lo <= radius:
+                    s = max(0.0, lo)
+                    hits.append((s, (ox + s * dx, oy + s * dy)))
+                continue
+            if parallel_only:
                 continue
             s = ((p1[0] - ox) * vy - (p1[1] - oy) * vx) / den
             tt = ((p1[0] - ox) * dy - (p1[1] - oy) * dx) / den
@@ -1474,6 +1674,41 @@ def _ray_intersections(geom, origin, direction, radius):
                 hits.append((s, (ox + s * dx, oy + s * dy)))
     hits.sort(key=lambda z: z[0])
     return hits
+
+
+def _nearest_feature_point(geom, p, ray_dir, radius):
+    """Nearest part-geometry point on a boundary locally parallel to ray_dir (within radius)."""
+    dx, dy = ray_dir
+    dl = math.hypot(dx, dy)
+    if dl < 1e-12:
+        return None
+    dx, dy = dx / dl, dy / dl
+    cos_tol = math.cos(math.radians(8))
+    best = None
+    for seg in geom["segments"]:
+        q1, q2 = seg["p1"], seg["p2"]
+        vx, vy = q2[0] - q1[0], q2[1] - q1[1]
+        sl = math.hypot(vx, vy)
+        if sl < 1e-6 or abs((vx * dx + vy * dy) / sl) < cos_tol:
+            continue
+        L2 = vx * vx + vy * vy
+        tt = max(0.0, min(1.0, ((p[0] - q1[0]) * vx + (p[1] - q1[1]) * vy) / L2))
+        q = (q1[0] + tt * vx, q1[1] + tt * vy)
+        d = math.hypot(p[0] - q[0], p[1] - q[1])
+        if d <= radius and (best is None or d < best[0]):
+            best = (d, q)
+    tangent_pts = []
+    for (cx, cy, r) in geom["circles"]:
+        for sgn in (1.0, -1.0):
+            tangent_pts.append((cx - dy * r * sgn, cy + dx * r * sgn))
+    for (cx, cy, r, pts) in geom["arcs"]:
+        for sgn in (1.0, -1.0):
+            tangent_pts.append((cx - dy * r * sgn, cy + dx * r * sgn))
+    for q in tangent_pts:
+        d = math.hypot(p[0] - q[0], p[1] - q[1])
+        if d <= radius and (best is None or d < best[0]):
+            best = (d, q)
+    return best
 
 
 def _nearest_geom_point(geom, p, radius):
@@ -1522,7 +1757,6 @@ def _linear_anchors(spec, full_geom, p1, p2, mm, part_geom=None):
         L = math.hypot(ux, uy)
         nx, ny = -uy / L, ux / L
         signs = list(spec.get("ref_ext_signs") or ())
-        use_geom_side = len(signs) != 2 and part_geom is not None
         anchors = []
         for idx, (q1, q2) in enumerate(pair):
             ref = p1 if idx == 0 else p2
@@ -1530,12 +1764,6 @@ def _linear_anchors(spec, full_geom, p1, p2, mm, part_geom=None):
                 dot1 = ((q1[0] - ref[0]) * nx + (q1[1] - ref[1]) * ny) * signs[idx]
                 dot2 = ((q2[0] - ref[0]) * nx + (q2[1] - ref[1]) * ny) * signs[idx]
                 anchors.append(q1 if dot1 >= dot2 else q2)
-            elif use_geom_side:
-                n1 = _nearest_geom_point(part_geom, q1, 1e9)
-                n2 = _nearest_geom_point(part_geom, q2, 1e9)
-                d1 = n1[0] if n1 is not None else 1e18
-                d2 = n2[0] if n2 is not None else 1e18
-                anchors.append(q1 if d1 <= d2 else q2)
             else:
                 o1 = (q1[0] - ref[0]) * nx + (q1[1] - ref[1]) * ny
                 o2 = (q2[0] - ref[0]) * nx + (q2[1] - ref[1]) * ny
@@ -1592,11 +1820,16 @@ def measure_linear_geometry(spec, part_geom, full_geom, mm, allow_ext=True,
         pt = None
         if how == "ext":
             for sgn in (1.0, -1.0):
-                hits = _ray_intersections(part_geom, anchor, (nx * sgn, ny * sgn), radius)
+                hits = _ray_intersections(part_geom, anchor, (nx * sgn, ny * sgn), radius,
+                                          parallel_only=True)
                 if hits:
                     pt = hits[0][1]
                     break
-        if pt is None:
+            if pt is None:
+                near = _nearest_feature_point(part_geom, anchor, (nx, ny), radius)
+                if near is not None:
+                    pt = near[1]
+        else:
             near = _nearest_geom_point(part_geom, anchor, radius)
             if near is not None:
                 pt = near[1]
@@ -1604,6 +1837,14 @@ def measure_linear_geometry(spec, part_geom, full_geom, mm, allow_ext=True,
             return None, f"no_part_feature({how})"
         ts.append((pt[0] - p1[0]) * ux + (pt[1] - p1[1]) * uy)
     return abs(ts[1] - ts[0]) * mm, f"geometry:{how}"
+
+
+def _value_role(pfx):
+    """Prefix role for locating the declared value token: Ø/R/SØ/SR share one role;
+    other prefixes (M, C, ...) and bare numbers keep their own role."""
+    if pfx in ("Ø", "SØ", "R", "SR"):
+        return "ØR"
+    return pfx
 
 
 def assign_values(specs, eval_texts, hit_owner):
@@ -1657,12 +1898,25 @@ def assign_values(specs, eval_texts, hit_owner):
         if sp["id"] not in assigned:
             out[sp["id"]] = (None, "no_text")
             continue
-        nums = eval_texts[assigned[sp["id"]]]["canon"][0]
+        canon = eval_texts[assigned[sp["id"]]]["canon"]
+        nums, prefs = canon[0], canon[1]
         idx = sp["value_index"]
+        role = _value_role(sp.get("value_prefix"))
+        chosen = None
         if not nums or idx is None or idx >= len(nums):
             out[sp["id"]] = (None, "no_value")
+            continue
+        if idx < len(prefs) and _value_role(prefs[idx]) == role:
+            chosen = nums[idx]
         else:
-            out[sp["id"]] = (nums[idx], "ok")
+            cand = [i for i in range(min(len(nums), len(prefs)))
+                    if _value_role(prefs[i]) == role]
+            if len(cand) == 1:
+                chosen = nums[cand[0]]
+            else:
+                out[sp["id"]] = (None, "no_value")
+                continue
+        out[sp["id"]] = (chosen, "ok")
     return out
 
 
@@ -1673,6 +1927,7 @@ def score_consistency_one(spec, eval_geom, mm, cands=None, value=None, part_geom
     gv, why = value if value is not None else (None, "no_value")
     if gv is None:
         return ("no_text" if why == "no_text" else "no_value"), None, None
+    gv = float(gv)
     kind = spec["kind"]
     if kind in ("linear", "aligned"):
         measured, _ = measure_linear_geometry(spec, part_geom, eval_geom, mm)
@@ -1681,17 +1936,19 @@ def score_consistency_one(spec, eval_geom, mm, cands=None, value=None, part_geom
         measured, _ = measure_linear_geometry(spec, part_geom, eval_geom, mm, allow_ext=False)
         ok = measured is not None and abs(measured - gv) <= len_tol(gv, mm)
     elif kind == "diameter":
-        fam, _ = measure_circle_feature(spec, eval_geom, mm, "diameter", cands=cands)
+        fam, _ = measure_circle_feature(spec, part_geom if part_geom is not None else eval_geom,
+                                        mm, "diameter", cands=cands)
         measured = min(fam, key=lambda x: abs(x - gv)) if fam else None
         ok = fam is not None and any(abs(x - gv) <= len_tol(gv, mm) for x in fam)
     elif kind in ("radius", "fillet"):
-        measured, _ = measure_circle_feature(spec, eval_geom, mm, kind, cands=cands)
+        measured, _ = measure_circle_feature(spec, part_geom if part_geom is not None else eval_geom,
+                                             mm, kind, cands=cands)
         ok = measured is not None and abs(measured - gv) <= len_tol(gv, mm)
     elif kind == "chamfer":
-        measured, _ = measure_chamfer(spec, eval_geom, mm)
+        measured, _ = measure_chamfer(spec, part_geom if part_geom is not None else eval_geom, mm)
         ok = measured is not None and abs(measured - gv) <= len_tol(gv, mm)
     elif kind == "angle":
-        measured, _ = measure_angle(spec, eval_geom, mm)
+        measured, _ = measure_angle(spec, part_geom if part_geom is not None else eval_geom, mm)
         ok = measured is not None and abs(measured - gv) <= angle_tol(gv)
     else:
         return "na", None, None
@@ -1716,11 +1973,9 @@ def score_item_dimensions(it, meta, target_svg, eval_svg, scale_mult=1.0, specs=
     try:
         eval_geom = parse_svg_geometry(eval_svg)
         eval_texts = parse_texts(eval_geom["root"], eval_geom["rm"])
-        if any(s["kind"] in ("linear", "aligned") or
-               (s["kind"] == "diameter" and s.get("mode") == "span") for s in specs):
-            part_geom = parse_svg_geometry(eval_svg, skip_furniture=True)
+        part_geom = parse_svg_geometry(eval_svg, skip_furniture=True, skip_nonpart=True)
         if any(s["kind"] in ("diameter", "radius", "fillet") for s in specs):
-            circle_cands = all_circle_cands(eval_geom, mm)
+            circle_cands = all_circle_cands(part_geom, mm)
     except (ET.ParseError, SvgParseError, RecursionError, OverflowError):
         parse_error = True
 
@@ -1735,11 +1990,10 @@ def score_item_dimensions(it, meta, target_svg, eval_svg, scale_mult=1.0, specs=
         for refs, dest, mode in ((dim_refs, hits, "fields"), (label_refs, label_hits, "label")):
             flat = [(s["id"], li, ln) for s in refs for li, ln in enumerate(s["lines"])]
             mapping = match_texts([x[2] for x in flat], eval_texts, mode=mode)
+            if mode == "label":
+                mapping = {i: j for i, j in mapping.items() if j not in blocked_by}
             for ridx, eidx in mapping.items():
-                owner = flat[ridx][0]
-                if mode == "label" and eidx in blocked_by:
-                    continue                              # dimension ownership has precedence
-                blocked_by[eidx] = owner
+                blocked_by[eidx] = flat[ridx][0]
             hit_lines = {flat[i][:2] for i in mapping}
             for s in refs:
                 dest[s["id"]] = bool(s["lines"]) and all(
@@ -2040,6 +2294,33 @@ def read_target(subset_dir, it):
     return raw.decode("utf-8")
 
 
+def verify_baseline_scores(raw_bytes):
+    """Bind exp003 scores.json to the frozen sha256 credential and schema/subset."""
+    actual = ms.sha256_bytes(raw_bytes)
+    if actual != EXP003_SCORES_SHA256:
+        raise SystemExit(f"baseline scores SHA-256 differs from the frozen exp003 credential "
+                         f"({actual[:16]} != {EXP003_SCORES_SHA256[:16]}); "
+                         f"pass --baseline-scores '' to score independently")
+    baseline = json.loads(raw_bytes.decode("utf-8"))
+    if baseline.get("schema") != "h009-scores-v1" or \
+            (baseline.get("subset") or {}).get("items_sha256") != FROZEN_ITEMS_SHA256:
+        raise SystemExit("baseline scores are not the frozen #32 scores.json "
+                         "(schema/subset hash mismatch)")
+    return baseline
+
+
+def verify_baseline_output_manifest(raw_bytes):
+    """Bind the #32 output manifest to the fixed scores/zip credentials."""
+    manifest = json.loads(raw_bytes.decode("utf-8"))
+    if manifest.get("schema") != "h009-dim-baseline-outputs-v1":
+        raise SystemExit("bad baseline output manifest schema")
+    if manifest.get("baseline_scores_sha256") != EXP003_SCORES_SHA256:
+        raise SystemExit("baseline output manifest does not bind the frozen exp003 scores hash")
+    if manifest.get("source_zip_sha256") != EXP003_SOURCE_ZIP_SHA256:
+        raise SystemExit("baseline output manifest does not bind the frozen #32 zip hash")
+    return manifest
+
+
 def verify_baseline_output(item_id, raw_bytes, manifest):
     """Bind a scored SVG byte-for-byte to the #32 baseline output manifest."""
     expected = (manifest.get("svg_sha256") or {}).get(item_id)
@@ -2110,25 +2391,24 @@ def mode_score(args, items, metas):
     if unknown or not want:
         raise SystemExit(f"--layers must be a non-empty subset of {LAYERS}")
     baseline = None
+    baseline_scores_sha = None
+    baseline_manifest_sha = None
     if args.baseline_scores:
         bp = Path(args.baseline_scores)
-        if bp.is_file():
-            baseline = json.loads(bp.read_text(encoding="utf-8"))
-        else:
+        if not bp.is_file():
             raise SystemExit(f"--baseline-scores not found: {bp}")
+        bp_bytes = bp.read_bytes()
+        baseline_scores_sha = ms.sha256_bytes(bp_bytes)
+        baseline = verify_baseline_scores(bp_bytes)
     base_rows, base_layers, baseline_manifest = {}, set(), None
-    if baseline:
-        if baseline.get("schema") != "h009-scores-v1" or \
-                (baseline.get("subset") or {}).get("items_sha256") != FROZEN_ITEMS_SHA256:
-            raise SystemExit("baseline scores are not the frozen #32 scores.json "
-                             "(schema/subset hash mismatch)")
+    if baseline is not None:
         mp = Path(args.baseline_outputs)
         if not mp.is_file():
             raise SystemExit(f"baseline output manifest not found: {mp} "
                              f"(pass --baseline-scores '' to score independently)")
-        baseline_manifest = json.loads(mp.read_text(encoding="utf-8"))
-        if baseline_manifest.get("schema") != "h009-dim-baseline-outputs-v1":
-            raise SystemExit(f"bad baseline output manifest schema in {mp}")
+        mp_bytes = mp.read_bytes()
+        baseline_manifest_sha = ms.sha256_bytes(mp_bytes)
+        baseline_manifest = verify_baseline_output_manifest(mp_bytes)
         base_layers = set(baseline.get("layers", {}))
         for r in baseline.get("rows", []):
             base_rows[r["item_id"]] = r
@@ -2187,9 +2467,9 @@ def mode_score(args, items, metas):
         "baseline_scores": _display_path(args.baseline_scores) if baseline is not None else None,
         "baseline_binding": {
             "baseline_scores": _display_path(args.baseline_scores),
-            "baseline_scores_sha256": sha256_file(args.baseline_scores) if baseline is not None else None,
-            "output_manifest": _display_path(args.baseline_outputs) if baseline is not None else None,
-            "output_manifest_sha256": sha256_file(args.baseline_outputs) if baseline is not None else None,
+            "baseline_scores_sha256": baseline_scores_sha,
+            "output_manifest": _display_path(args.baseline_outputs),
+            "output_manifest_sha256": baseline_manifest_sha,
             "source_zip_sha256": (baseline_manifest or {}).get("source_zip_sha256"),
             "n_outputs_verified": n_verified,
         } if baseline is not None else None,
@@ -2443,7 +2723,7 @@ def score_exp002_drawing(meta, svg):
         raise SystemExit(f"exp002 bad scale: {scale!r}")
     scale = float(scale)
     mm = (max(geom["vb"][2], geom["vb"][3]) / CANVAS) / scale   # actual mm per canvas px
-    cands = all_circle_cands(geom, mm)
+    cands = all_circle_cands(part_geom, mm)
     views = {v["id"]: v for v in meta["views"]}
     ok = 0
     by_type = Counter()
@@ -2467,13 +2747,14 @@ def score_exp002_drawing(meta, svg):
             rad = (dim["value_mm"] / 2) * scale * rm[0]
             spec = {"kind": "diameter", "id": dim["id"], "value": dim["value_mm"],
                     "mode": "circle", "ref_center": rc, "ref_radius": rad, "mm": mm}
-            fam, _ = measure_circle_feature(spec, geom, mm, "diameter", cands=cands)
+            fam, _, best = measure_circle_feature_info(spec, part_geom, mm, "diameter", cands=cands)
             good = fam is not None and any(abs(x - dim["value_mm"]) <= len_tol(dim["value_mm"], mm)
                                            for x in fam)
-            # JSON consistency: the declared leader tip must touch the declared circle
-            tip_err = abs(math.hypot(tip[0] - rc[0], tip[1] - rc[1]) - rad) * mm
-            if dim.get("p1") is not None and tip_err > max(0.05 * dim["value_mm"], 1.0):
-                good = False
+            # JSON consistency: the declared leader tip must touch the SELECTED measured circle
+            if best is not None and dim.get("p1") is not None:
+                tip_err = abs(math.hypot(tip[0] - best[3], tip[1] - best[4]) * mm - best[5])
+                if tip_err > max(0.05 * dim["value_mm"], 1.0):
+                    good = False
             by_type["diameter"] += 1
         else:
             good = False
@@ -2486,24 +2767,40 @@ def mode_exp002(args):
     synth = Path(args.synth_dir)
     if not synth.is_dir():
         raise SystemExit(f"--synth-dir not found: {synth}")
+    bundle_svgs = {}
+    if getattr(args, "synth_bundle", None):
+        bp = Path(args.synth_bundle)
+        if bp.is_file():
+            bundle = json.loads(bp.read_text(encoding="utf-8"))
+            if bundle.get("schema") != "exp004-exp002-synth-svgs-v1":
+                raise SystemExit(f"bad exp002 SVG bundle schema in {bp}")
+            bundle_svgs = bundle.get("svgs") or {}
     ok = total = 0
     by_type = Counter()
     rows = []
     for jp in sorted(synth.glob("*.json")):
-        meta = json.loads(jp.read_text(encoding="utf-8"))
+        raw_json = jp.read_bytes()
+        meta = json.loads(raw_json.decode("utf-8"))
         if meta.get("schema") != "exp002-synth-v1":
             continue
         svg_path = jp.with_suffix(".svg")
-        if not svg_path.is_file():
-            raise SystemExit(f"exp002 missing SVG for {jp.name}")
-        svg = svg_path.read_text(encoding="utf-8")
+        if svg_path.is_file():
+            raw_svg = svg_path.read_bytes()
+        elif svg_path.name in bundle_svgs:
+            raw_svg = bundle_svgs[svg_path.name]["svg"].encode("utf-8")
+            if ms.sha256_bytes(raw_svg) != bundle_svgs[svg_path.name].get("sha256"):
+                raise SystemExit(f"exp002 bundle sha256 mismatch for {svg_path.name}")
+        else:
+            raise SystemExit(f"exp002 missing SVG for {jp.name} "
+                             f"(provide --synth-bundle or an unpacked SVG)")
+        svg = raw_svg.decode("utf-8")
         part_ok, part_n, part_types = score_exp002_drawing(meta, svg)
         ok += part_ok
         total += part_n
         by_type.update(part_types)
         rows.append({"part": meta.get("part"), "n_dims": part_n, "pass": part_ok,
-                     "json_sha256": ms.sha256_bytes(jp.read_bytes()),
-                     "svg_sha256": ms.sha256_bytes(svg.encode("utf-8"))})
+                     "json_sha256": ms.sha256_bytes(raw_json),
+                     "svg_sha256": ms.sha256_bytes(raw_svg)})
     if total != EXP002_DIMS or len(rows) != EXP002_PARTS or dict(by_type) != EXP002_BY_TYPE:
         raise SystemExit(f"exp002 composition differs from the frozen 10 parts / 73 dims "
                          f"(linear 60, diameter 13): parts={len(rows)} total={total} "
@@ -2531,7 +2828,10 @@ def main():
                     help="manifest of #32 baseline output SVG hashes (required when joining)")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--exp002", action="store_true")
-    ap.add_argument("--synth-dir", default=str(ROOT / "_tmp/20261219-exp002/synth"))
+    ap.add_argument("--synth-dir",
+                    default=str(ROOT / "docs/experiments/exp004-dimension-metrics/fixtures/exp002_synth"))
+    ap.add_argument("--synth-bundle",
+                    default=str(ROOT / "docs/experiments/exp004-dimension-metrics/fixtures/exp002_synth_svgs.json"))
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     out = Path(args.out)
