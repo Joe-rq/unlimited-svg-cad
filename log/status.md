@@ -1,6 +1,6 @@
 # 当前状态
 
-最近更新：2026-12-19 深夜（#32 h009 基线：评审两轮完成、判据已冻结 `4d98af5`，待推送开 PR 与 GPU 冒烟）
+最近更新：2026-12-20 上午（#32 h009 基线读数完成：按冻结规则 **uncertain**；GPU 实例已关）
 
 只放当前状态：每轮工作结束覆盖更新，不追加历史，全文不超过 200 行。历史看 git log，工程接续看 `state/board.md`。
 
@@ -18,7 +18,7 @@
 - `research/h005-distill` — **quality_failure，已按现有证据收口**（2026-12-16）。1,000 件来源 / 8,000 候选 / 687 正样本，85-step RFT；confirm36：base F1 0.854830 → RFT 0.857324，RFT 可渲染 33/36、严重退化 5/36，renderable/F1/严重退化三项硬 Gate 均失败。胜/负/平 21/8/7、精确符号检验 p=0.01206，但平均仅 +0.002494、bootstrap CI 跨 0。base-retest 24/36 且已完成件一致；Modal spend limit 阻止剩余 12 件，Sato 决定不追加预算。**后置审计更正（#22）**：prereg 源级双重去重未执行，687 条中 18 条来自应排除源（19 行→应剩 981），数据完整性记未通过/uncertain；审计 `runs/h005/dedup_audit_1000.json`、修订 669 行另存 `runs/h005/train_rft_1000_dedup.jsonl`，未重跑。结论为质量失败，机械完整性限制与离线证据见 `conclusion.md`、`runs/h005/eval_closeout_1000.json`。
 ## 研究记录
 
-- **exp003 · h009 基线（#32，2026-12-19 晚，进行中）**：DraftForge v2.0 测试分片 20 族 2,218 张；单视图子集冒烟 3 / 预算内 100（17 族）/ 预算外 20，两遍派生逐字节一致。真实图一臂已出数（$0）：对 h006 真值逐件复现 0.8848，带文字真值 F1 0.8798、整串精确召回 0.8323。尺子灵敏度：真值漏画全部尺寸 line F1 仍 0.861。DraftForge 一臂等魔搭 GPU。判据与偏离：`docs/experiments/exp003-dimensioned-baseline/README.md`、`research/h009-dimensioned-svg/`。
+- **exp003 · h009 基线（#32，2026-12-20 已完成）**：DraftForge v2.0 测试分片 20 族 2,218 张；单视图子集冒烟 3 / 预算内 100（17 族）/ 预算外 20，两遍派生逐字节一致。真实图一臂已出数（$0）：对 h006 真值逐件复现 0.8848，带文字真值 F1 0.8798、整串精确召回 0.8323。尺子灵敏度：真值漏画全部尺寸 line F1 仍 0.861。DraftForge 一臂（2026-12-20，魔搭 A10）：L1 line F1 **0.863329**、尺寸数字召回 **0.97561**（n=82）、可渲染 0.99；L2 F1 0.9076、召回 0.9974；按冻结规则判 **uncertain**（B≥0.97 但 A<0.916）。判据与偏离：`docs/experiments/exp003-dimensioned-baseline/README.md`、`research/h009-dimensioned-svg/`。
 - **research 003 + exp002（2026-12-19，$0，已拍板）**：原设想「自建含文字/尺寸标注的工程图数据集与管线」——调研推翻了它的前提。HF `dattasid/draftforge-cad-engineering-drawings` v2.0（2026-12-14，CC BY 4.0）已给出 22,171 张带尺寸的完整图纸，每行带 SVG / PNG / CadQuery / 结构化标注；主会话一手核了真实数据。exp002 另答了两件事：纯 pip 栈（cadquery + OCP）无头出带尺寸分层 SVG 可行；现行训练配置下 SVG 目标预算 2,011 tokens，DraftForge 整页 3/715、单视图 38.5% 装得下。取舍卡：`docs/research/003_dimensioned-drawing-dataset/decision.md`。
 - exp001 探索性冒烟（2026-12-01）：SMOKE_PASS，loss 3.7585→2.0953；结论 `docs/experiments/exp001-forward-smoke/README.md`。
 - s001 注册冒烟（2026-12-01 23:55）：success，见 h001。
@@ -40,7 +40,7 @@
 
 ## 阻塞与下一步
 
-- **#32 h009 基线（当前主线）**：CPU 侧完成并评审收口（pr-ready 三视角 + 双谱系两轮；预算 ≤2 轮到顶，Sato 带登记限制放行）；判据冻结 `4d98af5` + 收据 `3b374d4`，分支 `h009-baseline` 待推送开 PR。下一步：Sato 起魔搭免费 GPU 实例 → 冒烟 3 件（本地 `h009_score.py --layers smoke` 判 K2）→ 按吞吐 r 定全量或缩规模（L1 60 / L2 12）→ 全量 → 评分回填 exp003 与 issue #32。未验证：魔搭剩余额度与免费池、单件 GPU 耗时、真实包在远端的端到端运行。
+- **#32 h009 基线：已完成**（2026-12-20，PR #36 待 Sato 合并，issue #32 已评论并关闭）：魔搭免费 24GB GPU 全量 120/120 `ok`，读数见 exp003 结论；**按冻结规则判 uncertain** → 等 **#33（尺寸级指标，P0）** 补齐后合读 A/B 再定方向；#34（工具定标）与 #35（训练探针，等 #32 读数 → 已出）按序。GPU 实例已关闭（免费额度剩余约 27h+）。
 - **已拍板（2026-12-19，Sato，6/6 全选 A）**：转向 DraftForge，先跑有界基线（#32），读数决定「图 → 矢量」基准立不立项；训练探针做、排在基线之后（#35）；只取测试分片；方向文件已改（`.42cog/intent.md` 6 处、`brief.md` 5 处，仍是「LoRA 训练」旧口径的项目名 / meta / cog / README / 技术报告未动）；不走 Onshape（#27 扩量暂缓）；认可更正记录。详见 `docs/research/003_dimensioned-drawing-dataset/decision.md`。基线出数前不取训练分片、不开训练。
 - **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑；#25 固定测试集计时已用魔搭免费 GPU（HF 兼容入口）完成（36/36 可渲染、mean F1 0.972918、severe 0、e2e P50/P95 41.73/120.17 s，`runs/h007/bench_confirm_modelscope.json`），vLLM 部署路径计时仍待额度恢复。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。
 - **#29 DXF 导出（2026-12-17，未提交）**：`scripts/svg_to_dxf.py` + `scripts/verify_dxf_export.py` + 20 项测试 + `runs/h008/dxf_acceptance.json`/`dxf_samples`；h007 接入 `POST /api/result/{cid}/dxf` 与界面按钮（未通过显示风险并保留 SVG）。#29 保持 OPEN 待 CAD 软件人工抽查；#25 魔搭补测包已打包待 Sato 起实例。

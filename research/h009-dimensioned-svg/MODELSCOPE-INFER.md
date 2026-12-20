@@ -123,3 +123,11 @@ zip -r usvg-h009-results.zip out/gen out/rows.jsonl out/env.json out/summary.jso
 - 单件时限 900 s 只是防卡死；冻结的 `HFBackend` 在 `run_one` 自计耗时 0.98× 时限（882 s）即抛 `BackendTimeout`（该件记 `timeout`、不留 SVG）。`generation_seconds` 只量生成阶段，`prepare_seconds` 另记；`hit_token_limit` 表示撞到 12,288 tokens 上限。
 - `prepare()` 失败记 `status = error`（没有计时）；不加 `--retry-failed` 时它算已完成、不会自动重跑；要重跑失败件就加 `--retry-failed`。
 - 免费池满 / 依赖装不上 / 模型快照缺失：告诉 AI 卡在哪一步，不改脚本硬扛。
+
+## 9. 执行记录（2026-12-20，魔搭免费 24GB GPU）
+
+- 实例：NVIDIA A10 24GB 免费 GPU（torch 2.13.0+cu130 / transformers 4.46.3 / modelscope 1.40.1 / Python 3.12.13）；本地快照在 `/mnt/workspace/.cache/modelscope/models/baidu--Unlimited-SVG/snapshots/master`。
+- 上传 zip（1,689,909 B，SHA-256 `e11cb5d0…`）→ `sha256sum` 一致 → 解压到 `/mnt/workspace/usvg-h009/bundle`，日志与输出在 `bundle/` 之外；终端用 `python -B` 跑（未生成 `__pycache__`）。
+- 冒烟 3 件：3/3 `ok`（17.9 / 11.2 / 11.1 s；545 / 396 / 395 tokens）；本地 `h009_score.py --layers smoke` 判 `renderable=1.0`；r=33.2 tokens/s → T_full = 1.76 h → 全量（未缩规模）。
+- 全量：120/120 `ok`，wall 2,108.3 s（35.1 min）；120 件 `ok`，无 `hit_token_limit`。
+- 取回：`usvg-h009-results.zip` 204,794 B → 本地 `_tmp/20261219-issue32/modelscope/`；评分结果 `docs/experiments/exp003-dimensioned-baseline/scores.json`（verdict `uncertain`）。实例用完已关。
