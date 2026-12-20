@@ -37,6 +37,47 @@ from collections import Counter
 from pathlib import Path
 
 STATUSES = ("ok", "empty", "timeout", "error")
+MAX_ATTEMPTS = 2      # one retry of a failed item (--retry-failed) at most
+
+
+def load_done_probe(out: Path, it: dict, retry_failed: bool, fingerprint: str,
+                    sha256_file) -> dict | None:
+    """Sidecar reuse with a bounded retry: a sidecar that is intact, for this input/config and
+    (status ok) whose SVG sha256 matches is reused. With --retry-failed, items whose status is
+    timeout / error / empty are re-run ONCE (attempts < MAX_ATTEMPTS); anything else is reused."""
+    stem = it["item_id"]
+    diag = out / "gen" / f"{stem}.json"
+    if not diag.is_file():
+        return None
+    try:
+        rec = json.loads(diag.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        return None
+    if not isinstance(rec, dict) or rec.get("input_sha256") != it["input_sha256"]:
+        return None
+    if rec.get("config_fingerprint") != fingerprint:
+        return None
+    if rec.get("status") not in STATUSES:
+        return None
+    sec = rec.get("generation_seconds")
+    sec_ok = isinstance(sec, (int, float)) and not isinstance(sec, bool) and sec == sec
+    if rec["status"] == "error":
+        if sec is not None and not sec_ok:
+            return None
+    elif not sec_ok:
+        return None
+    if rec["status"] == "ok":
+        svg = out / "gen" / f"{stem}.svg"
+        want = rec.get("svg_sha256")
+        if not isinstance(want, str) or not svg.is_file() or sha256_file(svg) != want:
+            return None
+    if retry_failed and rec["status"] in ("timeout", "error", "empty"):
+        attempts = rec.get("attempts")
+        if not isinstance(attempts, int) or isinstance(attempts, bool):
+            attempts = 1
+        if attempts < MAX_ATTEMPTS:
+            return None
+    return rec
 
 
 def adapter_digest(adapter_dir: Path) -> str:
@@ -99,10 +140,14 @@ def main() -> int:
     adapter_dir = None
     adapter_sha = None
     if args.adapter_dir:
-        adapter_dir = Path(args.adapter_dir)
-        if not adapter_dir.is_absolute():
-            adapter_dir = (bundle / adapter_dir).resolve()
+        ad = Path(args.adapter_dir)
+        adapter_dir = (ad if ad.is_absolute() else (bundle / ad)).resolve()
+        if not adapter_dir.is_relative_to(bundle):
+            raise SystemExit(f"--adapter-dir must be inside the verified bundle: {adapter_dir}")
         for name in ("adapter_model.safetensors", "adapter_config.json"):
+            rel = (adapter_dir / name).relative_to(bundle).as_posix()
+            if rel not in manifest_info["files"]:
+                raise SystemExit(f"adapter file {rel} is not listed in the bundle manifest")
             if not (adapter_dir / name).is_file():
                 raise SystemExit(f"adapter file missing: {adapter_dir / name}")
         adapter_sha = adapter_digest(adapter_dir)
@@ -153,7 +198,7 @@ def main() -> int:
             raise SystemExit(f"no items selected for layers {sorted(layers)}")
         done = {}
         for it in todo:
-            rec = base_infer.load_done(out, it, args.retry_failed, fingerprint)
+            rec = load_done_probe(out, it, args.retry_failed, fingerprint, base_infer.sha256_file)
             if rec is not None:
                 done[it["item_id"]] = rec
         print(f"items: {len(todo)} selected, {len(done)} already done, "
@@ -232,13 +277,25 @@ def main() -> int:
                 res = {"status": "error", "detail": f"{type(exc).__name__}: {exc}"[:200],
                        "svg": None, "generated_tokens": None, "hit_token_limit": None,
                        "timeout": False, "prepare_seconds": None, "generation_seconds": 0.0}
+            prev_attempts = 0
+            prev_diag = out / "gen" / f"{it['item_id']}.json"
+            if prev_diag.is_file():
+                try:
+                    prev = json.loads(prev_diag.read_text(encoding="utf-8"))
+                    a = prev.get("attempts") if isinstance(prev, dict) else None
+                    prev_attempts = a if isinstance(a, int) and not isinstance(a, bool) and a >= 1 else 1
+                except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+                    prev_attempts = 0
             rec = {"item_id": it["item_id"], "layer": it["layer"], "family": it.get("family"),
                    "input_sha256": it["input_sha256"], "tokens_view": it.get("tokens_view"),
-                   "config_fingerprint": fingerprint,
+                   "config_fingerprint": fingerprint, "attempts": prev_attempts + 1,
                    **{k: v for k, v in res.items() if k != "svg"}}
+            svg_path = out / "gen" / f"{it['item_id']}.svg"
             if res["svg"]:
                 rec["svg_sha256"] = hashlib.sha256(res["svg"].encode("utf-8")).hexdigest()
-                base_infer._atomic_write(out / "gen" / f"{it['item_id']}.svg", res["svg"])
+                base_infer._atomic_write(svg_path, res["svg"])
+            elif svg_path.is_file():
+                svg_path.unlink()        # never leave a stale SVG next to a failed record
             base_infer._atomic_write_json(out / "gen" / f"{it['item_id']}.json", rec)
             done[it["item_id"]] = rec
             n_done += 1

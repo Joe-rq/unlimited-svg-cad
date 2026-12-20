@@ -33,7 +33,7 @@ Two stages (state stays under --out):
       --tokenizer _tmp/20261219-exp002/usvg-tokenizer/tokenizer.json \
       --out data/draftforge-train-subset --seed 20261220 --max-drawings 2500
 
-  # stage 2 (after the length smoke chose max_seq_len; then frozen)
+  # stage 2 (after the length smoke chose max_seq_len = 4096; then frozen)
   DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with pyarrow \
       --with "tokenizers<1" --with pillow --with cairosvg python -I scripts/h009_make_train_subset.py \
       select --data data/draftforge-train \
@@ -42,8 +42,11 @@ Two stages (state stays under --out):
       --test-manifest research/h009-dimensioned-svg/draftforge-test-manifest.json \
       --tokenizer _tmp/20261219-exp002/usvg-tokenizer/tokenizer.json \
       --out data/draftforge-train-subset --seed 20261220 \
-      --max-seq-len 8192 --n-views 1000 \
+      --max-seq-len 4096 --n-views 1000 \
       --summary docs/experiments/exp006-training-probe/train-subset.json
+
+  Draw order: candidate drawings sha256(seed|drawing|drawing_id); selected views
+  sha256(seed|drawing_id|view) (ms.order_key).
 
 Derivables under --out stay out of git (data/); --summary holds ids, hashes and counts only.
 """
@@ -93,9 +96,10 @@ def sample_drawings(rows: list, seed: int, cap: int) -> list:
 def select_views(cands: list, n_views: int, seed: int, budget: int):
     """Family-stratified draw of n_views eligible views within budget.
     Order: sha256(seed|drawing_id|view); a drawing is used once, a part_id is used once.
-    Quotas use the number of distinct parts per family in the pool. A family that cannot
-    fill its quota does not hand it to others (same as the frozen test draw); the draw fails
-    if it cannot fill n_views."""
+    Quotas come from ms.allocate over the distinct part count of each family's pool (equal
+    split, remainder to the larger pools; a family whose pool is smaller than its quota
+    leaves the remainder to be re-split among the others). The caller fails if the draw
+    cannot fill n_views."""
     pool = [c for c in cands if c.get("eligible") and c["tokens_view"] <= budget]
     pool.sort(key=lambda c: ms.order_key(seed, c["drawing_id"], c["view"]))
     parts_by_family = defaultdict(set)
@@ -188,15 +192,25 @@ def stage_candidates(args) -> int:
     if out.exists() and any(out.iterdir()) and not (out / MARKER).is_file():
         raise SystemExit(f"{out} is not empty and has no {MARKER} marker — refusing to clean it")
 
-    # per-family pools (row id lists only; the heavy columns are read per family once)
-    pools = {}
+    # per-family pools + FULL train part_id set (all 37 train shards vs all 20 test shards)
+    pools, all_train_parts = {}, set()
     for fam, paths in sorted(train_shards.items()):
         row_ids = []
         for p in paths:
-            row_ids.extend(pq.read_table(p, columns=["id"]).column("id").to_pylist())
+            table = pq.read_table(p, columns=["id", "part_id"])
+            row_ids.extend(table.column("id").to_pylist())
+            all_train_parts.update(table.column("part_id").to_pylist())
         if len(set(row_ids)) != len(row_ids):
             raise SystemExit(f"{fam}: duplicate drawing ids across train shards")
         pools[fam] = row_ids
+    inter = sorted(all_train_parts & ids_test)
+    if inter:
+        raise SystemExit(f"train/test part_id intersection is not empty: {inter[:5]} "
+                         f"({len(inter)} ids)")
+    isolation = {"scope": "full 37 train shards x 20 test shards (part_id columns)",
+                 "n_test_part_ids": len(ids_test),
+                 "n_train_part_ids_all": len(all_train_parts),
+                 "train_test_part_id_intersection": 0}
     caps = ms.allocate(args.max_drawings, {f: len(v) for f, v in pools.items()})
 
     candidates, per_family = [], defaultdict(Counter)
@@ -246,6 +260,8 @@ def stage_candidates(args) -> int:
                                annotation_kinds=dict(Counter(a.get("kind") or "unknown"
                                                              for a in mine)))
                     rec["eligible"], rec["reason"] = ms.eligibility(rec)
+                    rec["input_sha256"] = ms.sha256_bytes(full["png"])
+                    rec["target_sha256"] = ms.sha256_bytes(full["target"].encode())
                 except Exception as exc:
                     per_family[fam]["view_error"] += 1
                     candidates.append(dict(head, eligible=False, reason=ms.why("view_error", exc)))
@@ -266,6 +282,8 @@ def stage_candidates(args) -> int:
         "schema": "h009-train-candidates-v1",
         "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "seed": args.seed,
+        "sampling_order": {"drawings": "sha256(seed|drawing|drawing_id)",
+                           "views": "sha256(seed|drawing_id|view)"},
         "max_drawings": args.max_drawings,
         "rules": {"margin_px": ms.MARGIN_PX, "foreign_ink_max": ms.FOREIGN_MAX,
                   "gt_gt_f1_min": ms.GT_F1_MIN,
@@ -281,7 +299,7 @@ def stage_candidates(args) -> int:
                        "eligible": len(eligible), "rejected": dict(sorted(reasons.items())),
                        "by_family": {fam: dict(sorted(cnt.items()))
                                      for fam, cnt in sorted(per_family.items())}},
-        "isolation": {"n_test_part_ids": len(ids_test), "train_part_ids_in_test": 0},
+        "isolation": isolation,
     }
     out.mkdir(parents=True, exist_ok=True)
     (out / MARKER).write_text("derived by scripts/h009_make_train_subset.py; safe to delete and rebuild\n")
@@ -321,6 +339,24 @@ def stage_select(args) -> int:
         raise SystemExit(f"missing {cand_path} — run the candidates stage first")
     if out.exists() and any(out.iterdir()) and not (out / MARKER).is_file():
         raise SystemExit(f"{out} is not empty and has no {MARKER} marker — refusing to clean it")
+    cand_summary_path = out / "candidates_summary.json"
+    if not cand_summary_path.is_file():
+        raise SystemExit(f"missing {cand_summary_path} — the candidates stage summary is required")
+    cand_summary = json.loads(cand_summary_path.read_text(encoding="utf-8"))
+    if cand_summary.get("seed") != args.seed:
+        raise SystemExit(f"candidates summary seed {cand_summary.get('seed')} != --seed {args.seed}")
+    if (cand_summary.get("tokenizer") or {}).get("sha256") != sha256_file(Path(args.tokenizer)):
+        raise SystemExit("candidates summary tokenizer sha256 differs from --tokenizer")
+    if (cand_summary.get("data") or {}).get("manifest_sha256") != sha256_file(Path(args.manifest)):
+        raise SystemExit("candidates summary train-manifest sha256 differs from --manifest")
+    if (cand_summary.get("files") or {}).get("candidates_sha256") != ms.sha256_bytes(cand_path.read_bytes()):
+        raise SystemExit("candidates summary sha256 differs from candidates.jsonl")
+    cand_iso = cand_summary.get("isolation") or {}
+    if cand_iso.get("n_test_part_ids") != len(ids_test):
+        raise SystemExit("candidates summary test part_id count differs from the test manifest")
+    if cand_iso.get("train_test_part_id_intersection") != 0 or \
+            cand_iso.get("scope", "").find("full") < 0:
+        raise SystemExit("candidates summary lacks the full train/test isolation scan")
     cands = [json.loads(l) for l in cand_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     chosen, quota = select_views(cands, args.n_views, args.seed, budget)
     got = Counter(c["family"] for c in chosen)
@@ -346,11 +382,24 @@ def stage_select(args) -> int:
                     continue
                 check_train_row(r, fam, ids_test)
                 ctx = ms.open_drawing(r)
+                fields, heads, anns = ms.read_meta(r["meta"])
                 for view_name in sorted(by_drawing[r["id"]]):
                     rec = ms.view_record(ctx, view_name)
+                    head = next((h for h in heads if h["view"] == view_name), None)
+                    if head is None:
+                        raise SystemExit(f"{r['id']}__{view_name}: view not in meta views on pass 2")
+                    mine = [a for a in anns if a.get("view") == view_name]
                     derived[(r["id"], view_name)] = dict(
                         rec, tokens=n_tokens(rec["target"]),
-                        full_tokens_before_strip=n_tokens(r["svg"]))
+                        input_sha256=ms.sha256_bytes(rec["png"]),
+                        target_sha256=ms.sha256_bytes(rec["target"].encode()),
+                        full_tokens_before_strip=n_tokens(r["svg"]),
+                        full_tokens_after_strip=n_tokens(ms.strip_images(r["svg"])),
+                        part_id=r["part_id"], family=r["family"],
+                        projection=(fields or {}).get("projection"),
+                        view_kind=head.get("view_kind"), n_annotations=len(mine),
+                        annotation_kinds=dict(Counter(a.get("kind") or "unknown" for a in mine)),
+                        had_embedded_image="<image" in r["svg"])
     items = []
     for c in chosen:
         key = (c["drawing_id"], c["view"])
@@ -358,7 +407,17 @@ def stage_select(args) -> int:
             raise SystemExit(f"{key}: selected view is missing on pass 2")
         rec = derived[key]
         same = (rec["gt_gt_f1"] == c["gt_gt_f1"] and rec["box"] == c["box"]
-                and rec["foreign_ink"] == c["foreign_ink"] and rec["tokens"] == c["tokens_view"])
+                and rec["foreign_ink"] == c["foreign_ink"] and rec["tokens"] == c["tokens_view"]
+                and rec["part_id"] == c["part_id"] and rec["family"] == c["family"]
+                and rec["projection"] == c.get("projection")
+                and rec["view_kind"] == c.get("view_kind")
+                and rec["n_annotations"] == c.get("n_annotations")
+                and rec["annotation_kinds"] == c.get("annotation_kinds")
+                and rec["full_tokens_before_strip"] == c.get("full_tokens_before_strip")
+                and rec["full_tokens_after_strip"] == c.get("full_tokens_after_strip")
+                and rec["had_embedded_image"] == c.get("had_embedded_image")
+                and rec["input_sha256"] == c.get("input_sha256")
+                and rec["target_sha256"] == c.get("target_sha256"))
         if not same:
             raise SystemExit(f"{key}: pass 2 differs from pass 1 — derivation is not deterministic")
         if rec["tokens"] > budget:
@@ -366,15 +425,17 @@ def stage_select(args) -> int:
         if "canary" in rec["target"].lower():
             raise SystemExit(f"{key}: target carries a canary")
         item_id = f"{c['drawing_id']}__{c['view']}"
-        it = {k: c[k] for k in ("family", "drawing_id", "part_id", "view", "view_kind",
-                                "projection", "crop_wh", "upscale")}
-        it.update({k: c[k] for k in ("full_tokens_after_strip", "had_embedded_image",
-                                     "n_annotations", "annotation_kinds")})
+        it = {"family": rec["family"], "drawing_id": c["drawing_id"], "part_id": rec["part_id"],
+              "view": c["view"], "view_kind": rec["view_kind"], "projection": rec["projection"],
+              "crop_wh": rec["crop_wh"], "upscale": rec["upscale"],
+              "full_tokens_after_strip": rec["full_tokens_after_strip"],
+              "had_embedded_image": rec["had_embedded_image"],
+              "n_annotations": rec["n_annotations"],
+              "annotation_kinds": rec["annotation_kinds"]}
         it.update(item_id=item_id, max_seq_len=args.max_seq_len, budget=budget,
-                  tokens_view=c["tokens_view"], crop_box=rec["box"],
+                  tokens_view=rec["tokens"], crop_box=rec["box"],
                   gt_gt_f1=round(rec["gt_gt_f1"], 6), foreign_ink=round(rec["foreign_ink"], 6),
-                  input_sha256=ms.sha256_bytes(rec["png"]),
-                  target_sha256=ms.sha256_bytes(rec["target"].encode()),
+                  input_sha256=rec["input_sha256"], target_sha256=rec["target_sha256"],
                   image_file=f"images/{item_id}.png",
                   target_file=f"targets/{item_id}.svg")
         items.append(it)
@@ -420,6 +481,8 @@ def stage_select(args) -> int:
         "schema": "h009-train-subset-v1",
         "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "seed": args.seed,
+        "sampling_order": {"drawings": "sha256(seed|drawing|drawing_id)",
+                           "views": "sha256(seed|drawing_id|view)"},
         "rules": {"max_seq_len": args.max_seq_len, "budget_tokens": budget,
                   "budget_formula": "max_seq_len - 1 - 1057 - text tokens of '<image> SVG:' "
                                     "outside the '<image>' placeholder - 1  (train_lora.SvgCollator)",
@@ -433,7 +496,10 @@ def stage_select(args) -> int:
         "tokenizer": {"file": Path(args.tokenizer).name,
                       "sha256": sha256_file(Path(args.tokenizer))},
         "candidates_source": {"candidates_sha256": ms.sha256_bytes(cand_path.read_bytes())},
-        "isolation": {"n_test_part_ids": len(ids_test), "n_train_part_ids_sampled": len(parts),
+        "isolation": {"scope": "train/test part_id isolated; summary counted over the "
+                               "candidates stage full train/test scan",
+                      "n_test_part_ids": len(ids_test),
+                      "n_train_part_ids_selected": len(parts),
                       "train_test_part_id_intersection": 0},
         "subset": {"n": len(items),
                    "families": dict(sorted(Counter(it["family"] for it in items).items())),

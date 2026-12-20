@@ -25,6 +25,7 @@ import h009_make_train_subset as mt  # noqa: E402
 import h009_probe_common as pc  # noqa: E402
 import h009_probe_freeze as pf  # noqa: E402
 import h009_probe_infer as pi  # noqa: E402
+import h009_probe_infer as pr_pi  # noqa: E402
 import h009_probe_report as pr  # noqa: E402
 
 
@@ -174,14 +175,33 @@ class LengthSmokeSelectionTests(unittest.TestCase):
 
     def test_rejects_memory_or_time_failures(self):
         cases = [
+            {"case": 8192, "status": "oom", "peak_reserved_gib": None,
+             "step_seconds_median": None},
             {"case": 4096, "status": "ok", "peak_reserved_gib": 23.0,
              "step_seconds_median": 2.5},
             {"case": 3072, "status": "ok", "peak_reserved_gib": 14.8,
              "step_seconds_median": 15.0},          # 1000 * 15 s > 4 h
         ]
-        self.assertIsNone(pf.select_case(cases))
-        cases[1]["step_seconds_median"] = 2.0
+        with self.assertRaises(ValueError):
+            pf.select_case(cases)
+        cases[2]["step_seconds_median"] = 2.0
         self.assertEqual(pf.select_case(cases)["case"], 3072)
+
+    def test_incomplete_cases_or_bad_status_raise(self):
+        ok = {"case": 4096, "status": "ok", "peak_reserved_gib": 17.2,
+              "step_seconds_median": 2.5}
+        oom = {"case": 8192, "status": "oom", "peak_reserved_gib": None,
+               "step_seconds_median": None}
+        low = {"case": 3072, "status": "ok", "peak_reserved_gib": 14.8,
+               "step_seconds_median": 2.0}
+        with self.assertRaises(ValueError):        # 8192 record deleted
+            pf.select_case([ok, low])
+        err = dict(low, status="error")
+        with self.assertRaises(ValueError):
+            pf.select_case([oom, ok, err])
+        dup = [ok, ok, low]
+        with self.assertRaises(ValueError):
+            pf.select_case(dup)
 
 
 class TrainBundleConfigTests(unittest.TestCase):
@@ -252,6 +272,246 @@ class ReportRuleTests(unittest.TestCase):
         self.assertEqual(pr.decide(True, True, True, False)[0], "refuted")
         self.assertEqual(pr.decide(True, True, False, True)[0], "refuted")
         self.assertEqual(pr.decide(True, True, True, True)[0], "supported")
+
+
+class ExactBoundaryTests(unittest.TestCase):
+    def _rows(self, f1s):
+        return {f"i{k}": {"line_f1": v, "renderable": True, "svg_present": True,
+                          "gen_status": "ok"} for k, v in enumerate(f1s)}
+
+    def test_mean_diff_threshold_uses_exact_micro_sum_not_rounded_mean(self):
+        n = 100
+        base = self._rows([0.5] * n)
+        other = self._rows([0.5 + 0.03] * 99 + [0.5 + 0.029999])
+        st = pr.paired_f1(base, other, list(base))
+        self.assertEqual(st["mean_diff_micro_sum"], 2_999_999)
+        self.assertEqual(st["mean_diff"], 0.03)        # display rounds to 0.03 ...
+        self.assertFalse(st["passes"])                 # ... but the exact rule does not pass
+        other = self._rows([0.5 + 0.03] * n)
+        st = pr.paired_f1(base, other, list(base))
+        self.assertEqual(st["mean_diff_micro_sum"], 3_000_000)
+        self.assertTrue(st["passes"])
+
+    def test_win_loss_and_severe_thresholds_are_exact(self):
+        base = self._rows([0.50, 0.50, 0.50, 0.50, 0.50, 0.50])
+        other = self._rows([0.505001, 0.494999, 0.505, 0.495, 0.50, 0.40])
+        st = pr.paired_f1(base, other, list(base))
+        # +0.005001 win; -0.005001 and -0.10 are losses; +-0.005 exactly and 0 are ties
+        self.assertEqual((st["wins"], st["losses"], st["ties"]), (1, 2, 3))
+        self.assertEqual(st["severe_degradation"], 0)   # -0.10 exactly is NOT severe (< -0.10)
+        other = self._rows([0.505001, 0.494999, 0.505, 0.495, 0.50, 0.399999])
+        st = pr.paired_f1(base, other, list(base))
+        self.assertEqual(st["severe_degradation"], 1)   # -0.100001 is severe
+        other = self._rows([0.505001, 0.494999, 0.505, 0.495, 0.50, 0.400001])
+        st = pr.paired_f1(base, other, list(base))
+        self.assertEqual(st["severe_degradation"], 0)   # -0.099999 is not severe
+
+
+class ConsistencyGatingTests(unittest.TestCase):
+    def test_invalid_output_masked_as_failure_and_na_preserved(self):
+        base = {"i1": {"cons": {"s1": ("pass",), "s2": ("fail_geom",), "s3": ("na",)}}}
+        other = {"i1": {"cons": {"s1": ("pass",), "s2": ("pass",), "s3": ("na",)}}}
+        trans = pr.consistency_transitions(base, other, ["i1"],
+                                           valid_base={"i1"}, valid_other=set())
+        d = {(sid): (sb, so) for _, sid, sb, so in trans}
+        self.assertEqual(d["s1"], ("pass", "no_text"))    # invalid other -> failure
+        self.assertEqual(d["s2"], ("fail_geom", "no_text"))
+        self.assertEqual(d["s3"], ("na", "na"))
+        st = pr.consistency_stats(trans, reps=50)
+        self.assertEqual(st["n_evaluable"], 2)
+        self.assertEqual(st["pass_to_fail"], 1)
+        self.assertEqual(st["fail_to_pass"], 0)
+
+    def test_na_mismatch_raises(self):
+        base = {"i1": {"cons": {"s1": ("na",)}}}
+        other = {"i1": {"cons": {"s1": ("pass",)}}}
+        with self.assertRaises(SystemExit):
+            pr.consistency_transitions(base, other, ["i1"])
+
+
+class BaseRetestMatchTests(unittest.TestCase):
+    def test_missing_and_diff_count_as_not_matched_with_fixed_denominator(self):
+        import tempfile
+        ids = ["i%03d" % k for k in range(100)]
+        with tempfile.TemporaryDirectory() as d:
+            base, retest = Path(d) / "base", Path(d) / "retest"
+            base.mkdir(); retest.mkdir()
+            manifest = {"svg_sha256": {}}
+            for iid in ids:
+                payload = ("<svg>" + iid + "</svg>").encode()
+                manifest["svg_sha256"][iid] = hashlib.sha256(payload).hexdigest()
+                (retest / f"{iid}.svg").write_bytes(payload)
+            m = pr.base_retest_match(base, retest, ids, manifest)
+            self.assertEqual(m["matched"], 100)
+            self.assertTrue(m["ok"])
+            (retest / "i000.svg").unlink()                 # missing == not matched
+            m = pr.base_retest_match(base, retest, ids, manifest)
+            self.assertEqual((m["matched"], m["not_matched"], m["ok"]), (99, 1, True))
+            (retest / "i001.svg").write_bytes(b"<svg>tampered</svg>")
+            m = pr.base_retest_match(base, retest, ids, manifest)
+            self.assertEqual((m["matched"], m["ok"]), (98, False))
+
+
+class SidecarValidOutputTests(unittest.TestCase):
+    def _setup(self, d):
+        gen = Path(d) / "gen"
+        gen.mkdir()
+        svg = "<svg/>"
+        sha = hashlib.sha256(svg.encode()).hexdigest()
+        (gen / "a.svg").write_text(svg)
+        rec = {"input_sha256": "in-a", "config_fingerprint": "fp", "status": "ok",
+               "svg_sha256": sha, "attempts": 1}
+        (gen / "a.json").write_text(json.dumps(rec))
+        return gen, rec
+
+    def test_valid_sidecar_needs_ok_svg_sha_and_attempt_budget(self):
+        import tempfile
+        items = [{"item_id": "a", "input_sha256": "in-a"}]
+        env = {"config_fingerprint": "fp"}
+        with tempfile.TemporaryDirectory() as d:
+            gen, rec = self._setup(d)
+            valid, probs = pr.sidecar_valid_outputs(gen, items, env)
+            self.assertEqual(valid, {"a"})
+            self.assertEqual(probs, [])
+            (gen / "a.svg").write_text("<svg>changed</svg>")   # sha mismatch
+            valid, probs = pr.sidecar_valid_outputs(gen, items, env)
+            self.assertEqual(valid, set())
+            self.assertTrue(any("sha256" in x for x in probs))
+            (gen / "a.svg").write_text("<svg/>")
+            (gen / "a.json").write_text(json.dumps(dict(rec, attempts=3)))
+            valid, probs = pr.sidecar_valid_outputs(gen, items, env)
+            self.assertEqual(valid, set())
+            self.assertTrue(any("attempts" in x for x in probs))
+            (gen / "a.json").write_text(json.dumps(dict(rec, config_fingerprint="other")))
+            valid, probs = pr.sidecar_valid_outputs(gen, items, env)
+            self.assertTrue(any("config_fingerprint" in x for x in probs))
+
+
+class RetryBudgetTests(unittest.TestCase):
+    def _sidecar(self, gen, status, attempts, svg=True):
+        rec = {"input_sha256": "in-a", "config_fingerprint": "fp", "status": status,
+               "generation_seconds": 1.0, "attempts": attempts}
+        if status == "ok" and svg:
+            (gen / "a.svg").write_text("<svg/>")
+            rec["svg_sha256"] = hashlib.sha256(b"<svg/>").hexdigest()
+        (gen / "a.json").write_text(json.dumps(rec))
+
+    def test_retry_once_includes_empty_and_bounds_attempts(self):
+        import tempfile
+        item = {"item_id": "a", "input_sha256": "in-a"}
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d)
+            gen = out / "gen"
+            gen.mkdir()
+            for status in ("timeout", "error", "empty"):
+                self._sidecar(gen, status, 1)
+                self.assertIsNone(pr_pi.load_done_probe(out, item, True, "fp", pr.sha256_file))
+                if status != "error" or True:
+                    self._sidecar(gen, status, 1)
+                    rec = pr_pi.load_done_probe(out, item, False, "fp", pr.sha256_file)
+                    self.assertEqual(rec["status"], status)
+                self._sidecar(gen, status, 2)
+                rec = pr_pi.load_done_probe(out, item, True, "fp", pr.sha256_file)
+                self.assertEqual(rec["status"], status)        # retry budget exhausted
+            self._sidecar(gen, "ok", 1)
+            rec = pr_pi.load_done_probe(out, item, True, "fp", pr.sha256_file)
+            self.assertEqual(rec["status"], "ok")
+            (gen / "a.svg").write_text("<svg>x</svg>")          # broken ok sidecar
+            self.assertIsNone(pr_pi.load_done_probe(out, item, False, "fp", pr.sha256_file))
+
+
+class TrainingChecksTests(unittest.TestCase):
+    def _make(self, d):
+        root = Path(d)
+        train_out = root / "train-out"
+        adapter = train_out / "adapter"
+        adapter.mkdir(parents=True)
+        (adapter / "adapter_model.safetensors").write_bytes(b"MODEL")
+        (adapter / "adapter_config.json").write_text("{}")
+        cfg = mtb.build_config(4096, "trainjsonlsha")
+        cfg_path = root / "config.json"
+        cfg_path.write_text(json.dumps(cfg, indent=1) + "\n")
+        cfg_sha = hashlib.sha256(cfg_path.read_bytes()).hexdigest()
+        digest = hashlib.sha256()
+        for name in ("adapter_model.safetensors", "adapter_config.json"):
+            digest.update(name.encode()); digest.update((adapter / name).read_bytes())
+        loss = {"n_logged_steps": cfg["max_steps"], "finite": True, "non_finite": False,
+                "train_error": None, "losses": [[1, 1.0]]}
+        length = {"n": cfg["n_samples"], "max_seq_len": 4096, "n_overlength": 0}
+        (train_out / "loss_report.json").write_text(json.dumps(loss))
+        (train_out / "length_report.json").write_text(json.dumps(length))
+        (train_out / "summary.json").write_text(json.dumps(
+            {"status": "finished", "attempt_id": "att", "global_step": cfg["max_steps"]}))
+        binding = {
+            "schema": "h009-probe-binding-v1", "attempt_id": "att",
+            "adapter_sha256": digest.hexdigest(), "config_sha256": cfg_sha,
+            "train_jsonl_sha256": "trainjsonlsha", "bundle_manifest_sha256": "bmsha",
+            "max_seq_len": 4096, "lora_r": 16, "lora_alpha": 32, "lora_dropout": 0.05,
+            "learning_rate": 0.0001, "gradient_accumulation_steps": 8,
+            "per_device_train_batch_size": 1, "epochs": 1, "seed": 42,
+            "max_steps": cfg["max_steps"], "global_step": cfg["max_steps"],
+            "routed_expert_target_count": 0, "target_modules": ["x.q_proj"],
+            "n_samples": cfg["n_samples"], "snapshot_files_sha256": {"w": "0" * 64},
+            "loss_report_sha256": hashlib.sha256((train_out / "loss_report.json").read_bytes()).hexdigest(),
+            "length_report_sha256": hashlib.sha256((train_out / "length_report.json").read_bytes()).hexdigest(),
+        }
+        (adapter / "binding.json").write_text(json.dumps(binding))
+        receipt = {"config_sha256": cfg_sha, "train_jsonl_sha256": "trainjsonlsha",
+                   "bundle_manifest_sha256": "bmsha"}
+        manifest = {"train_subset": {"train_jsonl_sha256": "trainjsonlsha"}}
+        return train_out, adapter / "binding.json", cfg, receipt, manifest, cfg_path
+
+    def test_valid_training_passes_and_mutations_fail(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            train_out, bpath, cfg, receipt, manifest, cfg_path = self._make(d)
+            fails, binding = pr.training_checks(train_out, bpath, cfg, receipt, manifest, cfg_path)
+            self.assertEqual(fails, [])
+            bad = dict(binding, global_step=2)          # 2-step preflight adapter
+            bpath.write_text(json.dumps(bad))
+            fails, _ = pr.training_checks(train_out, bpath, cfg, receipt, manifest, cfg_path)
+            self.assertTrue(any("global_step" in f for f in fails))
+            bpath.write_text(json.dumps(binding))
+            (train_out / "summary.json").write_text(json.dumps(
+                {"status": "failed", "attempt_id": "att", "global_step": 125}))
+            fails, _ = pr.training_checks(train_out, bpath, cfg, receipt, manifest, cfg_path)
+            self.assertTrue(any("status" in f for f in fails))
+            (train_out / "summary.json").write_text(json.dumps(
+                {"status": "finished", "attempt_id": "att", "global_step": 125}))
+            (train_out / "loss_report.json").write_text(json.dumps(
+                {"n_logged_steps": 125, "finite": False, "non_finite": True,
+                 "train_error": "non-finite training loss"}))
+            fails, _ = pr.training_checks(train_out, bpath, cfg, receipt, manifest, cfg_path)
+            self.assertTrue(any("loss_report" in f for f in fails))
+
+    def test_score_env_binding_checks_fingerprint_and_limits(self):
+        env = {"config_fingerprint": "F", "limits": {"L1": 0, "L2": 0}}
+        rep = {"inference_env": {"config_fingerprint": "F", "limits": {"L1": 0, "L2": 0}}}
+        self.assertEqual(pr.score_env_binding(rep, env, "lora"), [])
+        bad = {"inference_env": {"config_fingerprint": "OTHER",
+                                 "limits": {"L1": 0, "L2": 0}}}
+        f = pr.score_env_binding(bad, env, "lora")
+        self.assertTrue(any("fingerprint" in x for x in f))
+
+
+class ReportTriStateTests(unittest.TestCase):
+    def test_missing_inputs_still_write_an_uncertain_report(self):
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "report.json"
+            cmd = [sys.executable, str(ROOT / "scripts/h009_probe_report.py"),
+                   "--subset", str(Path(d) / "nosuchsubset"),
+                   "--base-retest-scores", "x", "--lora-scores", "x",
+                   "--base-retest-dim-scores", "x", "--lora-dim-scores", "x",
+                   "--base-gen-dir", "x", "--base-retest-gen-dir", "x", "--lora-gen-dir", "x",
+                   "--train-out", "x", "--out", str(out)]
+            proc = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr[-400:])
+            rep = json.loads(out.read_text())
+            self.assertEqual(rep["verdict"], "uncertain")
+            self.assertFalse(rep["integrity"]["ok"])
+            self.assertTrue(rep["integrity"]["failures"])
 
 
 if __name__ == "__main__":

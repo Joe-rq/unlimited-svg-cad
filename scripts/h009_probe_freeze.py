@@ -1,30 +1,43 @@
 #!/usr/bin/env python3
-"""h009 (#35): seal the training-probe freeze manifest.
+"""h009 (#35): seal the training-probe freeze manifest (fail-closed).
 
-Binds, in one JSON: the prereg (file SHA-256 + its dedicated commit), the code commit,
-the probe scripts and the frozen evaluation scripts, the training config, the frozen
-1,000-view train subset (summary + train.jsonl + items.jsonl), the frozen #32/#33
-evaluation artifacts, the length-smoke readings + chosen max_seq_len, the #32 model
-snapshot digest, and the dual-lineage review artifacts.
+Refuses to write the manifest unless all of the following hold:
+  * git working tree is clean and --prereg-commit is an ancestor commit whose ONLY changed
+    file is the prereg (git diff-tree), and the committed prereg bytes equal the file on disk;
+  * the prereg passes the rd-prereg format gate (run when check_prereg.py is available) and
+    foreknowledge.human is filled; no ⬜ / 待定 / TBD / TODO / XXX markers remain;
+  * the Sato-signed receipt exists, its file_sha256 == the prereg SHA-256, its prereg_commit
+    and prereg_id match, and signed_off_by is a non-empty human name;
+  * at least two distinct, non-empty review artifacts are given;
+  * the length-smoke readings contain all three cases (3072/4096/8192, status ok|oom), the
+    frozen selection rule picks the config's max_seq_len, and the committed smoke bundle
+    receipt matches the readings (same cases, same target token counts);
+  * config.json equals the frozen default config for the chosen max_seq_len and the data SHA;
+  * the train subset summary is for the chosen max_seq_len (1,000 views, 20 families,
+    isolation intersection 0, files on disk hash-match);
+  * the #32 model snapshot digest (18 files) is present; all listed scripts / eval artifacts
+    exist and hash-match.
 
   uv run --no-project python -I scripts/h009_probe_freeze.py \
-      --prereg-commit <prereg commit> \
-      --review research/h009-dimensioned-svg/review/issue35-...-gpt.md \
-      --review research/h009-dimensioned-svg/review/issue35-...-step5.md
-Writes research/h009-dimensioned-svg/freeze-manifest.json (deterministic, no timestamp
-in the hashed part; created_at is informational).
+      --prereg-commit <prereg-only commit> \
+      --review research/h009-dimensioned-svg/review/issue35-round1-gpt-6.2-sol.md \
+      --review research/h009-dimensioned-svg/review/issue35-round1-stepfun-step5.md
+Writes research/h009-dimensioned-svg/freeze-manifest.json.
 """
 import argparse
-import datetime as dt
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import h009_make_train_bundle as mtb  # noqa: E402
 
 PROBE_SCRIPTS = [
+    "scripts/h009_probe_freeze.py",
     "scripts/h009_fetch_draftforge_train.py",
     "scripts/h009_make_train_subset.py",
     "scripts/h009_length_smoke.py",
@@ -41,10 +54,12 @@ PROBE_SCRIPTS = [
 ]
 FROZEN_EVAL_SCRIPTS = [
     "scripts/eval_render.py",
+    "scripts/eval_vector_metrics.py",
     "scripts/h009_score.py",
     "scripts/h009_dim_metrics.py",
     "scripts/h006_ood_score.py",
     "scripts/h009_make_subset.py",
+    "scripts/h009_fetch_draftforge.py",
     "scripts/h005_common.py",
     "scripts/train_lora.py",
     "scripts/infer_service.py",
@@ -52,6 +67,10 @@ FROZEN_EVAL_SCRIPTS = [
     "scripts/h007_modelscope_bench.py",
     "scripts/h009_modelscope_infer.py",
 ]
+SMOKE_CASES = {3072, 4096, 8192}
+TODO_MARKS = ("⬜", "待定", "TBD", "TODO", "XXX")
+MODEL_NAME_RE = re.compile(r"(?i)\b(gpt|claude|glm|deepseek|qwen|kimi|llama|ai|模型|bot)\b")
+PREREG_ID = "20261220-h009-training-probe"
 
 
 def sha256_file(path: Path) -> str:
@@ -62,127 +81,290 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def git_head() -> str:
-    return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+def git(*args: str) -> str:
+    return subprocess.run(["git", "-C", str(ROOT), *args],
                           capture_output=True, text=True, check=True).stdout.strip()
 
 
-def entry(rel: str, with_sha: bool = True) -> dict:
+def entry(rel: str) -> dict:
     p = ROOT / rel
     if not p.is_file():
         raise SystemExit(f"missing frozen file: {rel}")
-    out = {"path": rel}
-    if with_sha:
-        out["sha256"] = sha256_file(p)
-    return out
+    return {"path": rel, "sha256": sha256_file(p)}
 
 
-def select_case(cases: list) -> dict | None:
-    """Frozen rule: from 8192 down, the first case with status ok, peak_reserved <= 22.5 GiB
-    and 1000 * step_seconds_median <= 4 h."""
-    for case in sorted(cases, key=lambda c: -c["case"]):
-        if (case["status"] == "ok" and case.get("peak_reserved_gib") is not None
-                and case["peak_reserved_gib"] <= 22.5
-                and case.get("step_seconds_median") is not None
-                and 1000 * case["step_seconds_median"] <= 4 * 3600):
-            return case
-    return None
+def select_case(cases: list) -> dict:
+    """Frozen rule: all three cases must be present with status ok|oom; from 8192 down, the
+    first ok case with peak_reserved_gib <= 22.5 and 1000 * step_seconds_median <= 4 h."""
+    seen = {}
+    for c in cases:
+        case = c.get("case")
+        if case not in SMOKE_CASES or case in seen:
+            raise ValueError(f"length-smoke case list is not exactly {sorted(SMOKE_CASES)}: "
+                             f"bad or duplicate case {case!r}")
+        if c.get("status") not in ("ok", "oom"):
+            raise ValueError(f"length-smoke case {case}: status {c.get('status')!r} not in ok|oom")
+        seen[case] = c
+    if set(seen) != SMOKE_CASES:
+        raise ValueError(f"length-smoke cases incomplete: have {sorted(seen)}, need "
+                         f"{sorted(SMOKE_CASES)}")
+    for case in sorted(seen, reverse=True):
+        c = seen[case]
+        if (c["status"] == "ok" and c.get("peak_reserved_gib") is not None
+                and c["peak_reserved_gib"] <= 22.5
+                and c.get("step_seconds_median") is not None
+                and 1000 * c["step_seconds_median"] <= 4 * 3600):
+            return c
+    raise ValueError("no length-smoke case satisfies the frozen selection rule")
+
+
+def check_prereg_file(prereg_path: Path) -> list:
+    failures = []
+    text = prereg_path.read_text(encoding="utf-8")
+    for mark in TODO_MARKS:
+        if mark in text:
+            failures.append(f"prereg still contains a TODO marker {mark!r}")
+    if not re.search(r"^prereg_id:\s*" + re.escape(PREREG_ID) + r"\s*$", text, re.M):
+        failures.append(f"prereg_id is not {PREREG_ID}")
+    m = re.search(r"^foreknowledge:\s*\n(?:[ \t]+.*\n)*?[ \t]+human:\s*(\S+)\s*$", text, re.M)
+    if not m or not re.fullmatch(r"[1-8]", m.group(1)):
+        failures.append("foreknowledge.human is not filled with a 1-8 integer")
+    checker = Path.home() / ".claude/skills/rd-prereg/scripts/check_prereg.py"
+    if checker.is_file():
+        proc = subprocess.run([sys.executable, str(checker), "check", str(prereg_path)],
+                              capture_output=True, text=True)
+        if proc.returncode != 0:
+            failures.append(f"check_prereg.py check failed: "
+                            f"{(proc.stdout or proc.stderr).strip()[:300]}")
+    return failures
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--prereg", default="research/h009-dimensioned-svg/prereg.md")
     ap.add_argument("--prereg-commit", required=True)
+    ap.add_argument("--receipt", default="research/h009-dimensioned-svg/prereg.receipt.json")
     ap.add_argument("--train-subset-summary",
                     default="docs/experiments/exp006-training-probe/train-subset.json")
     ap.add_argument("--train-jsonl", default="data/draftforge-train-subset/train.jsonl")
     ap.add_argument("--train-items", default="data/draftforge-train-subset/items.jsonl")
     ap.add_argument("--config", default="docs/experiments/exp006-training-probe/config.json")
+    ap.add_argument("--train-bundle-receipt",
+                    default="docs/experiments/exp006-training-probe/train-bundle.json")
     ap.add_argument("--length-smoke",
                     default="docs/experiments/exp006-training-probe/length_smoke.json")
+    ap.add_argument("--smoke-bundle-receipt",
+                    default="docs/experiments/exp006-training-probe/length-smoke-bundle.json")
     ap.add_argument("--base-env", default="_tmp/20261219-issue32/modelscope/full/out/env.json")
     ap.add_argument("--review", action="append", default=[])
     ap.add_argument("--out", default="research/h009-dimensioned-svg/freeze-manifest.json")
     args = ap.parse_args()
-    if not args.review:
-        raise SystemExit("--review is required (dual-lineage review artifacts)")
 
+    failures = []
+    # ---- git / commit / prereg / receipt / reviews
+    if git("status", "--porcelain"):
+        failures.append("git working tree is not clean — commit or stash before freezing")
     prereg = ROOT / args.prereg
     if not prereg.is_file():
         raise SystemExit(f"missing prereg: {prereg}")
+    try:
+        git("cat-file", "-e", f"{args.prereg_commit}^{{commit}}")
+        git("merge-base", "--is-ancestor", args.prereg_commit, "HEAD")
+        names = [x for x in git("diff-tree", "--no-commit-id", "--name-only", "-r",
+                                args.prereg_commit).splitlines() if x.strip()]
+        if names != [args.prereg]:
+            failures.append(f"prereg commit {args.prereg_commit[:12]} changed {names}, "
+                            f"expected exactly [{args.prereg}]")
+        committed = subprocess.run(["git", "-C", str(ROOT), "show",
+                                    f"{args.prereg_commit}:{args.prereg}"],
+                                   capture_output=True).stdout
+        if hashlib.sha256(committed).hexdigest() != sha256_file(prereg):
+            failures.append("prereg bytes on disk differ from the prereg commit")
+    except subprocess.CalledProcessError as exc:
+        failures.append(f"prereg commit check failed: {exc}")
+    failures += check_prereg_file(prereg)
+    receipt_path = ROOT / args.receipt
+    if not receipt_path.is_file():
+        failures.append(f"missing receipt: {receipt_path}")
+    else:
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if receipt.get("file_sha256") != sha256_file(prereg):
+            failures.append("receipt file_sha256 != prereg sha256")
+        if receipt.get("prereg_commit") != args.prereg_commit:
+            failures.append("receipt prereg_commit != --prereg-commit")
+        if receipt.get("prereg_id") != PREREG_ID:
+            failures.append(f"receipt prereg_id != {PREREG_ID}")
+        signer = str(receipt.get("signed_off_by") or "").strip()
+        if not signer or MODEL_NAME_RE.search(signer):
+            failures.append(f"receipt signed_off_by is empty or looks like a model: {signer!r}")
+        if not str(receipt.get("signed_off_at") or "").strip():
+            failures.append("receipt signed_off_at is empty")
+    reviews = []
+    for rel in args.review:
+        p = ROOT / rel
+        if not p.is_file() or p.stat().st_size == 0:
+            failures.append(f"review artifact missing or empty: {rel}")
+        else:
+            reviews.append({"path": rel, "sha256": sha256_file(p)})
+    if len({r["path"] for r in reviews}) < 2:
+        failures.append("need at least two distinct non-empty review artifacts")
+
+    # ---- length smoke readings + smoke bundle receipt
     smoke = json.loads((ROOT / args.length_smoke).read_text(encoding="utf-8"))
-    chosen = select_case(smoke["cases"])
-    if chosen is None:
-        raise SystemExit("no length-smoke case satisfies the frozen selection rule")
+    try:
+        chosen = select_case(smoke.get("cases") or [])
+    except ValueError as exc:
+        failures.append(str(exc))
+        chosen = None
+    if chosen is not None:
+        if chosen["case"] not in (3072, 4096, 8192) or chosen.get("gpu") != "NVIDIA A10":
+            failures.append("length-smoke selected case is not an A10 reading")
+        if not isinstance(chosen.get("versions"), dict) or not chosen["versions"]:
+            failures.append("length-smoke selected case lacks version info")
+    smoke_receipt = None
+    try:
+        smoke_receipt = json.loads((ROOT / args.smoke_bundle_receipt).read_text(encoding="utf-8"))
+        rcases = {c["max_seq_len"]: c for c in smoke_receipt.get("cases", [])}
+        smile_cases = {c["case"]: c for c in smoke.get("cases", [])}
+        if set(rcases) != SMOKE_CASES or set(smile_cases) != SMOKE_CASES:
+            failures.append("smoke bundle receipt / readings do not cover the three cases")
+        else:
+            for case, rc in rcases.items():
+                if rc.get("tokens_view") != smile_cases[case].get("target_tokens"):
+                    failures.append(f"smoke bundle receipt case {case}: tokens_view "
+                                    f"{rc.get('tokens_view')} != reading target_tokens "
+                                    f"{smile_cases[case].get('target_tokens')}")
+        if not re.fullmatch(r"[0-9a-f]{64}", str(smoke_receipt.get("zip_sha256") or "")):
+            failures.append("smoke bundle receipt has no zip_sha256")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        failures.append(f"smoke bundle receipt check failed: {exc}")
+
+    # ---- config / train subset / bundle receipt
     config = json.loads((ROOT / args.config).read_text(encoding="utf-8"))
-    if config["max_seq_len"] != chosen["case"]:
-        raise SystemExit(f"config max_seq_len {config['max_seq_len']} != selected {chosen['case']}")
     train_summary = json.loads((ROOT / args.train_subset_summary).read_text(encoding="utf-8"))
-    if train_summary["rules"]["max_seq_len"] != chosen["case"]:
-        raise SystemExit("train subset was not derived for the selected max_seq_len")
-    if sha256_file(ROOT / args.train_jsonl) != train_summary["files"]["train_jsonl_sha256"]:
-        raise SystemExit("train.jsonl sha256 differs from the subset summary")
-    if sha256_file(ROOT / args.train_items) != train_summary["files"]["items_sha256"]:
-        raise SystemExit("train subset items.jsonl sha256 differs from the summary")
+    train_jsonl_sha = sha256_file(ROOT / args.train_jsonl)
+    train_items_sha = sha256_file(ROOT / args.train_items)
+    if chosen is not None:
+        if config.get("max_seq_len") != chosen["case"]:
+            failures.append(f"config max_seq_len {config.get('max_seq_len')} != selected "
+                            f"{chosen['case']}")
+        expected_cfg = mtb.build_config(chosen["case"], train_jsonl_sha)
+        if config != expected_cfg:
+            failures.append("config.json differs from the frozen default config")
+    if train_summary.get("rules", {}).get("max_seq_len") != config.get("max_seq_len"):
+        failures.append("train subset was not derived for the selected max_seq_len")
+    if train_summary.get("subset", {}).get("n") != config.get("n_samples", 1000):
+        failures.append("train subset size != config n_samples")
+    if len(train_summary.get("subset", {}).get("families", {})) != 20:
+        failures.append("train subset does not cover 20 families")
+    iso = train_summary.get("isolation") or {}
+    if iso.get("train_test_part_id_intersection") != 0 or not iso.get("n_test_part_ids"):
+        failures.append("train subset isolation summary missing or non-zero intersection")
+    if train_summary.get("files", {}).get("train_jsonl_sha256") != train_jsonl_sha:
+        failures.append("train.jsonl sha256 != train subset summary")
+    if train_summary.get("files", {}).get("items_sha256") != train_items_sha:
+        failures.append("train subset items.jsonl sha256 != summary")
+    cand_path = ROOT / "data/draftforge-train-subset/candidates.jsonl"
+    if not cand_path.is_file() or sha256_file(cand_path) != \
+            (train_summary.get("candidates_source") or {}).get("candidates_sha256"):
+        failures.append("candidates.jsonl missing or sha != train subset summary")
+    train_receipt = {}
+    try:
+        train_receipt = json.loads((ROOT / args.train_bundle_receipt).read_text(encoding="utf-8"))
+        if train_receipt.get("train_jsonl_sha256") != train_jsonl_sha:
+            failures.append("train-bundle receipt train_jsonl_sha256 != train.jsonl")
+        if train_receipt.get("config_sha256") != sha256_file(ROOT / args.config):
+            failures.append("train-bundle receipt config_sha256 != config.json")
+        if not re.fullmatch(r"[0-9a-f]{64}", str(train_receipt.get("bundle_manifest_sha256") or "")):
+            failures.append("train-bundle receipt has no bundle_manifest_sha256")
+    except (OSError, json.JSONDecodeError) as exc:
+        failures.append(f"train-bundle receipt check failed: {exc}")
+
+    # ---- model snapshot from #32 env + eval artifacts + script hashes
+    base_env = None
+    try:
+        env_path = ROOT / args.base_env
+        base_env = json.loads(env_path.read_text(encoding="utf-8"))
+        if not isinstance(base_env.get("model_files_sha256"), dict) or \
+                len(base_env["model_files_sha256"]) < 10:
+            failures.append("base env model_files_sha256 missing or too short")
+    except (OSError, json.JSONDecodeError) as exc:
+        failures.append(f"base env check failed: {exc}")
     eval_summary = json.loads((ROOT / "docs/experiments/exp003-dimensioned-baseline/subset.json")
                               .read_text(encoding="utf-8"))
+    try:
+        probe_scripts = {rel: entry(rel)["sha256"] for rel in PROBE_SCRIPTS}
+        frozen_scripts = {rel: entry(rel)["sha256"] for rel in FROZEN_EVAL_SCRIPTS}
+        eval_artifacts = {
+            "exp003_scores": entry("docs/experiments/exp003-dimensioned-baseline/scores.json"),
+            "exp004_scores": entry("docs/experiments/exp004-dimension-metrics/scores.json"),
+            "exp004_baseline_outputs":
+                entry("docs/experiments/exp004-dimension-metrics/baseline-outputs.json"),
+            "exp003_subset": entry("docs/experiments/exp003-dimensioned-baseline/subset.json"),
+        }
+    except SystemExit as exc:
+        failures.append(str(exc))
+        probe_scripts, frozen_scripts, eval_artifacts = {}, {}, {}
 
-    env_path = ROOT / args.base_env
-    base_env = json.loads(env_path.read_text(encoding="utf-8")) if env_path.is_file() else None
+    if failures:
+        print("⛔ freeze manifest NOT written:")
+        for f in failures:
+            print(" -", f)
+        return 1
+
     manifest = {
         "schema": "h009-probe-freeze-manifest-v1",
-        "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-        "prereg_id": "20261220-h009-training-probe",
+        "prereg_id": PREREG_ID,
         "prereg": entry(args.prereg),
         "prereg_commit": args.prereg_commit,
-        "code_commit": git_head(),
-        "probe_scripts": {rel: entry(rel)["sha256"] for rel in PROBE_SCRIPTS},
-        "frozen_eval_scripts": {rel: entry(rel)["sha256"] for rel in FROZEN_EVAL_SCRIPTS},
+        "code_commit": git("rev-parse", "HEAD"),
+        "receipt": entry(args.receipt),
+        "probe_scripts": probe_scripts,
+        "frozen_eval_scripts": frozen_scripts,
         "config": {"path": args.config, "sha256": sha256_file(ROOT / args.config),
                    "parsed": config},
         "length_smoke": {
             "path": args.length_smoke, "sha256": sha256_file(ROOT / args.length_smoke),
-            "selection_rule": "from 8192 down: first case with status ok, peak_reserved_gib "
-                              "<= 22.5 and 1000 * step_seconds_median <= 4 h",
+            "selection_rule": "all three cases 3072/4096/8192 present (status ok|oom); from "
+                              "8192 down: first ok case with peak_reserved_gib <= 22.5 and "
+                              "1000 * step_seconds_median <= 4 h",
             "selected_max_seq_len": chosen["case"],
-            "budget_tokens": {"3072": 2011, "4096": 3035, "8192": 7131}[str(chosen["case"])],
+            "budget_tokens": {3072: 2011, 4096: 3035, 8192: 7131}[chosen["case"]],
             "readings": [{k: c.get(k) for k in ("case", "status", "peak_allocated_gib",
-                                                "peak_reserved_gib", "step_seconds_median")}
+                                                "peak_reserved_gib", "step_seconds_median",
+                                                "seq_len", "target_tokens")}
                          for c in smoke["cases"]],
+            "smoke_bundle_receipt": entry(args.smoke_bundle_receipt),
         },
         "train_subset": {
             "summary": entry(args.train_subset_summary),
-            "train_jsonl_sha256": sha256_file(ROOT / args.train_jsonl),
-            "items_jsonl_sha256": sha256_file(ROOT / args.train_items),
+            "train_jsonl_sha256": train_jsonl_sha,
+            "items_jsonl_sha256": train_items_sha,
             "train_manifest": entry("research/h009-dimensioned-svg/draftforge-train-manifest.json"),
             "candidates_sha256": train_summary["candidates_source"]["candidates_sha256"],
             "n_views": train_summary["subset"]["n"],
             "families": train_summary["subset"]["families"],
             "isolation": train_summary["isolation"],
+            "train_bundle_receipt": entry(args.train_bundle_receipt),
         },
         "eval_subset": {
             "summary": entry("docs/experiments/exp003-dimensioned-baseline/subset.json"),
             "items_sha256": eval_summary["files"]["items_sha256"],
         },
-        "eval_artifacts": {
-            "exp003_scores": entry("docs/experiments/exp003-dimensioned-baseline/scores.json"),
-            "exp004_scores": entry("docs/experiments/exp004-dimension-metrics/scores.json"),
-            "exp004_baseline_outputs":
-                entry("docs/experiments/exp004-dimension-metrics/baseline-outputs.json"),
-        },
+        "eval_artifacts": eval_artifacts,
         "model_snapshot": {
             "source": "#32 inference env.json",
-            "env_file_sha256": sha256_file(env_path) if env_path.is_file() else None,
-            "model_files_sha256": base_env.get("model_files_sha256") if base_env else None,
-            "model_path": base_env.get("model_path") if base_env else None,
+            "env_file_sha256": sha256_file(ROOT / args.base_env),
+            "model_files_sha256": base_env["model_files_sha256"],
+            "model_path": base_env.get("model_path"),
         },
-        "reviews": [entry(rel) for rel in args.review],
+        "reviews": reviews,
     }
     out = ROOT / args.out
     out.write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"freeze manifest -> {out}")
-    print(f"selected max_seq_len={chosen['case']} (prereg_commit={args.prereg_commit[:12]}, "
-          f"code_commit={manifest['code_commit'][:12]})")
+    print(f"selected max_seq_len={chosen['case']} prereg_commit={args.prereg_commit[:12]} "
+          f"code_commit={manifest['code_commit'][:12]}")
     return 0
 
 

@@ -12,8 +12,8 @@ cosine + 5% warmup, batch 1 x grad_accum 8, 1 epoch (= 125 optimizer steps for 1
 bf16, gradient checkpointing, AdamW fused, seed 42, save_steps 25 (keep 2).
 
 Bundle (flat, verified against manifest.json): h009_train_probe.py h009_probe_common.py
-h009_modelscope_infer.py deploy_bestofn.py train_lora.py h005_common.py config.json train.jsonl
-images/*.png manifest.json. The zip stays under _tmp/ (not committed).
+h009_modelscope_infer.py deploy_bestofn.py eval_render.py train_lora.py h005_common.py
+config.json train.jsonl images/*.png manifest.json. The zip stays under _tmp/ (not committed).
 """
 import argparse
 import datetime as dt
@@ -34,6 +34,7 @@ FILES = [
     "h009_probe_common.py",
     "h009_modelscope_infer.py",
     "deploy_bestofn.py",
+    "eval_render.py",     # deploy_bestofn imports it at module level (line_f1)
     "train_lora.py",
     "h005_common.py",
 ]
@@ -112,6 +113,7 @@ def main() -> int:
             files.setdefault(rel, sha(p))
     (bundle / "manifest.json").write_text(json.dumps({"files": files}, indent=1, sort_keys=True) + "\n",
                                           encoding="utf-8")
+    bundle_manifest_sha256 = sha(bundle / "manifest.json")
     zip_path = out / "usvg-h009-train-bundle.zip"
     if zip_path.exists():
         zip_path.unlink()
@@ -127,6 +129,7 @@ def main() -> int:
         "n_items": len(items), "max_seq_len": args.max_seq_len, "budget_tokens": budget,
         "items_sha256": sha(subset / "items.jsonl"),
         "train_jsonl_sha256": files["train.jsonl"],
+        "bundle_manifest_sha256": bundle_manifest_sha256,
         "config_sha256": files["config.json"],
         "config": config,
         "scripts_sha256": {n: files[n] for n in FILES},

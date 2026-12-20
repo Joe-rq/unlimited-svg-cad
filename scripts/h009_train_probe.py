@@ -12,8 +12,11 @@ Protocol (frozen in research/h009-dimensioned-svg/prereg.md):
          routed experts asserted 0); vision frozen; bf16; gradient checkpointing
          (use_reentrant=False); AdamW fused; seed 42; batch 1 x grad_accum 8; 1 epoch
   length: every training row must fit max_seq_len (loud fail, no truncation)
-  stopping: non-finite loss stops the run (guard failed); a 20-step mean loss that has not
-            improved for 50 steps stops the run (logged)
+  stopping: a non-finite loss of any microbatch raises BEFORE its backward / optimizer step:
+            the run fails, no adapter/binding is written, loss_report/summary record the failure
+            (a failed run cannot pass the report's training-identity checks -> uncertain).
+            There is no plateau early stop and no --resume: the registered run is one fresh
+            125-step attempt (seed set before model/LoRA initialization).
   outputs under --out: heartbeat.json, length_report.json, loss_report.json, train/ (Trainer),
             adapter/ (adapter_model.safetensors, adapter_config.json, binding.json), pid, run.lock
 """
@@ -48,7 +51,6 @@ def main() -> int:
     ap.add_argument("--snapshot", default=None)
     ap.add_argument("--max-steps", type=int, default=None,
                     help="override config max_steps (pre-flight smoke only; use a fresh --out)")
-    ap.add_argument("--resume", default=None, help="checkpoint dir inside --out/train")
     ap.add_argument("--attempt-id", default=None)
     args = ap.parse_args()
 
@@ -63,8 +65,8 @@ def main() -> int:
     import deploy_bestofn  # noqa: E402
     import h005_common  # noqa: E402
     import train_lora  # noqa: E402
-    from transformers import (AutoTokenizer, Trainer, TrainerCallback,  # noqa: E402
-                              TrainingArguments)
+    from transformers import (Trainer, TrainerCallback, TrainingArguments,  # noqa: E402
+                              set_seed)
     from peft import LoraConfig, get_peft_model  # noqa: E402
 
     for mod_name in HEAVY_IMPORTS:
@@ -82,6 +84,7 @@ def main() -> int:
     try:
         (out / "pid").write_text(f"{os.getpid()}\n")
         pc.beat(out, status="starting", attempt_id=attempt_id)
+        set_seed(cfg["seed"])                    # before model / LoRA initialization
 
         import importlib.metadata
         versions = {}
@@ -156,32 +159,26 @@ def main() -> int:
             raise SystemExit(f"overlength targets (loud fail, no truncation): {length_report}")
         print("length_report:", json.dumps(length_report), flush=True)
 
+        class ProbeTrainer(Trainer):
+            """Checks the raw loss of every microbatch BEFORE backward/optimizer: a non-finite
+            value raises FloatingPointError instead of being silently filtered from logs."""
+            def compute_loss(self, model, inputs, return_outputs=False, *args, **kwargs):
+                out = super().compute_loss(model, inputs, return_outputs=True, *args, **kwargs)
+                loss, outputs = out if isinstance(out, tuple) else (out, None)
+                value = float(loss.detach().float().cpu())
+                if not math.isfinite(value):
+                    raise FloatingPointError(f"non-finite training loss: {value!r}")
+                return (loss, outputs) if return_outputs else loss
+
         class ProbeCallbacks(TrainerCallback):
             def __init__(self):
                 self.losses = []
-                self.best_window = math.inf
-                self.last_improvement = 0
-                self.stopped = False
-                self.non_finite = False
+                self.non_finite_seen = False
 
             def on_log(self, args_, state, control, logs=None, **kwargs):
                 if not logs or "loss" not in logs:
                     return
-                loss = float(logs["loss"])
-                self.losses.append((state.global_step, loss))
-                if not math.isfinite(loss):
-                    self.non_finite = True
-                    self.stopped = True
-                    control.should_training_stop = True
-                    return
-                if len(self.losses) >= 20:
-                    window = statistics.fmean(v for _, v in self.losses[-20:])
-                    if window < self.best_window - 1e-12:
-                        self.best_window = window
-                        self.last_improvement = state.global_step
-                    elif state.global_step - self.last_improvement >= 50:
-                        self.stopped = True
-                        control.should_training_stop = True
+                self.losses.append((state.global_step, float(logs["loss"])))
 
             def on_step_end(self, args_, state, control, **kwargs):
                 last = self.losses[-1][1] if self.losses else None
@@ -213,23 +210,40 @@ def main() -> int:
             report_to=[],
             seed=cfg["seed"],
         )
-        trainer = Trainer(model=model, args=targs, train_dataset=dataset,
-                          data_collator=collator, callbacks=[callbacks])
-        trainer.train(resume_from_checkpoint=args.resume or None)
-        global_step = trainer.state.global_step
+        trainer = ProbeTrainer(model=model, args=targs, train_dataset=dataset,
+                               data_collator=collator, callbacks=[callbacks])
+        train_error = None
+        try:
+            trainer.train()
+        except FloatingPointError as exc:
+            callbacks.non_finite_seen = True
+            train_error = str(exc)
+        except Exception as exc:  # noqa: BLE001 — persist evidence before failing
+            train_error = f"{type(exc).__name__}: {exc}"
+        global_step = int(trainer.state.global_step)
         loss_values = [v for _, v in callbacks.losses]
         first_window = statistics.fmean(loss_values[:20]) if loss_values else None
         last_window = statistics.fmean(loss_values[-20:]) if loss_values else None
         loss_report = {
             "n_logged_steps": len(loss_values),
             "first_window_20": first_window, "last_window_20": last_window,
-            "finite": bool(loss_values) and all(math.isfinite(v) for v in loss_values),
+            "finite": (bool(loss_values) and all(math.isfinite(v) for v in loss_values)
+                       and not callbacks.non_finite_seen),
             "decreased": bool(loss_values) and last_window is not None
             and first_window is not None and last_window < first_window,
-            "stopped_by_guard": callbacks.stopped, "non_finite": callbacks.non_finite,
+            "non_finite": callbacks.non_finite_seen, "train_error": train_error,
             "losses": callbacks.losses,
         }
         pc.atomic_write_json(out / "loss_report.json", loss_report, indent=1)
+        if train_error is not None or global_step != max_steps or not loss_report["finite"]:
+            summary = {"status": "failed", "attempt_id": attempt_id,
+                       "global_step": global_step, "max_steps": max_steps,
+                       "train_error": train_error,
+                       "elapsed_s": round(time.monotonic() - t_start, 1)}
+            pc.atomic_write_json(out / "summary.json", summary, indent=1)
+            pc.beat(out, status="failed", error=train_error or "incomplete", step=global_step)
+            print("TRAIN_FAILED " + json.dumps(summary, ensure_ascii=False), flush=True)
+            return 1
 
         adapter_dir = out / "adapter"
         model.save_pretrained(str(adapter_dir))
@@ -261,16 +275,15 @@ def main() -> int:
             "global_step": global_step, "adapter_sha256": adapter_sha256,
             "config_sha256": pc.sha256_file(bundle / "config.json"),
             "bundle_manifest_sha256": pc.sha256_file(bundle / "manifest.json"),
-            "versions": versions, "gpu": gpu, "resumed_from": args.resume,
+            "versions": versions, "gpu": gpu,
             "elapsed_s": round(time.monotonic() - t_start, 1),
             "length_report_sha256": pc.sha256_file(out / "length_report.json"),
             "loss_report_sha256": pc.sha256_file(out / "loss_report.json"),
         }
         pc.atomic_write_json(adapter_dir / "binding.json", binding, indent=1)
-        summary = {"attempt_id": attempt_id, "global_step": global_step,
-                   "adapter_sha256": adapter_sha256,
+        summary = {"status": "finished", "attempt_id": attempt_id,
+                   "global_step": global_step, "adapter_sha256": adapter_sha256,
                    "loss_decreased": loss_report["decreased"],
-                   "stopped_by_guard": callbacks.stopped,
                    "elapsed_s": binding["elapsed_s"]}
         pc.atomic_write_json(out / "summary.json", summary, indent=1)
         pc.beat(out, status="finished", step=global_step, elapsed_s=binding["elapsed_s"])
