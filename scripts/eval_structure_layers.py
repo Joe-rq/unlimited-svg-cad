@@ -9,8 +9,8 @@ unchanged eval_structure.evaluate_svg: thresholds and verdict semantics stay
 exactly as they are.
 
 Modes:
-  * full       - the original SVG text, untouched (identical to calling
-                 eval_structure.evaluate_svg directly).
+  * full       - the original SVG text, untouched (same report as calling
+                 eval_structure.evaluate_svg directly, plus the `layer` block).
   * geometry   - part contour layers only (visible/hidden/thread edges).
   * annotation - dimension / leader / arrow / note linework and text.
 
@@ -37,7 +37,8 @@ unrecognised element stays unclassified: full mode keeps it, geometry and
 annotation modes exclude it and count it in the report's `layer` block (no
 silent mixing). Structural containers (<style>, <defs>, <title>, <desc>,
 <metadata>) are always kept so <use> expansion and self-contained rendering
-survive.
+survive; their subtrees are not counted in `element_layers`. Documents nested
+deeper than MAX_LAYER_DEPTH return a not_evaluable report (xml_too_deep).
 
 Usage:
   python scripts/eval_structure_layers.py --svg file.svg --mode geometry
@@ -46,7 +47,9 @@ Usage:
 """
 import argparse
 import json
+import os
 import sys
+import threading
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
@@ -60,11 +63,13 @@ _svg_tag = es.evm._svg_tag
 
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
+XML_NS = "http://www.w3.org/XML/1998/namespace"
 SCHEMA = es.SCHEMA
 MODES = ("full", "geometry", "annotation")
 LAYERS = ("geometry", "annotation", "sheet", "construction")
 UNCLASSIFIED = "unclassified"
 LAYER_NAMES = LAYERS + (UNCLASSIFIED,)
+MAX_LAYER_DEPTH = 400  # nesting guard: deeper nesting -> not_evaluable xml_too_deep
 
 LAYER_ALIASES = {
     "geometry": frozenset({
@@ -110,6 +115,13 @@ def _norm_token(tok):
     return tok.strip().lower().replace("_", "-")
 
 
+_NS_LOCK = threading.Lock()
+
+
+class _TooDeep(Exception):
+    pass
+
+
 def _own_layer(el):
     """Layer named explicitly on this element, or None (neutral/inherited)."""
     if el.get("data-kind") is not None:
@@ -125,12 +137,16 @@ def _own_layer(el):
     return None
 
 
-def _process(el, inherited, wanted):
+def _process(el, inherited, wanted, depth=0):
     """Return (filtered node or None, leaf layer counts over the source tree).
 
     wanted=None counts only (no tree is built); otherwise elements whose
     effective layer is in wanted are kept (empty containers are pruned).
+    Raises _TooDeep past MAX_LAYER_DEPTH.
     """
+    if depth > MAX_LAYER_DEPTH:
+        raise _TooDeep(
+            f"SVG nesting exceeds MAX_LAYER_DEPTH={MAX_LAYER_DEPTH}")
     tag = _svg_tag(el)
     if tag in KEEP_TAGS:
         return (el if wanted is not None else None), Counter()
@@ -146,7 +162,7 @@ def _process(el, inherited, wanted):
     counts = Counter()
     kept_children = []
     for child in children:
-        kept, sub = _process(child, layer, wanted)
+        kept, sub = _process(child, layer, wanted, depth + 1)
         counts.update(sub)
         if kept is not None:
             kept_children.append(kept)
@@ -165,9 +181,29 @@ def _normalize_counts(counts):
 
 
 def _serialize(root):
-    ET.register_namespace("", SVG_NS)
-    ET.register_namespace("xlink", XLINK_NS)
-    return ET.tostring(root, encoding="unicode")
+    """Serialize without leaking namespace-prefix state into the process.
+
+    xml.etree.ElementTree keeps a process-global URI->prefix map. We isolate
+    the prefixes (default SVG + xlink + the built-in xml prefix) so the
+    output text and its sha256 do not depend on what other callers registered,
+    then restore the previous map.
+    """
+    with _NS_LOCK:
+        ns_map = getattr(ET, "_namespace_map", None)
+        if ns_map is None:
+            ET.register_namespace("", SVG_NS)
+            ET.register_namespace("xlink", XLINK_NS)
+            return ET.tostring(root, encoding="unicode")
+        saved = dict(ns_map)
+        try:
+            ns_map.clear()
+            ns_map[XML_NS] = "xml"
+            ET.register_namespace("", SVG_NS)
+            ET.register_namespace("xlink", XLINK_NS)
+            return ET.tostring(root, encoding="unicode")
+        finally:
+            ns_map.clear()
+            ns_map.update(saved)
 
 
 def _layer_block(mode, source_text, selected_text, counts, filtered):
@@ -202,15 +238,38 @@ def _filter_document(svg_text, mode):
 def select_layer(svg_text, mode="full"):
     """Return the SVG text for ``mode``: 'full' | 'geometry' | 'annotation'.
 
-    Raises ValueError for an unknown mode and xml.etree.ElementTree.ParseError
-    for malformed XML in a filtering mode (callers that want the evaluator's
-    not-evaluable report should use evaluate_svg, which handles that case).
+    Raises ValueError for an unknown mode or nesting deeper than
+    MAX_LAYER_DEPTH, and xml.etree.ElementTree.ParseError for malformed XML
+    in a filtering mode (callers that want the evaluator's not-evaluable
+    report should use evaluate_svg, which handles those cases).
     """
     _validate_mode(mode)
     if mode == "full":
         return svg_text
-    selected, _ = _filter_document(svg_text, mode)
+    try:
+        selected, _ = _filter_document(svg_text, mode)
+    except _TooDeep as exc:
+        raise ValueError(str(exc)) from exc
     return selected
+
+
+def _not_evaluable_report(svg_text, name, reason, parse_error=None):
+    report = {
+        "schema": SCHEMA,
+        "coordinate_space": "512px normalised (eval_vector_metrics frame; "
+                            "origin top-left, y down)",
+        "input": {"name": name, "sha256": _sha_text(svg_text)},
+        "evaluable": True,
+        "not_evaluable_reason": None,
+        "parse_error": parse_error,
+        "thresholds": es._thresholds(),
+        "geometry": None,
+        "metrics": {},
+        "issues": [],
+        "summary": {},
+    }
+    es._not_evaluable(report, reason)
+    return report
 
 
 def evaluate_svg(svg_text, mode="full", name=None):
@@ -220,15 +279,23 @@ def evaluate_svg(svg_text, mode="full", name=None):
     semantics) plus a top-level `layer` block describing the selection. In
     full mode the original text is passed through untouched and `input.sha256`
     is the original document hash; in geometry/annotation mode it is the hash
-    of the filtered SVG actually evaluated.
+    of the filtered SVG actually evaluated. Documents nested deeper than
+    MAX_LAYER_DEPTH return a not_evaluable report (reason `xml_too_deep`).
     """
     _validate_mode(mode)
     if mode == "full":
-        report = es.evaluate_svg(svg_text, name=name)
+        try:
+            report = es.evaluate_svg(svg_text, name=name)
+        except RecursionError as exc:
+            report = _not_evaluable_report(svg_text, name, "xml_too_deep",
+                                           str(exc))
+            report["layer"] = _layer_block(mode, svg_text, svg_text, None,
+                                           filtered=False)
+            return report
         try:
             counts = _normalize_counts(
                 _process(ET.fromstring(svg_text), None, None)[1])
-        except ET.ParseError:
+        except (ET.ParseError, _TooDeep):
             counts = None
         report["layer"] = _layer_block(mode, svg_text, svg_text, counts,
                                        filtered=False)
@@ -241,7 +308,18 @@ def evaluate_svg(svg_text, mode="full", name=None):
         block["parse_error"] = str(exc)
         report["layer"] = block
         return report
-    report = es.evaluate_svg(selected, name=name)
+    except (_TooDeep, RecursionError) as exc:
+        report = _not_evaluable_report(svg_text, name, "xml_too_deep",
+                                       str(exc))
+        block = _layer_block(mode, svg_text, svg_text, None, filtered=False)
+        block["parse_error"] = str(exc)
+        report["layer"] = block
+        return report
+    try:
+        report = es.evaluate_svg(selected, name=name)
+    except RecursionError as exc:
+        report = _not_evaluable_report(selected, name, "xml_too_deep",
+                                       str(exc))
     report["layer"] = _layer_block(mode, svg_text, selected, counts,
                                    filtered=True)
     return report
@@ -249,6 +327,18 @@ def evaluate_svg(svg_text, mode="full", name=None):
 
 def _batch_summary(rows):
     return es._report_summary(rows)
+
+
+def _write_output(path, text):
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.name + f".tmp.{os.getpid()}")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, out)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def main():
@@ -268,8 +358,7 @@ def main():
         report = evaluate_svg(text, mode=args.mode, name=Path(args.svg).name)
         payload = json.dumps(report, ensure_ascii=False, indent=2)
         if args.out:
-            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-            Path(args.out).write_text(payload + "\n", encoding="utf-8")
+            _write_output(args.out, payload + "\n")
         print(payload)
         return
     inputs = []
@@ -282,7 +371,9 @@ def main():
                 continue
             row = json.loads(line)
             inputs.append((Path(row["image"]).stem, row["target"]))
-    if args.limit:
+    if args.limit is not None:
+        if args.limit < 0:
+            ap.error("--limit must be >= 0")
         inputs = inputs[:args.limit]
     if not inputs:
         raise SystemExit("eval_structure_layers: no inputs")
@@ -293,8 +384,7 @@ def main():
               "summary": _batch_summary(rows), "rows": rows}
     payload = json.dumps(report, ensure_ascii=False, indent=2)
     if args.out:
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(payload + "\n", encoding="utf-8")
+        _write_output(args.out, payload + "\n")
         print(f"eval_structure_layers: mode={args.mode} "
               f"n={len(rows)} issues={report['summary']['n_issues']} "
               f"by_type={report['summary']['by_type']} -> {args.out}")

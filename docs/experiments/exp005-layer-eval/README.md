@@ -4,17 +4,17 @@
 > 假设卡：`research/h009-dimensioned-svg/hypothesis.md`；偏离与过程事实：`research/h009-dimensioned-svg/implementation-notes.md`（#34 段）。
 > 这一步是**工具定标**，不是假设检验：判据是 issue #34 的验收条与 exp002 `results_validate.json` 回归，无 prereg。
 > 产物：`scripts/eval_structure_layers.py` · `scripts/eval_mask.py` ·
-> `scripts/test_eval_structure_layers.py`（23 项）· `scripts/test_eval_mask.py`（16 项）。
+> `scripts/test_eval_structure_layers.py`（26 项）· `scripts/test_eval_mask.py`（17 项）。
 > 不改 `eval_structure.py`（外包一层）、`eval_render.py`、`eval_vector_metrics.py` 及 #32/#33 冻结文件（SHA 见 §7）。
 
 ## 验收对照（issue #34）
 
 | 验收条 | 落点 | 验证 |
 |---|---|---|
-| 选层入口：`eval_structure.py` 外面包一层，可只评几何层 / 标注层 / 全图；同时认 `<g id>`（exp002 写法）与 `<style>` 类名（DraftForge 写法）；冻结文件不改，SHA 不变 | `scripts/eval_structure_layers.py`：`select_layer(svg, mode)`、`evaluate_svg(svg, mode, name)`、CLI `--mode full\|geometry\|annotation` | 23 项单测（两种分层写法、三模式、继承/覆盖、未识别层、不可评估、viewBox/transform、`<defs>/<use>`）；§7 SHA 表 |
+| 选层入口：`eval_structure.py` 外面包一层，可只评几何层 / 标注层 / 全图；同时认 `<g id>`（exp002 写法）与 `<style>` 类名（DraftForge 写法）；冻结文件不改，SHA 不变 | `scripts/eval_structure_layers.py`：`select_layer(svg, mode)`、`evaluate_svg(svg, mode, name)`、CLI `--mode full\|geometry\|annotation` | 26 项单测（两种分层写法、三模式、继承/覆盖、未识别层、不可评估、viewBox/transform、`<defs>/<use>`）；§7 SHA 表 |
 | 回归：exp002 十张合成图，全图 234 条，几何层 ≤70 条，与 `results_validate.json` 逐件一致 | `test_eval_structure_layers.py::Exp002RegressionTest`（读入库 fixtures + `results_validate.json`） | §4：10/10 逐件 `n_issues` 与 `by_type` 全等；全图 234、几何层 70 |
-| 掩码口径：与 cairosvg 留边规则同构的「PNG → 掩码」函数；同一张图 SVG / PNG 对 line F1 ≥ 0.95 | `scripts/eval_mask.py`：`png_to_mask`、`letterbox_placement`、`svg_png_line_f1`、CLI `--svg --png` | 16 项单测 + §5 同图对 F1 表（exp002 fixtures 10/10 ≥ 0.9898） |
-| 现有 68 + 35 + 20 项测试全过；新增用例进测试 | 不动 `test_vector_metrics.py` / `test_eval_structure.py` / `test_svg_to_dxf.py`；新增两个测试文件 | 68 + 35 + 20 + 23 + 16 全过（§8 复跑命令） |
+| 掩码口径：与 cairosvg 留边规则同构的「PNG → 掩码」函数；同一张图 SVG / PNG 对 line F1 ≥ 0.95 | `scripts/eval_mask.py`：`png_to_mask`、`letterbox_placement`、`svg_png_line_f1`、CLI `--svg --png` | 17 项单测 + §5 同图对 F1 表（exp002 fixtures 10/10 ≥ 0.9898） |
+| 现有 68 + 35 + 20 项测试全过；新增用例进测试 | 不动 `test_vector_metrics.py` / `test_eval_structure.py` / `test_svg_to_dxf.py`；新增两个测试文件 | 68 + 35 + 20 + 26 + 17 全过（§8 复跑命令） |
 | 文档写明三种模式各自的适用范围与已知盲区 | 本文件 §3 | — |
 
 「不做」核对：未改 `eval_structure.py` 的任何阈值或判定（只是把过滤后的 SVG 交给它）；不自动修复输出。
@@ -26,7 +26,10 @@
 - `select_layer(svg_text, mode)` 把 SVG 过滤到某一层后返回新的 SVG 文本；`evaluate_svg(svg_text, mode="full", name=None)` 调用**未修改的** `eval_structure.evaluate_svg` 并返回同 schema 报告，另加顶栏 `layer` 元数据。
 - `mode="full"`：**原文直接传入** `eval_structure.evaluate_svg`，不重建、不序列化；报告除新增 `layer` 外与直接调用逐字段相等，`input.sha256` 仍是原图哈希。
 - `mode="geometry"` / `"annotation"`：按 §2 白名单把元素归层，只保留目标层的元素；根 `<svg>` 属性（`viewBox` 等）与 `<style>` / `<defs>` / `<title>` / `<desc>` / `<metadata>` 原样保留，坐标空间/变换与全图一致。
-- `report["layer"]` 字段：`mode`、`selected_layers`、`filtered`、`source_sha256`、`filtered_sha256`、`unclassified_elements`、`element_layers`（源 SVG 的**叶元素**按有效层计数，包含未选中层；`unclassified` 是白名单未识别的叶元素数）。非全图模式下 `report["input"]["sha256"]` 是被评的过滤后文本哈希。
+- `report["layer"]` 字段：`mode`、`selected_layers`、`filtered`、`source_sha256`、`filtered_sha256`、`unclassified_elements`、`element_layers`（源 SVG 的**叶元素**按有效层计数，包含未选中层；`unclassified` 是白名单未识别的叶元素数；不计 `<style>/<defs>/<title>/<desc>/<metadata>` 子树内的元素）。非全图模式下 `report["input"]["sha256"]` 是被评的过滤后文本哈希。
+- 嵌套深度上限 `MAX_LAYER_DEPTH=400`：更深 → `evaluate_svg` 返回 `evaluable=false, not_evaluable_reason="xml_too_deep"` 的报告，`select_layer` 抛 `ValueError`；full 模式同样把 `RecursionError` 兜底成 `xml_too_deep` 报告，不让整批 CLI 中止。
+- 序列化隔离 `ElementTree` 的进程全局命名空间表：输出前缀固定为默认 SVG + `xlink` + 内置 `xml`，不受同进程其它 `ET.register_namespace` 调用影响，序列化后恢复原表（带锁）。
+- 过滤输出由 `ElementTree` 重新序列化：XML 声明/注释丢弃、外来命名空间前缀规整为 `ns0…`、元素间空白可能变化（`full` 模式不做序列化，原文直传）；不要拿过滤输出做原文级 diff。
 - CLI 镜像 `eval_structure.py`：`--svg` / `--svg-dir` / `--data` / `--limit` / `--out`，新增 `--mode`。
 
 ### 1.2 掩码口径 `scripts/eval_mask.py`
@@ -34,6 +37,7 @@
 - `png_to_mask(png, size=512, ink_threshold=200)`：把 PNG 以原生像素尺寸 `W × H` 嵌进 `<svg viewBox="0 0 W H">` 的 `<image>`，再交给冻结的 `eval_render.svg_to_mask`（cairosvg）。于是 **PNG 侧与 SVG 侧走同一条 cairosvg 渲染路径**：非方形图按 `preserveAspectRatio="xMidYMid meet"` 等比缩放并居中留边、白底、灰度 `< ink_threshold` 记墨。透明像素在 cairosvg 白底上合成。
 - `letterbox_placement(W, H, size)`：留边规则的纯算术描述（tests / 文档用）：`scale = min(size/W, size/H)`，缩放后 `round(W·scale) × round(H·scale)`，偏移 `((size - nw)//2, (size - nh)//2)`。
 - `svg_png_line_f1(svg, png, size=512, tol=2.0, ink_threshold=200)`：SVG 侧 `eval_render.svg_to_mask`、PNG 侧 `png_to_mask`、`eval_render.line_f1`。
+- 输入上限与错误：`size` ∈ [1, 4096]、`ink_threshold` ∈ [0, 255]、图像 ≤ 25,000,000 像素；超限、坏图/非图像字节、转码失败抛 `ValueError`（CLI 打印 `eval_mask: ...` 并退出码 1）。`--out` 原子写（同目录临时文件 + `os.replace`）。
 - 只读复用冻结文件；`h009_make_subset.crop_mask`（PNG 嵌 SVG 的旧路径）与 `eval_render.py` 未改动。新调用方用 `eval_mask.png_to_mask`，不要再自己拉伸 PNG。
 
 ## 2. 层映射（自选默认，显式声明）
@@ -58,7 +62,7 @@
 ### 3.1 `full`（全图）
 
 - **适用范围**：本来就是纯几何、单视图的 SVG（h006 OOD / CAD-VGDrawing 风格）；复现旧读数（如 exp002 全图 234 条、h008 回放）；不需要层过滤的任何既有用法。与 `eval_structure.evaluate_svg` 等价。
-- **已知盲区**：图里只要有尺寸线、延伸线、箭头、引线或图框，`eval_structure` 就会把合法标注家具报成结构问题——exp002 十张合成图全图 234 条里有 164 条来自标注家具；20 张真实整页每张 20–1,306 条（`h008` README）。全图还把**跨层交互**算进去（例如延伸线端点与轮廓/图框的 endpoint gap、跨层重复线段），所以全图条数既不可与分层条数相加，也不可跨标注密度不同的图比较。
+- **已知盲区**：图里只要有尺寸线、延伸线、箭头、引线或图框，`eval_structure` 就会把合法标注家具报成结构问题——exp002 十张合成图全图 234 条里有 164 条来自标注家具；20 张真实整页每张 20–1,306 条（exp002 `results_validate.json` 的 `real_rows`；h008 回放同量级）。全图还把**跨层交互**算进去（例如延伸线端点与轮廓/图框的 endpoint gap、跨层重复线段），所以全图条数既不可与分层条数相加，也不可跨标注密度不同的图比较。
 
 ### 3.2 `geometry`（只评几何层）
 
@@ -70,7 +74,8 @@
   - DraftForge 的 `hatch` 归构造层：若把剖面线并进几何层，会把剖面线噪点带进来（实测整页 `disc-0`：不含 hatch 26 条 → 含 hatch 54 条）。
   - 几何层在 DraftForge 目标上仍会报不少 `duplicate_segments`（冻结子集 123 件共 450 条）：那是 `eval_structure` 对该数据画法的既有严格判定，不是分层引入，阈值与判定未改。
   - 不解析 `<style>` 的 CSS 规则本身（只看元素的 `class`/`id` token 白名单）；`display:none` / 零涂装等可见性判断仍由 `eval_structure` 按属性做，与全图相同。
-  - `<use>` 的目标在 `<defs>` 中时 `<defs>` 会保留；若目标本身在被排除层内（少见）可能不展开。
+  - `<use>` 的目标在 `<defs>` 中时 `<defs>` 会保留；若目标本身在被排除层内（少见）可能不展开。`<defs>`/`<style>` 等子树不计入 `element_layers`，其中几何也不参与层过滤（原样保留，由 `eval_structure` 的 `DEF_CONTAINER_TAGS` 跳过）。
+  - 嵌套 > `MAX_LAYER_DEPTH=400` 层的 SVG 返回 `not_evaluable: xml_too_deep`（`select_layer` 抛 `ValueError`）；正常图纸（含 DraftForge/exp002）层数个位数。
 
 ### 3.3 `annotation`（只评标注层）
 
@@ -125,6 +130,7 @@
   - `eval_structure` 侧的 `eval_render.svg_to_mask` 阈值、cairosvg 版本固定为 `512 / 200`；本函数默认同值，改 `size` / `ink_threshold` 时两侧必须同时改。
   - PyMuPDF 抽取的 SVG 与 PDF 渲出的 PNG 可能有源层面的文字/线宽差异（0.9078 那对），不是留边规则问题；不要拿它当掩码失配的证据。
   - 运行时依赖 cairosvg / cairo 动态库（与 `eval_render.py` 相同；macOS 跑测试要 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`）。
+  - 上限：单图 ≤ 25 MP、`size` ≤ 4096（防解压炸弹/超大 cairo surface）；超限直接 `ValueError`，不尝试先缩图。嵌入用 base64 data URI，峰值内存约原生 PNG 解码后的像素缓冲 + 1.33× 文本副本。
 
 ## 6. DraftForge 上的描述性读数（本地数据，不入库；非验收门槛）
 
@@ -145,7 +151,7 @@
 | `scripts/h009_dim_metrics.py` | `12ccdc642f9b37e7801e7a66de0333d41fdb160ca431e3fc4842b1723a2eaac1` | `exp004/freeze-receipt.json` | 一致 |
 | `exp004/fixtures/exp002_synth_svgs.json` | `aa789ecdadae0daebc6e334aa891118fa2d078d70f4dcc5bbf5a4435809d3e08` | 同上 | 一致 |
 | `research/h009-dimensioned-svg/hypothesis.md` | `2ddbaa3915b92433fe6a33e0e34897da1cf1c1417e4bd79080c68afc64fac635` | 同上 | 一致 |
-| `exp004/README.md`（冻结时 `043de0d` blob 4ce9b7…；结果追加于 `5cbb6c5`） | 本次未改（`git diff` 空） | exp004 冻结 receipt / git | 一致 |
+| `exp004/README.md` | 现版 `38e801e0b3cbaeddf4f6171c880be3283ea5e15cd2914ee2ec3be3d69ac6e070`（结果追加于 `5cbb6c5`）；冻结时 `043de0d` blob `4ce9b712…` | exp004 冻结 receipt / git | 本次未改（`git diff` 空） |
 | `docs/experiments/exp002-dimensioned-svg-smoke/results_validate.json` | `b307219a15a172f44db4e9c71b7a27ef26a611d0a4d15118f0767d7a563cb964` | 开工前记录（只读） | 一致 |
 
 #32/#33 冻结文件（`exp003-dimensioned-baseline/*`、`exp004-dimension-metrics/*`、`h009_score.py`、`h009_make_subset.py`、`h006_ood_score.py`）本次零改动。
@@ -157,7 +163,7 @@
 .venv/bin/python scripts/test_vector_metrics.py          # 68
 .venv/bin/python scripts/test_eval_structure.py          # 35
 .venv/bin/python scripts/test_svg_to_dxf.py              # 20
-# 新增 23 + 16 项
+# 新增 26 + 17 项
 .venv/bin/python scripts/test_eval_structure_layers.py   # 22
 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/python scripts/test_eval_mask.py  # 16
 # CLI
@@ -171,4 +177,5 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/python scripts/eval_mask.
 - 层白名单（§2）是针对 exp002 与 DraftForge v2.0 测试分片实际出现的 id/class 写的；别的数据集或新生成器的命名不在内。
 - 本次没有改任何 `eval_structure` 阈值/判定，没有自动修复，也没有运行 GPU/模型推理。
 - §5 的 DraftForge / exp002 shipped / real 对与 §6 的 DraftForge 读数来自本地 `data/` 与 `_tmp/`（不入库，命令可复跑）；入库的只有 fixtures 回归（§4）与单测里现场用 cairosvg 渲染的 exp002 fixture 对。
+- 批量 CLI 与 `eval_structure.py` 一样把全部输入与报告常驻内存再 `json.dumps`（千级整页建议分片/逐件调用）；单件上限见 §1.2。
 - 双谱系评审（codex `gpt-6.2-sol` + opencode `stepfun-step-plan/step-5`）≤2 轮；评审留痕见 `research/h009-dimensioned-svg/review/issue34-*`。
