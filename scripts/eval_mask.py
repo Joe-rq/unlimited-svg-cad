@@ -31,6 +31,7 @@ import argparse
 import base64
 import io
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -43,26 +44,70 @@ import eval_render  # noqa: E402
 SIZE = 512
 TOL = 2.0
 INK_THRESHOLD = 200
+MAX_SIZE = 4096
+MAX_PIXELS = 25_000_000
 SCHEMA = "usvg-mask-f1-v1"
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
+PNG_MODES = ("1", "L", "LA", "P", "RGB", "RGBA")
+
+
+def _validate_size(size):
+    if (isinstance(size, bool) or not isinstance(size, int)
+            or not 1 <= size <= MAX_SIZE):
+        raise ValueError(
+            f"size must be an integer in [1, {MAX_SIZE}], got {size!r}")
+
+
+def _validate_render_args(size, ink_threshold):
+    _validate_size(size)
+    if (isinstance(ink_threshold, bool)
+            or not isinstance(ink_threshold, (int, float))
+            or not 0 <= ink_threshold <= 255):
+        raise ValueError(
+            f"ink_threshold must be in [0, 255], got {ink_threshold!r}")
+
+
+def _validate_dimensions(width, height):
+    if width <= 0 or height <= 0:
+        raise ValueError(f"image size must be positive, got {width}x{height}")
+    if width * height > MAX_PIXELS:
+        raise ValueError(
+            f"image too large: {width}x{height} exceeds "
+            f"MAX_PIXELS={MAX_PIXELS}")
 
 
 def _png_bytes_and_size(png):
     """Accept PNG bytes, a path, or a PIL Image -> (PNG bytes, width, height)."""
     if isinstance(png, Image.Image):
+        width, height = png.size
+        _validate_dimensions(width, height)
+        im = png if png.mode in PNG_MODES else png.convert("RGB")
         buf = io.BytesIO()
-        png.save(buf, format="PNG")
-        return buf.getvalue(), png.size[0], png.size[1]
+        try:
+            im.save(buf, format="PNG")
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"cannot encode image as PNG: {exc}") from exc
+        return buf.getvalue(), width, height
     data = (bytes(png) if isinstance(png, (bytes, bytearray, memoryview))
             else Path(png).read_bytes())
-    with Image.open(io.BytesIO(data)) as im:
-        size = im.size
+    try:
+        im = Image.open(io.BytesIO(data))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"cannot decode PNG/image: {exc}") from exc
+    with im:
+        width, height = im.size
+        _validate_dimensions(width, height)
         if im.format == "PNG":
-            return data, size[0], size[1]
+            return data, width, height
+        if im.mode not in PNG_MODES:
+            im = im.convert("RGB")
         buf = io.BytesIO()
-        im.save(buf, format="PNG")
-    return buf.getvalue(), size[0], size[1]
+        try:
+            im.save(buf, format="PNG")
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"cannot encode image as PNG: {exc}") from exc
+    return buf.getvalue(), width, height
 
 
 def letterbox_placement(width, height, size=SIZE):
@@ -71,8 +116,7 @@ def letterbox_placement(width, height, size=SIZE):
     Returns (scaled_width, scaled_height, x_offset, y_offset) on a size x size
     canvas. Offsets are integer pixels (floor of (size - scaled) / 2).
     """
-    if size <= 0:
-        raise ValueError(f"size must be positive, got {size!r}")
+    _validate_size(size)
     if width <= 0 or height <= 0:
         raise ValueError(f"image size must be positive, got {width}x{height}")
     scale = min(size / width, size / height)
@@ -90,16 +134,19 @@ def png_to_mask(png, size=SIZE, ink_threshold=INK_THRESHOLD):
     rendered by eval_render.svg_to_mask, so the placement (uniform fit +
     centring) and rasterisation are exactly cairosvg's, never a non-uniform
     stretch. Transparent pixels composite onto the white background.
+    Limits: size in [1, MAX_SIZE], image <= MAX_PIXELS pixels.
     """
-    if size <= 0:
-        raise ValueError(f"size must be positive, got {size!r}")
+    _validate_render_args(size, ink_threshold)
     data, width, height = _png_bytes_and_size(png)
     uri = "data:image/png;base64," + base64.b64encode(data).decode("ascii")
     svg = (f'<svg xmlns="{SVG_NS}" xmlns:xlink="{XLINK_NS}" '
            f'viewBox="0 0 {width} {height}">'
            f'<image width="{width}" height="{height}" xlink:href="{uri}"/>'
            f'</svg>')
-    return eval_render.svg_to_mask(svg, size, ink_threshold)
+    try:
+        return eval_render.svg_to_mask(svg, size, ink_threshold)
+    except Exception as exc:
+        raise ValueError(f"cannot render PNG to mask: {exc}") from exc
 
 
 def _masks(svg_text, png, size, ink_threshold):
@@ -110,8 +157,21 @@ def _masks(svg_text, png, size, ink_threshold):
 def svg_png_line_f1(svg_text, png, size=SIZE, tol=TOL,
                     ink_threshold=INK_THRESHOLD):
     """Distance-tolerant line F1 between an SVG render and a PNG raster."""
+    _validate_render_args(size, ink_threshold)
     svg_mask, png_mask = _masks(svg_text, png, size, ink_threshold)
     return float(eval_render.line_f1(svg_mask, png_mask, tol))
+
+
+def _write_output(path, text):
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.name + f".tmp.{os.getpid()}")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, out)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def main():
@@ -123,10 +183,13 @@ def main():
     ap.add_argument("--ink-threshold", type=int, default=INK_THRESHOLD)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
-    svg_text = Path(args.svg).read_text(encoding="utf-8")
-    png_bytes = Path(args.png).read_bytes()
-    svg_mask, png_mask = _masks(svg_text, png_bytes, args.size,
-                                args.ink_threshold)
+    try:
+        svg_text = Path(args.svg).read_text(encoding="utf-8")
+        png_bytes = Path(args.png).read_bytes()
+        svg_mask, png_mask = _masks(svg_text, png_bytes, args.size,
+                                    args.ink_threshold)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"eval_mask: {exc}") from exc
     payload = {
         "schema": SCHEMA,
         "svg": str(args.svg),
@@ -140,8 +203,7 @@ def main():
     }
     text = json.dumps(payload, ensure_ascii=False, indent=2)
     if args.out:
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(text + "\n", encoding="utf-8")
+        _write_output(args.out, text + "\n")
     print(text)
 
 

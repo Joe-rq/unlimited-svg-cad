@@ -324,6 +324,51 @@ class MetadataAndRobustnessTest(unittest.TestCase):
         self.assertEqual(text[0].text, "B")
         self.assertEqual(text[0].tail, "C")
 
+    def test_serialization_leaves_et_namespace_map_untouched(self):
+        svg = make_svg(f'<g id="outline">{dup_pair(10)}</g>')
+        before = dict(ET._namespace_map)
+        esl.select_layer(svg, "geometry")
+        esl.evaluate_svg(svg, "geometry")
+        self.assertEqual(dict(ET._namespace_map), before)
+
+    def test_foreign_registration_does_not_change_filtered_sha(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" '
+               'xmlns:foo="urn:foo" viewBox="0 0 512 512">'
+               '<g id="outline" foo:bar="1"><path d="M10 10 L110 10"/></g>'
+               '</svg>')
+        saved = dict(ET._namespace_map)
+        try:
+            a = esl.evaluate_svg(svg, "geometry")
+            ET.register_namespace("zz", "urn:foo")
+            b = esl.evaluate_svg(svg, "geometry")
+            self.assertEqual(dict(ET._namespace_map),
+                             {**saved, "urn:foo": "zz"})
+        finally:
+            ET._namespace_map.clear()
+            ET._namespace_map.update(saved)
+        self.assertEqual(a["layer"]["filtered_sha256"],
+                         b["layer"]["filtered_sha256"])
+        self.assertEqual(esl.select_layer(svg, "geometry"),
+                         esl.select_layer(svg, "geometry"))
+
+    def test_deep_nesting_is_not_evaluable_not_recursion_error(self):
+        depth = esl.MAX_LAYER_DEPTH + 5
+        inner = ('<g class="visible">' * depth
+                 + '<path d="M10 10 L110 10"/>' + '</g>' * depth)
+        svg = make_svg(inner)
+        rep = esl.evaluate_svg(svg, "geometry")
+        self.assertFalse(rep["evaluable"])
+        self.assertEqual(rep["not_evaluable_reason"], "xml_too_deep")
+        self.assertEqual(rep["layer"]["mode"], "geometry")
+        self.assertIsNone(rep["layer"]["element_layers"])
+        with self.assertRaises(ValueError):
+            esl.select_layer(svg, "geometry")
+        # full mode also returns a report rather than RecursionError
+        deep = ('<g>' * 1200 + '<path d="M10 10 L110 10"/>' + '</g>' * 1200)
+        full = esl.evaluate_svg(make_svg(deep), "full")
+        self.assertFalse(full["evaluable"])
+        self.assertEqual(full["not_evaluable_reason"], "xml_too_deep")
+
 
 class Exp002RegressionTest(unittest.TestCase):
     @classmethod
@@ -370,13 +415,17 @@ class Exp002RegressionTest(unittest.TestCase):
             self.assertEqual(digest, rec["sha256"], name)
 
     def test_annotation_mode_evaluates_all_ten(self):
-        counts = []
+        counts = {}
         for name, rec in self.fixtures["svgs"].items():
             ann = esl.evaluate_svg(rec["svg"], "annotation", name=name)
             self.assertTrue(ann["evaluable"], name)
-            counts.append(ann["summary"]["n_issues"])
+            counts[name] = ann["summary"]["n_issues"]
         # annotation furniture alone is 15 issues across the ten sheets
-        self.assertEqual(counts, [2, 2, 2, 1, 1, 1, 3, 1, 0, 2])
+        self.assertEqual(counts, {
+            "boss_plate.svg": 2, "cbore_plate.svg": 2, "flange.svg": 2,
+            "hex_spacer.svg": 1, "lbracket.svg": 1, "plate4.svg": 1,
+            "shaft.svg": 3, "slot_block.svg": 1, "uchannel.svg": 0,
+            "washer.svg": 2})
 
 
 if __name__ == "__main__":

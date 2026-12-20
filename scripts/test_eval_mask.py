@@ -128,8 +128,29 @@ class PngToMaskTest(unittest.TestCase):
 
     def test_invalid_size_raises(self):
         im = Image.new("RGB", (10, 10), (255, 255, 255))
+        for bad in (0, -1, em.MAX_SIZE + 1, True):
+            with self.assertRaises(ValueError):
+                em.png_to_mask(im, size=bad)
+        for bad in (-1, 256):
+            with self.assertRaises(ValueError):
+                em.png_to_mask(im, size=16, ink_threshold=bad)
+
+    def test_pixel_cap_and_bad_image_bytes(self):
+        import struct
+        import zlib
+
+        def chunk(tag, data):
+            crc = zlib.crc32(tag + data) & 0xffffffff
+            return struct.pack(">I", len(data)) + tag + data + \
+                struct.pack(">I", crc)
+
+        header = b"\x89PNG\r\n\x1a\n" + chunk(
+            b"IHDR", struct.pack(">IIBBBBB", 6000, 6000, 8, 2, 0, 0, 0)
+        ) + chunk(b"IEND", b"")
         with self.assertRaises(ValueError):
-            em.png_to_mask(im, size=0)
+            em.png_to_mask(header, size=64)
+        with self.assertRaises(ValueError):
+            em.png_to_mask(b"not an image", size=64)
 
 
 class SameImagePairTest(unittest.TestCase):
@@ -158,10 +179,9 @@ class SameImagePairTest(unittest.TestCase):
         svg = rec["svg"]
         png = self.svg2png(svg, 1000, 707)
         svg_mask = eval_render.svg_to_mask(svg, 512, 200)
-        stretched = np.asarray(
-            Image.open(io.BytesIO(png)).convert("L").resize((512, 512),
-                                                            Image.LANCZOS)
-        ) < 200
+        with Image.open(io.BytesIO(png)) as im:
+            stretched = np.asarray(
+                im.convert("L").resize((512, 512), Image.LANCZOS)) < 200
         stretched_f1 = eval_render.line_f1(svg_mask, stretched, 2.0)
         letterboxed_f1 = eval_render.line_f1(
             svg_mask, em.png_to_mask(png, 512, 200), 2.0)
