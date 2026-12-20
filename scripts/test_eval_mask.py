@@ -131,9 +131,12 @@ class PngToMaskTest(unittest.TestCase):
         for bad in (0, -1, em.MAX_SIZE + 1, True):
             with self.assertRaises(ValueError):
                 em.png_to_mask(im, size=bad)
-        for bad in (-1, 256):
+        for bad in (-1, 0, 256):
             with self.assertRaises(ValueError):
                 em.png_to_mask(im, size=16, ink_threshold=bad)
+        for bad in (-1, float('nan'), float('inf'), True):
+            with self.assertRaises(ValueError):
+                em.svg_png_line_f1('<svg/>', im, tol=bad)
 
     def test_pixel_cap_and_bad_image_bytes(self):
         import struct
@@ -204,6 +207,16 @@ class SameImagePairTest(unittest.TestCase):
         self.assertLessEqual(abs(y0 - 202), 2)
         self.assertLessEqual(abs(y1 - 310), 2)
         self.assertGreater(x1 - x0, 440)
+
+    def test_no_viewbox_no_absolute_size_is_a_known_limit(self):
+        """Documented precondition: without viewBox / absolute width-height the
+        SVG side resolves 100% against the 512 viewport and does not match a
+        letterboxed native PNG."""
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg">'
+               '<rect x="10" y="10" width="180" height="80" fill="none" '
+               'stroke="black" stroke-width="2"/></svg>')
+        png = self.svg2png(svg, 300, 150)
+        self.assertLess(em.svg_png_line_f1(svg, png), 0.95)
 
     def test_ink_extents_follow_letterbox_placement(self):
         """png_to_mask's ink lands inside the box letterbox_placement predicts."""

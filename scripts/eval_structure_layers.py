@@ -14,13 +14,15 @@ Modes:
   * geometry   - part contour layers only (visible/hidden/thread edges).
   * annotation - dimension / leader / arrow / note linework and text.
 
-Layer vocabulary (an element's own class/id/data-kind overrides its ancestors;
-the effective layer is inherited down the tree):
+Layer vocabulary (full alias sets live in LAYER_ALIASES; core tokens below).
+An element's own marker overrides its ancestors and is inherited down the
+tree; priority is a non-empty data-kind on a <g> > class tokens in order >
+id token:
   geometry:      <g id>:  outline, hidden, geometry
                  class:   visible, hidden, thread, thread-hidden
   annotation:    <g id>:  dimension, arrowheads, text
                  class:   dims subtree (dim, ext, leader, arrow, text),
-                          any element with a data-kind attribute, notes,
+                          <g data-kind="..."> groups, notes,
                           cutting-plane, cutting-plane-end, proj-symbol,
                           label(s), callout(s), indicator(s), note(s),
                           annotation(s)
@@ -36,9 +38,12 @@ Tokens are compared case-insensitively with '_' normalised to '-'. An
 unrecognised element stays unclassified: full mode keeps it, geometry and
 annotation modes exclude it and count it in the report's `layer` block (no
 silent mixing). Structural containers (<style>, <defs>, <title>, <desc>,
-<metadata>) are always kept so <use> expansion and self-contained rendering
-survive; their subtrees are not counted in `element_layers`. Documents nested
-deeper than MAX_LAYER_DEPTH return a not_evaluable report (xml_too_deep).
+<metadata>) and SVG definition containers (<symbol>, <marker>, <clipPath>,
+<mask>, <pattern>, <filter>, gradients) are always kept so <use> expansion
+and self-contained rendering survive; their subtrees are not counted in
+`element_layers`. Foreign-namespace elements are ignored like the evaluator
+does. Documents nested deeper than MAX_LAYER_DEPTH return a not_evaluable
+report (xml_too_deep).
 
 Usage:
   python scripts/eval_structure_layers.py --svg file.svg --mode geometry
@@ -103,7 +108,13 @@ LAYER_ALIASES = {
 }
 TOKEN_LAYER = {tok: layer for layer, toks in LAYER_ALIASES.items()
                for tok in toks}
-KEEP_TAGS = frozenset({"style", "defs", "title", "desc", "metadata"})
+KEEP_TAGS = frozenset({
+    "style", "defs", "title", "desc", "metadata",
+    # SVG definition containers (same idea as eval_vector_metrics.
+    # DEF_CONTAINER_TAGS): preserved verbatim so <use>/markers/clips resolve.
+    "symbol", "clipPath", "mask", "pattern", "filter", "marker",
+    "linearGradient", "radialGradient",
+})
 CONTAINER_TAGS = frozenset({"svg", "g", "a", "switch"})
 MODE_LAYERS = {
     "geometry": frozenset({"geometry"}),
@@ -122,9 +133,12 @@ class _TooDeep(Exception):
     pass
 
 
-def _own_layer(el):
-    """Layer named explicitly on this element, or None (neutral/inherited)."""
-    if el.get("data-kind") is not None:
+def _own_layer(el, tag):
+    """Layer named explicitly on this element, or None (neutral/inherited).
+
+    Priority: non-empty data-kind on a <g> > class tokens in order > id token.
+    """
+    if tag == "g" and (el.get("data-kind") or "").strip():
         return "annotation"
     for attr in ("class", "id"):
         value = el.get(attr)
@@ -148,9 +162,11 @@ def _process(el, inherited, wanted, depth=0):
         raise _TooDeep(
             f"SVG nesting exceeds MAX_LAYER_DEPTH={MAX_LAYER_DEPTH}")
     tag = _svg_tag(el)
+    if tag is None:  # foreign namespace metadata (inkscape:, sodipodi:, ...)
+        return None, Counter()
     if tag in KEEP_TAGS:
         return (el if wanted is not None else None), Counter()
-    layer = _own_layer(el) or inherited
+    layer = _own_layer(el, tag) or inherited
     children = list(el)
     if not children:
         if tag in CONTAINER_TAGS:
@@ -166,7 +182,7 @@ def _process(el, inherited, wanted, depth=0):
         counts.update(sub)
         if kept is not None:
             kept_children.append(kept)
-    if wanted is not None and (layer in wanted or kept_children):
+    if wanted is not None and kept_children:
         new = ET.Element(el.tag, dict(el.attrib))
         new.text = el.text
         new.tail = el.tail
@@ -297,8 +313,11 @@ def evaluate_svg(svg_text, mode="full", name=None):
                 _process(ET.fromstring(svg_text), None, None)[1])
         except (ET.ParseError, _TooDeep):
             counts = None
-        report["layer"] = _layer_block(mode, svg_text, svg_text, counts,
-                                       filtered=False)
+        block = _layer_block(mode, svg_text, svg_text, counts,
+                             filtered=False)
+        if report.get("parse_error"):
+            block["parse_error"] = report["parse_error"]
+        report["layer"] = block
         return report
     try:
         selected, counts = _filter_document(svg_text, mode)
