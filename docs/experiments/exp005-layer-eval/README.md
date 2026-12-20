@@ -4,7 +4,7 @@
 > 假设卡：`research/h009-dimensioned-svg/hypothesis.md`；偏离与过程事实：`research/h009-dimensioned-svg/implementation-notes.md`（#34 段）。
 > 这一步是**工具定标**，不是假设检验：判据是 issue #34 的验收条与 exp002 `results_validate.json` 回归，无 prereg。
 > 产物：`scripts/eval_structure_layers.py` · `scripts/eval_mask.py` ·
-> `scripts/test_eval_structure_layers.py`（22 项）· `scripts/test_eval_mask.py`（15 项）。
+> `scripts/test_eval_structure_layers.py`（22 项）· `scripts/test_eval_mask.py`（16 项）。
 > 不改 `eval_structure.py`（外包一层）、`eval_render.py`、`eval_vector_metrics.py` 及 #32/#33 冻结文件（SHA 见 §7）。
 
 ## 验收对照（issue #34）
@@ -13,8 +13,8 @@
 |---|---|---|
 | 选层入口：`eval_structure.py` 外面包一层，可只评几何层 / 标注层 / 全图；同时认 `<g id>`（exp002 写法）与 `<style>` 类名（DraftForge 写法）；冻结文件不改，SHA 不变 | `scripts/eval_structure_layers.py`：`select_layer(svg, mode)`、`evaluate_svg(svg, mode, name)`、CLI `--mode full\|geometry\|annotation` | 22 项单测（两种分层写法、三模式、继承/覆盖、未识别层、不可评估、viewBox/transform、`<defs>/<use>`）；§7 SHA 表 |
 | 回归：exp002 十张合成图，全图 234 条，几何层 ≤70 条，与 `results_validate.json` 逐件一致 | `test_eval_structure_layers.py::Exp002RegressionTest`（读入库 fixtures + `results_validate.json`） | §4：10/10 逐件 `n_issues` 与 `by_type` 全等；全图 234、几何层 70 |
-| 掩码口径：与 cairosvg 留边规则同构的「PNG → 掩码」函数；同一张图 SVG / PNG 对 line F1 ≥ 0.95 | `scripts/eval_mask.py`：`png_to_mask`、`letterbox_placement`、`svg_png_line_f1`、CLI `--svg --png` | 15 项单测 + §5 同图对 F1 表（exp002 fixtures 10/10 ≥ 0.9898） |
-| 现有 68 + 35 + 20 项测试全过；新增用例进测试 | 不动 `test_vector_metrics.py` / `test_eval_structure.py` / `test_svg_to_dxf.py`；新增两个测试文件 | 68 + 35 + 20 + 22 + 15 全过（§8 复跑命令） |
+| 掩码口径：与 cairosvg 留边规则同构的「PNG → 掩码」函数；同一张图 SVG / PNG 对 line F1 ≥ 0.95 | `scripts/eval_mask.py`：`png_to_mask`、`letterbox_placement`、`svg_png_line_f1`、CLI `--svg --png` | 16 项单测 + §5 同图对 F1 表（exp002 fixtures 10/10 ≥ 0.9898） |
+| 现有 68 + 35 + 20 项测试全过；新增用例进测试 | 不动 `test_vector_metrics.py` / `test_eval_structure.py` / `test_svg_to_dxf.py`；新增两个测试文件 | 68 + 35 + 20 + 22 + 16 全过（§8 复跑命令） |
 | 文档写明三种模式各自的适用范围与已知盲区 | 本文件 §3 | — |
 
 「不做」核对：未改 `eval_structure.py` 的任何阈值或判定（只是把过滤后的 SVG 交给它）；不自动修复输出。
@@ -157,9 +157,9 @@
 .venv/bin/python scripts/test_vector_metrics.py          # 68
 .venv/bin/python scripts/test_eval_structure.py          # 35
 .venv/bin/python scripts/test_svg_to_dxf.py              # 20
-# 新增 22 + 15 项
+# 新增 22 + 16 项
 .venv/bin/python scripts/test_eval_structure_layers.py   # 22
-DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/python scripts/test_eval_mask.py  # 15
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/python scripts/test_eval_mask.py  # 16
 # CLI
 .venv/bin/python scripts/eval_structure_layers.py --svg x.svg --mode geometry
 .venv/bin/python scripts/eval_structure_layers.py --svg-dir dir --mode annotation --out report.json

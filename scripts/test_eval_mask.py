@@ -139,12 +139,15 @@ class SameImagePairTest(unittest.TestCase):
         cls.cairosvg = cairosvg
         cls.fixtures = json.loads(FIXTURES.read_text(encoding="utf-8"))["svgs"]
 
+    def svg2png(self, svg, width, height):
+        return self.cairosvg.svg2png(
+            bytestring=svg.encode("utf-8"), output_width=width,
+            output_height=height, background_color="white")
+
     def test_exp002_fixtures_svg_vs_non_square_png_f1_ge_095(self):
         for name, rec in self.fixtures.items():
             svg = rec["svg"]
-            png = self.cairosvg.svg2png(
-                bytestring=svg.encode("utf-8"), output_width=1000,
-                output_height=707, background_color="white")
+            png = self.svg2png(svg, 1000, 707)
             f1 = em.svg_png_line_f1(svg, png, size=512, tol=2.0,
                                     ink_threshold=200)
             self.assertGreaterEqual(f1, 0.95, f"{name}: {f1}")
@@ -153,16 +156,15 @@ class SameImagePairTest(unittest.TestCase):
         """The same pair stretched to a square falls far below the letterboxed one."""
         rec = self.fixtures["boss_plate.svg"]
         svg = rec["svg"]
-        png = self.cairosvg.svg2png(
-            bytestring=svg.encode("utf-8"), output_width=1000,
-            output_height=707, background_color="white")
+        png = self.svg2png(svg, 1000, 707)
         svg_mask = eval_render.svg_to_mask(svg, 512, 200)
         stretched = np.asarray(
             Image.open(io.BytesIO(png)).convert("L").resize((512, 512),
                                                             Image.LANCZOS)
         ) < 200
         stretched_f1 = eval_render.line_f1(svg_mask, stretched, 2.0)
-        letterboxed_f1 = em.svg_png_line_f1(svg, png)
+        letterboxed_f1 = eval_render.line_f1(
+            svg_mask, em.png_to_mask(png, 512, 200), 2.0)
         self.assertGreaterEqual(letterboxed_f1, 0.95)
         self.assertLess(stretched_f1, 0.5)
 
@@ -172,16 +174,31 @@ class SameImagePairTest(unittest.TestCase):
                'stroke="black" stroke-width="2"/>'
                '<circle cx="330" cy="50" r="30" fill="none" stroke="black" '
                'stroke-width="2"/></svg>')
-        png = self.cairosvg.svg2png(
-            bytestring=svg.encode("utf-8"), output_width=400,
-            output_height=100, background_color="white")
-        self.assertGreaterEqual(em.svg_png_line_f1(svg, png), 0.95)
-        mask = em.png_to_mask(png, size=512, ink_threshold=200)
-        x0, y0, x1, y1 = bbox(mask)
+        png = self.svg2png(svg, 400, 100)
+        svg_mask = eval_render.svg_to_mask(svg, 512, 200)
+        png_mask = em.png_to_mask(png, size=512, ink_threshold=200)
+        self.assertGreaterEqual(
+            eval_render.line_f1(svg_mask, png_mask, 2.0), 0.95)
+        x0, y0, x1, y1 = bbox(png_mask)
         # 400x100 -> 512x128 placed at y=192; ink spans nearly the full width
         self.assertLessEqual(abs(y0 - 202), 2)
         self.assertLessEqual(abs(y1 - 310), 2)
         self.assertGreater(x1 - x0, 440)
+
+    def test_ink_extents_follow_letterbox_placement(self):
+        """png_to_mask's ink lands inside the box letterbox_placement predicts."""
+        for w, h in ((400, 100), (100, 400), (300, 300), (160, 90)):
+            im = Image.new("RGB", (w, h), (255, 255, 255))
+            ImageDraw.Draw(im).rectangle([0, 0, w - 1, h - 1],
+                                         outline=(0, 0, 0), width=2)
+            mask = em.png_to_mask(im, size=256, ink_threshold=200)
+            _, _, x, y = em.letterbox_placement(w, h, 256)
+            nw, nh, _, _ = em.letterbox_placement(w, h, 256)
+            mx0, my0, mx1, my1 = bbox(mask)
+            for got, want in ((mx0, x), (my0, y),
+                              (mx1, x + nw), (my1, y + nh)):
+                self.assertLessEqual(abs(got - want), 2,
+                                     f"{w}x{h}: {mask.shape}")
 
 
 if __name__ == "__main__":

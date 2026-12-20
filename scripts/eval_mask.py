@@ -34,7 +34,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,28 +51,16 @@ XLINK_NS = "http://www.w3.org/1999/xlink"
 def _png_bytes_and_size(png):
     """Accept PNG bytes, a path, or a PIL Image -> (PNG bytes, width, height)."""
     if isinstance(png, Image.Image):
-        im = png
         buf = io.BytesIO()
-        im.save(buf, format="PNG")
-        return buf.getvalue(), im.size[0], im.size[1]
-    if isinstance(png, (bytes, bytearray, memoryview)):
-        data = bytes(png)
-        with Image.open(io.BytesIO(data)) as im:
-            size = im.size
-            if im.format == "PNG":
-                return data, size[0], size[1]
-        buf = io.BytesIO()
-        with Image.open(io.BytesIO(data)) as im:
-            im.save(buf, format="PNG")
-        return buf.getvalue(), size[0], size[1]
-    path = Path(png)
-    data = path.read_bytes()
+        png.save(buf, format="PNG")
+        return buf.getvalue(), png.size[0], png.size[1]
+    data = (bytes(png) if isinstance(png, (bytes, bytearray, memoryview))
+            else Path(png).read_bytes())
     with Image.open(io.BytesIO(data)) as im:
         size = im.size
         if im.format == "PNG":
             return data, size[0], size[1]
-    buf = io.BytesIO()
-    with Image.open(io.BytesIO(data)) as im:
+        buf = io.BytesIO()
         im.save(buf, format="PNG")
     return buf.getvalue(), size[0], size[1]
 
@@ -107,7 +94,6 @@ def png_to_mask(png, size=SIZE, ink_threshold=INK_THRESHOLD):
     if size <= 0:
         raise ValueError(f"size must be positive, got {size!r}")
     data, width, height = _png_bytes_and_size(png)
-    letterbox_placement(width, height, size)  # validates the dimensions too
     uri = "data:image/png;base64," + base64.b64encode(data).decode("ascii")
     svg = (f'<svg xmlns="{SVG_NS}" xmlns:xlink="{XLINK_NS}" '
            f'viewBox="0 0 {width} {height}">'
@@ -116,11 +102,15 @@ def png_to_mask(png, size=SIZE, ink_threshold=INK_THRESHOLD):
     return eval_render.svg_to_mask(svg, size, ink_threshold)
 
 
+def _masks(svg_text, png, size, ink_threshold):
+    return (eval_render.svg_to_mask(svg_text, size, ink_threshold),
+            png_to_mask(png, size, ink_threshold))
+
+
 def svg_png_line_f1(svg_text, png, size=SIZE, tol=TOL,
                     ink_threshold=INK_THRESHOLD):
     """Distance-tolerant line F1 between an SVG render and a PNG raster."""
-    svg_mask = eval_render.svg_to_mask(svg_text, size, ink_threshold)
-    png_mask = png_to_mask(png, size, ink_threshold)
+    svg_mask, png_mask = _masks(svg_text, png, size, ink_threshold)
     return float(eval_render.line_f1(svg_mask, png_mask, tol))
 
 
@@ -135,9 +125,8 @@ def main():
     args = ap.parse_args()
     svg_text = Path(args.svg).read_text(encoding="utf-8")
     png_bytes = Path(args.png).read_bytes()
-    svg_mask = eval_render.svg_to_mask(svg_text, args.size,
-                                       args.ink_threshold)
-    png_mask = png_to_mask(png_bytes, args.size, args.ink_threshold)
+    svg_mask, png_mask = _masks(svg_text, png_bytes, args.size,
+                                args.ink_threshold)
     payload = {
         "schema": SCHEMA,
         "svg": str(args.svg),
