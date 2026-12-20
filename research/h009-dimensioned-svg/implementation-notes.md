@@ -48,3 +48,13 @@
 - 魔搭免费 GPU 的剩余额度与免费池（12-17 记 31 h）。
 - 评审 harness（codex / opencode）本次会话的可用性。
 - 单件 GPU 耗时（估计 60–150 s / 件，冒烟后校准）。
+
+## GPU 执行记录（2026-12-20，魔搭免费 24GB GPU）
+
+- 实例：魔搭 Notebook 免费 24GB GPU（NVIDIA A10；torch 2.13.0+cu130 / transformers 4.46.3 / modelscope 1.40.1 / Python 3.12.13）；模型加载只认本地快照 `/mnt/workspace/.cache/modelscope/models/baidu--Unlimited-SVG/snapshots/master`（`model_source=local-snapshot`，18 文件 SHA-256 在 `env.json`）。
+- 浏览器操作（ego-browser）：在「我的Notebook」页启动 24GB GPU 行（两次滑块验证交 Sato 完成；第一次误落到 CPU 行，已关闭再启 GPU）；进入 Code IDE → 终端 → 右键资源管理器 `上传…` 传 bundle zip → `sha256sum` 对 `bundle.json`（一致）→ 解压到干净 `bundle/` → `python -B` 运行。
+- 冒烟 3 件：`status=ok` 3/3（545/396/395 tokens；17.9/11.2/11.1 s）；本地 `h009_score.py --layers smoke` → `renderable=1.0`（K2 通过）；r=33.2 tokens/s → T_full=1.76 h ≤ 9 h → 全量计划（L1 100 / L2 20；未触发缩规模）。
+- 全量：`nohup python -B bundle/h009_modelscope_infer.py --bundle bundle --out /mnt/workspace/usvg-h009/out --layers L1,L2 > run.log 2>&1 &`（PID 7174，`out/pid` 写入）；heartbeat 持续更新；120/120 `ok`、empty/timeout/error 0、hit_token_limit 0；wall 2,108.3 s（≈35.1 min）；模型加载 69.7 s、摘要 6.4 s；L1 生成 p50 16.8 s / p95 25.9 s，L2 p50 20.7 s / p95 32.5 s。
+- 取回：终端 `zip -qr usvg-h009-results.zip out/gen out/rows.jsonl out/env.json out/summary.json out/heartbeat.json`（204,794 B）→ IDE 资源管理器右键 `下载…` → 本地 `_tmp/20261219-issue32/modelscope/usvg-h009-results.zip`。
+- 本地评分：`h009_score.py --subset data/draftforge-subset --gen-dir <unzip>/out/gen --layers L1,L2 --out docs/experiments/exp003-dimensioned-baseline/scores.json` → **verdict `uncertain`**（A 0.863329 / B 0.97561）。`missing_reasons` 为空；`inference_env.limits {"L1":0,"L2":0}` 与计划 (100,20) 相符。
+- 操作偏差：无（未改判据、未改冻结文件、未触发白名单缩规模/停跑）。CPU 实例被误启动一次，已关闭；GPU 实例在结果取回后关闭。
