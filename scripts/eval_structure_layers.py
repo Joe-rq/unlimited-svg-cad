@@ -149,6 +149,17 @@ def _own_layer(el, tag):
     return None
 
 
+def _check_subtree_depth(el, depth):
+    stack = [(el, depth)]
+    while stack:
+        node, level = stack.pop()
+        if level > MAX_LAYER_DEPTH:
+            raise _TooDeep(
+                f"SVG nesting exceeds MAX_LAYER_DEPTH={MAX_LAYER_DEPTH}")
+        for child in list(node):
+            stack.append((child, level + 1))
+
+
 def _process(el, inherited, wanted, depth=0):
     """Return (filtered node or None, drawn-element counts over the source tree).
 
@@ -157,6 +168,7 @@ def _process(el, inherited, wanted, depth=0):
     iff its own effective layer is wanted, independent of any non-rendered
     children (title/desc/foreign metadata). A structural container (g/svg/a/
     switch) is kept only if it has kept children (empty containers pruned).
+    Tails of dropped children are re-attached so mixed text content survives.
     Raises _TooDeep past MAX_LAYER_DEPTH.
     """
     if depth > MAX_LAYER_DEPTH:
@@ -166,6 +178,7 @@ def _process(el, inherited, wanted, depth=0):
     if tag is None:  # foreign namespace metadata (inkscape:, sodipodi:, ...)
         return None, Counter()
     if tag in KEEP_TAGS:
+        _check_subtree_depth(el, depth)
         return (el if wanted is not None else None), Counter()
     layer = _own_layer(el, tag) or inherited
     children = list(el)
@@ -176,24 +189,39 @@ def _process(el, inherited, wanted, depth=0):
         if not children:
             return el, counts
         new = ET.Element(el.tag, dict(el.attrib))
-        new.text = el.text
         new.tail = el.tail
+        leading = el.text or ""
+        last = None
         for child in children:
             kept, _ = _process(child, layer, wanted, depth + 1)
             if kept is not None:
                 new.append(kept)
+                last = kept
+            elif child.tail:
+                if last is not None:
+                    last.tail = (last.tail or "") + child.tail
+                else:
+                    leading += child.tail
+        new.text = leading
         return new, counts
     counts = Counter()
     kept_children = []
+    leading = el.text or ""
     for child in children:
         kept, sub = _process(child, layer, wanted, depth + 1)
         counts.update(sub)
         if kept is not None:
             kept_children.append(kept)
+        elif child.tail:
+            if kept_children:
+                prev = kept_children[-1]
+                prev.tail = (prev.tail or "") + child.tail
+            else:
+                leading += child.tail
     if wanted is None or not kept_children:
         return None, counts
     new = ET.Element(el.tag, dict(el.attrib))
-    new.text = el.text
+    new.text = leading
     new.tail = el.tail
     for child in kept_children:
         new.append(child)
@@ -391,7 +419,7 @@ def select_layer(svg_text, mode="full"):
         return svg_text
     try:
         selected, _ = _filter_document(svg_text, mode)
-    except _TooDeep as exc:
+    except (_TooDeep, RecursionError) as exc:
         raise ValueError(str(exc)) from exc
     return selected
 
@@ -428,18 +456,35 @@ def evaluate_svg(svg_text, mode="full", name=None):
     _validate_mode(mode)
     if mode == "full":
         try:
+            root = ET.fromstring(svg_text)
+        except ET.ParseError:
+            report = es.evaluate_svg(svg_text, name=name)
+            block = _layer_block(mode, svg_text, svg_text, None,
+                                 filtered=False)
+            if report.get("parse_error"):
+                block["parse_error"] = report["parse_error"]
+            report["layer"] = block
+            return report
+        try:
+            counts = _normalize_counts(_process(root, None, None)[1])
+        except (_TooDeep, RecursionError) as exc:
+            report = _not_evaluable_report(svg_text, name, "xml_too_deep",
+                                           str(exc))
+            block = _layer_block(mode, svg_text, svg_text, None,
+                                 filtered=False)
+            block["parse_error"] = str(exc)
+            report["layer"] = block
+            return report
+        try:
             report = es.evaluate_svg(svg_text, name=name)
         except RecursionError as exc:
             report = _not_evaluable_report(svg_text, name, "xml_too_deep",
                                            str(exc))
-            report["layer"] = _layer_block(mode, svg_text, svg_text, None,
-                                           filtered=False)
+            block = _layer_block(mode, svg_text, svg_text, None,
+                                 filtered=False)
+            block["parse_error"] = str(exc)
+            report["layer"] = block
             return report
-        try:
-            counts = _normalize_counts(
-                _process(ET.fromstring(svg_text), None, None)[1])
-        except (ET.ParseError, _TooDeep):
-            counts = None
         block = _layer_block(mode, svg_text, svg_text, counts,
                              filtered=False)
         if report.get("parse_error"):
