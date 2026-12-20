@@ -80,11 +80,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import eval_render  # noqa: E402  (frozen line F1, only for the constructed blind-spot examples)
 import h006_ood_score as h6  # noqa: E402  (frozen h006 text recall, for the same examples)
 import h009_score as sc  # noqa: E402  (frozen #32 scoring helpers; read-only import)
+import h009_make_subset as ms  # noqa: E402  (sha256_bytes only)
 
 # ---- frozen constants (must match docs/experiments/exp004-dimension-metrics/README.md)
-FROZEN_ITEMS_SHA256 = "f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14"
-SIZE, TOL, INK = 512, 2.0, 200                       # eval_render line F1 canvas (same as #32)
-LAYERS = ("smoke", "L1", "L2")
+FROZEN_ITEMS_SHA256 = sc.FROZEN_ITEMS_SHA256        # frozen #32 subset hash (single source)
+SIZE, TOL, INK = sc.SIZE, sc.TOL, sc.INK             # eval_render line F1 canvas (same as #32)
+LAYERS = sc.LAYERS
 DIMENSION_KINDS = ("linear", "aligned", "diameter", "radius", "fillet", "angle", "chamfer")
 EXTRA_KINDS = ("label",)                              # diagnostic stratum, not in the main rate
 POS_TEXT_MULT = 2.0                                   # position tolerance: 2 × font size on canvas
@@ -93,7 +94,22 @@ LEN_REL_TOL = 0.02                                    # 2% of the annotated valu
 LEN_ABS_CANVAS_PX = 1.0                               # ... with a floor of 1 canvas px in mm
 ANGLE_REL_TOL = 0.02
 ANGLE_ABS_DEG = 0.5
-CANVAS = 512.0
+CANVAS = float(SIZE)
+FROZEN_RULES = {
+    "dimension_kinds": list(DIMENSION_KINDS),
+    "position_tolerance": "max(2 x reference font size on 512 canvas, 8 canvas px)",
+    "length_tolerance": "max(2% x annotated value, 1 canvas px in mm)",
+    "angle_tolerance": "max(2% x annotated value, 0.5 deg)",
+    "consistency_na": ["label (non-dimension)", "note (not drawn in view crop)",
+                       "3 texts without the declared number",
+                       "1 linear spanning a drawing break"],
+}
+BLIND_SPOT_F1_HIGH_ITEM = "conrod-2800076-d1__top"
+BLIND_SPOT_F1_LOW_ITEM = "shaft-800114-d1__section_A"
+GEOMETRY_SHIFT_FRAC = 0.20
+BLIND_F1_HIGH_MIN = 0.90
+BLIND_F1_LOW_MAX = 0.75
+EXP002_DIMS = 73
 
 NS = "{http://www.w3.org/2000/svg}"
 NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
@@ -319,7 +335,7 @@ def parse_path(d):
                 p1 = (x1 + (cx if rel else 0), y1 + (cy if rel else 0))
                 p2 = (x2 + (cx if rel else 0), y2 + (cy if rel else 0))
                 pts = sample_quad(p0, p1, p2)
-                _add_curve(curves, p0, p2, p1, pts)
+                _add_curve(curves, p0, p2, p1, False, pts)
                 if subpaths:
                     subpaths[-1].extend(pts[1:])
                 cx, cy = p2
@@ -330,7 +346,7 @@ def parse_path(d):
                 p2 = (x2 + (cx if rel else 0), y2 + (cy if rel else 0))
                 p3 = (x3 + (cx if rel else 0), y3 + (cy if rel else 0))
                 pts = sample_cubic(p0, p1, p2, p3)
-                _add_curve(curves, p0, p3, (p1, p2), pts)
+                _add_curve(curves, p0, p3, (p1, p2), True, pts)
                 if subpaths:
                     subpaths[-1].extend(pts[1:])
                 cx, cy = p3
@@ -344,14 +360,14 @@ def parse_path(d):
     return {"segs": segs, "arcs": arcs, "curves": curves, "samples": subpaths}
 
 
-def _add_curve(curves, p0, end, ctrl, pts):
+def _add_curve(curves, p0, end, ctrl, cubic, pts):
     """Accept a Bezier as an arc candidate when it is arc-like; tangent radius preferred."""
     chord = math.hypot(end[0] - p0[0], end[1] - p0[1])
     dev = max(math.hypot(p[0] - (p0[0] + end[0]) / 2, p[1] - (p0[1] + end[1]) / 2) for p in pts)
     if len(pts) < 4 or chord <= 0 or dev <= 0.02 * chord:
         return
-    ta = arc_from_bezier_control(p0, ctrl, end) if not isinstance(ctrl, tuple) or \
-        not isinstance(ctrl[0], tuple) else arc_from_bezier_control(p0, ctrl[0], ctrl[1], end)
+    ta = arc_from_bezier_control(p0, ctrl[0], ctrl[1], end) if cubic \
+        else arc_from_bezier_control(p0, ctrl, end)
     if ta:
         cx, cy, r = ta
         rms = math.sqrt(sum((math.hypot(p[0] - cx, p[1] - cy) - r) ** 2 for p in pts) / len(pts))
@@ -412,10 +428,16 @@ def canvas_root(vb):
     return (s, 0, 0, s, ox, oy)
 
 
+def svg_viewbox(root_or_svg):
+    """Parse viewBox from an Element or SVG text -> [minx, miny, w, h]."""
+    root = ET.fromstring(root_or_svg) if isinstance(root_or_svg, str) else root_or_svg
+    return [float(x) for x in (root.get("viewBox") or "0 0 1024 1024").split()]
+
+
 def parse_svg_geometry(svg_text, skip_dim=False):
     """All geometry primitives of an SVG in 512-canvas coordinates."""
     root = ET.fromstring(svg_text)
-    vb = [float(x) for x in (root.get("viewBox") or "0 0 1024 1024").split()]
+    vb = svg_viewbox(root)
     rm = canvas_root(vb)
     out = {"segments": [], "circles": [], "arcs": [], "curves": [], "subpaths": [],
            "root": root, "vb": vb, "rm": rm}
@@ -526,26 +548,29 @@ def polyline_circle_cands(geom, mm):
 
 
 def all_circle_cands(geom, mm):
-    """(cx, cy, r, pts_or_None, is_full_circle) candidates in canvas coordinates."""
-    cands = [(cx, cy, r, None, True) for (cx, cy, r) in geom["circles"]]
-    cands += [(cx, cy, r, pts, False) for (cx, cy, r, pts) in geom["arcs"]]
-    cands += [(cx, cy, r, pts, False) for (cx, cy, r, pts) in geom["curves"]]
-    cands += [(cx, cy, r, pts, False) for (cx, cy, r, pts) in polyline_circle_cands(geom, mm)]
+    """(cx, cy, r) circle/arc/curve candidates in canvas coordinates."""
+    cands = [(cx, cy, r) for (cx, cy, r) in geom["circles"]]
+    cands += [(cx, cy, r) for (cx, cy, r, pts) in geom["arcs"]]
+    cands += [(cx, cy, r) for (cx, cy, r, pts) in geom["curves"]]
+    cands += [(cx, cy, r) for (cx, cy, r, pts) in polyline_circle_cands(geom, mm)]
     return cands
 
 
 # =====================================================================  text fields & positions
-def text_numbers(text):
+def _norm_numeric(text):
+    """Upper-case, ×->X and collapse spaces around a decimal point (shared by canon/numbers/perturb)."""
     s = text.upper().replace("×", "X")
-    s = re.sub(r"(?<=\d)\s*\.\s*(?=\d)", ".", s)
-    return [float(x) for x in re.findall(r"\d+(?:\.\d+)?", s)]
+    return re.sub(r"(?<=\d)\s*\.\s*(?=\d)", ".", s)
+
+
+def text_numbers(text):
+    return [float(x) for x in re.findall(r"\d+(?:\.\d+)?", _norm_numeric(text))]
 
 
 def canon_fields(text):
     """Text -> the four compared fields (numbers, prefixes, units, tolerances)."""
-    s = text.upper().replace("×", "X").replace("–", "-").replace("—", "-").replace("−", "-")
+    s = _norm_numeric(text).replace("–", "-").replace("—", "-").replace("−", "-")
     s = s.replace("⌀", "Ø")
-    s = re.sub(r"(?<=\d)\s*\.\s*(?=\d)", ".", s)
     s = " ".join(s.split())
     nums, prefs, units, tols = [], [], [], []
     i, n = 0, len(s)
@@ -609,6 +634,23 @@ def text_visual_center(text, x, y, fs, anchor, tr):
     return ap(parse_tr(tr), x + dx, y + dy)
 
 
+def _text_line(el, rm, fs, anchor):
+    """One <text> element -> text/canon/visual-centre/fs_canvas (same estimator on both sides)."""
+    txt = "".join(el.itertext())
+    x, y = float(el.get("x", 0)), float(el.get("y", 0))
+    c = ap(rm, *text_visual_center(txt, x, y, fs, anchor, el.get("transform")))
+    return {"text": txt, "canon": canon_fields(txt), "cx": c[0], "cy": c[1],
+            "fs_canvas": fs * rm[0], "el": el}
+
+
+def _el_font_size(raw, default):
+    try:
+        fs = float(default if raw is None else raw)
+    except (TypeError, ValueError):
+        return float(default)
+    return fs if fs >= 1 else float(default)
+
+
 def parse_texts(root, rm):
     """All visible <text> elements in document order with inherited font-size / text-anchor."""
     out = []
@@ -622,17 +664,10 @@ def parse_texts(root, rm):
         if tag == "text":
             txt = "".join(el.itertext())
             if txt.strip():
-                x, y = float(el.get("x", 0)), float(el.get("y", 0))
-                try:
-                    fs = float(inh2.get("font-size", 16))
-                except ValueError:
-                    fs = 16.0
-                if fs < 1:
-                    fs = 16.0
-                anchor = inh2.get("text-anchor", "start")
-                c = ap(rm, *text_visual_center(txt, x, y, fs, anchor, el.get("transform")))
-                out.append({"text": txt, "canon": canon_fields(txt), "cx": c[0], "cy": c[1],
-                            "fs_canvas": fs * rm[0], "el": el, "parent": parent})
+                fs = _el_font_size(inh2.get("font-size"), 16)
+                line = _text_line(el, rm, fs, inh2.get("text-anchor", "start"))
+                line["parent"] = parent
+                out.append(line)
         for ch in el:
             walk(ch, inh2, el if tag == "text" else parent)
 
@@ -643,7 +678,7 @@ def parse_texts(root, rm):
 def reference_annotations(target_svg):
     """Drawn annotations in the target view group: list of {kind, id, el, lines:[{...}]}."""
     root = ET.fromstring(target_svg)
-    vb = [float(x) for x in root.get("viewBox").split()]
+    vb = svg_viewbox(root)
     rm = canvas_root(vb)
     out = []
     for g in root.iter(NS + "g"):
@@ -652,18 +687,9 @@ def reference_annotations(target_svg):
             continue
         lines = []
         for t in g.iter(NS + "text"):
-            txt = "".join(t.itertext())
-            if not txt.strip():
-                continue
-            x, y = float(t.get("x", 0)), float(t.get("y", 0))
-            try:
-                fs = float(t.get("font-size", 12))
-            except ValueError:
-                fs = 12.0
-            anchor = t.get("text-anchor", "start")
-            c = ap(rm, *text_visual_center(txt, x, y, fs, anchor, t.get("transform")))
-            lines.append({"text": txt, "canon": canon_fields(txt), "cx": c[0], "cy": c[1],
-                          "fs_canvas": fs * rm[0]})
+            if "".join(t.itertext()).strip():
+                lines.append(_text_line(t, rm, _el_font_size(t.get("font-size"), 12),
+                                        t.get("text-anchor", "start")))
         out.append({"kind": kind, "id": g.get("id"), "lines": lines, "el": g})
     return out, rm, vb
 
@@ -682,7 +708,7 @@ def match_texts(ref_lines, eval_texts):
     big = 1e6
     cost = [[big] * len(eval_texts) for _ in ref_lines]
     for i, rl in enumerate(ref_lines):
-        tol = max(POS_TEXT_MULT * rl["fs_canvas"], POS_MIN_PX)
+        tol = pos_tol(rl["fs_canvas"])
         for j, gt in enumerate(eval_texts):
             if gt["canon"] != rl["canon"]:
                 continue
@@ -720,96 +746,56 @@ def load_metas(data_dir, manifest_path, items):
         for did, raw in zip(tbl["id"].to_pylist(), tbl["meta"].to_pylist()):
             if did in ids:
                 metas[did] = json.loads(raw)
-    missing = sorted({did for did in need_ids(need) if did not in metas})
+    missing = sorted({did for ids in need.values() for did in ids if did not in metas})
     if missing:
         raise SystemExit(f"meta not found for {len(missing)} drawings, e.g. {missing[:3]}")
     return metas
 
 
-def need_ids(need):
-    for ids in need.values():
-        for d in ids:
-            yield d
-
-
-def item_scale(it, meta, target_svg):
-    """(mm per canvas px, rm, sc, vb, kx, ky, ppm) for a subset item."""
-    root = ET.fromstring(target_svg)
-    vb = [float(x) for x in root.get("viewBox").split()]
-    rm = canvas_root(vb)
+def item_scale(it, meta, vb, rm):
+    """(mm per canvas px, sc, kx, ky, ppm) for a subset item."""
     sc = rm[0]
-    x0, y0, x1, y1 = it["crop_box"]
     cw, ch = it["crop_wh"]
     kx, ky = cw / vb[2], ch / vb[3]
     v = [v for v in meta["views"] if v["name"] == it["view"]][0]
     ppm = v["px_per_mm"]
-    return math.sqrt((kx / (ppm * sc)) * (ky / (ppm * sc))), rm, sc, vb, kx, ky, ppm
+    return math.sqrt((kx / (ppm * sc)) * (ky / (ppm * sc))), sc, kx, ky, ppm
 
 
 def arrow_tips(group, rm):
+    """First point of each arrow subpath = the arrow tip (parse_path handles relative m too)."""
     tips = []
     for p in group.iter(NS + "path"):
         if (p.get("class") or "") == "arrow":
-            for sub in re.findall(r"M[^M]*", p.get("d") or ""):
-                nums = [float(x) for x in re.findall(NUM, sub)]
-                if len(nums) >= 2:
-                    tips.append(ap(rm, nums[0], nums[1]))
+            for sub in parse_path(p.get("d") or "")["samples"]:
+                if sub:
+                    tips.append(ap(rm, *sub[0]))
     return tips
-
-
-def group_text_center(group, rm):
-    ts = list(group.iter(NS + "text"))
-    if not ts:
-        return None
-    cxs, cys = [], []
-    for t in ts:
-        txt = "".join(t.itertext())
-        x, y = float(t.get("x", 0)), float(t.get("y", 0))
-        try:
-            fs = float(t.get("font-size", 12))
-        except ValueError:
-            fs = 12.0
-        anchor = t.get("text-anchor", "start")
-        q = ap(rm, *text_visual_center(txt, x, y, fs, anchor, t.get("transform")))
-        cxs.append(q[0])
-        cys.append(q[1])
-    return sum(cxs) / len(cxs), sum(cys) / len(cys)
 
 
 def feature_cands(T, mm, tip=None, tips=None, poly_cands=None):
     """Geometry circle/arc/curve candidates in target geometry with boundary distance (mm)."""
-    cands = []
+    probes = tips if tips is not None else [tip]
     if poly_cands is None:
         poly_cands = polyline_circle_cands(T, mm)
 
-    def bd_full(cx, cy, r):
-        if tips:
-            return max(abs(math.hypot(tp[0] - cx, tp[1] - cy) - r) * mm for tp in tips)
-        return abs(math.hypot(tip[0] - cx, tip[1] - cy) - r) * mm
+    def bd_circ(cx, cy, r):
+        return max(abs(math.hypot(p[0] - cx, p[1] - cy) - r) * mm for p in probes)
 
-    for (cx, cy, r) in T["circles"]:
-        cands.append((bd_full(cx, cy, r), cx, cy, r, None, True))
-    for (cx, cy, r, pts) in T["arcs"]:
-        if tips:
-            bd = max(abs(math.hypot(tp[0] - cx, tp[1] - cy) - r) * mm for tp in tips)
-        else:
-            bd = abs(math.hypot(tip[0] - cx, tip[1] - cy) - r) * mm
-        cands.append((bd, cx, cy, r, pts, False))
-    for (cx, cy, r, pts) in T["curves"]:
-        if tips:
-            bd = max(pt_poly_dist(tp, pts) * mm for tp in tips)
-        else:
-            bd = pt_poly_dist(tip, pts) * mm
-        cands.append((bd, cx, cy, r, pts, False))
-    for (cx, cy, r, pts) in poly_cands:
-        cands.append((bd_full(cx, cy, r), cx, cy, r, pts, False))
+    def bd_poly(pts):
+        return max(pt_poly_dist(p, pts) * mm for p in probes)
+
+    cands = [(bd_circ(cx, cy, r), cx, cy, r, None, True) for (cx, cy, r) in T["circles"]]
+    cands += [(bd_circ(cx, cy, r), cx, cy, r, pts, False) for (cx, cy, r, pts) in T["arcs"]]
+    cands += [(bd_poly(pts), cx, cy, r, pts, False) for (cx, cy, r, pts) in T["curves"]]
+    cands += [(bd_circ(cx, cy, r), cx, cy, r, pts, False) for (cx, cy, r, pts) in poly_cands]
     return cands
 
 
 def build_specs(item, meta, target_svg):
     """Reference specs for all drawn annotations of one item (in target SVG group order)."""
     anns, rm, vb = reference_annotations(target_svg)
-    mm, rm2, sc, vb2, kx, ky, ppm = item_scale(item, meta, target_svg)
+    mm, sc, kx, ky, ppm = item_scale(item, meta, vb, rm)
     T = parse_svg_geometry(target_svg, skip_dim=True)
     poly_T = polyline_circle_cands(T, mm)
     meta_by_id = {a["id"]: a for a in (meta.get("annotations") or [])
@@ -826,24 +812,21 @@ def build_specs(item, meta, target_svg):
         gtxt = " ".join(ln["text"] for ln in ann["lines"])
         gnums = text_numbers(gtxt)
         has_num = isinstance(val, (int, float)) and not isinstance(val, bool) and \
-            any(abs(n - float(val)) <= max(1e-6, 0.005 * abs(float(val))) for n in gnums)
-        spec = {"kind": kind, "id": gid, "value": val, "meta_text": a.get("text", ""),
-                "tips": tips, "text_center": group_text_center(grp, rm), "mm": mm,
-                "lines": ann["lines"], "consistency_na": (kind not in DIMENSION_KINDS) or not has_num}
+            any(value_matches(n, val) for n in gnums)
+        spec = {"kind": kind, "id": gid, "value": val, "mm": mm, "lines": ann["lines"],
+                "consistency_na": (kind not in DIMENSION_KINDS) or not has_num,
+                "value_line": None, "value_index": None}
         if kind not in DIMENSION_KINDS:
             spec["na_reason"] = "non_dimension" if kind == "label" else "non_numeric_text"
             specs.append(spec)
             continue
         if not has_num:
             spec["na_reason"] = "non_numeric_text"
-            spec["value_line"], spec["value_index"] = None, None
         else:
             # first text line carrying the declared value; its numeric index in that line
-            spec["value_line"], spec["value_index"] = None, None
             for li, ln in enumerate(ann["lines"]):
-                nums = ln["canon"][0]
-                for ni, x in enumerate(nums):
-                    if abs(x - float(val)) <= max(1e-6, 0.005 * abs(float(val))):
+                for ni, x in enumerate(ln["canon"][0]):
+                    if value_matches(x, val):
                         spec["value_line"], spec["value_index"] = li, ni
                         break
                 if spec["value_line"] is not None:
@@ -853,7 +836,6 @@ def build_specs(item, meta, target_svg):
 
         if kind in ("linear", "aligned") and len(tips) == 2:
             spec["p1"], spec["p2"] = tips
-            spec["break_excluded"] = False
             brk = (meta.get("drawing") or {}).get("break")
             if brk:
                 pts_px = []
@@ -866,55 +848,42 @@ def build_specs(item, meta, target_svg):
                 if xp and abs(pts_px[0][1] - pts_px[1][1]) < abs(pts_px[0][0] - pts_px[1][0]):
                     lo, hi = sorted([pts_px[0][0], pts_px[1][0]])
                     if lo < min(xp) and hi > max(xp):
-                        spec["break_excluded"] = True
                         spec["consistency_na"] = True
                         spec["na_reason"] = "broken_span"
-        elif kind in ("diameter", "radius", "fillet", "chamfer"):
-            if kind == "diameter" and len(tips) == 2:
-                cands = feature_cands(T, mm, tips=tips, poly_cands=poly_T)
-                near = [c for c in cands if c[0] <= max(0.02 * float(val), 0.5)]
-                if near:
-                    match = [c for c in near if abs(2 * c[3] * mm - float(val)) <= max(0.05 * float(val), 1.0)]
-                    pick = min(match or near, key=lambda c: c[0])
-                    spec["mode"] = "circle"
-                    spec["two_arrow"] = True
-                    spec["ref_center"] = (pick[1], pick[2])
-                    spec["ref_radius"] = pick[3]
-                    thr = max(2.0, 0.05 * float(val))
-                    spec["ref_family"] = [c[3] for c in cands
-                                          if math.hypot(c[1] - pick[1], c[2] - pick[2]) * mm <= 1.0
-                                          and c[0] <= thr]
-                else:
-                    spec["mode"] = "span"
-                    spec["p1"], spec["p2"] = tips[0], tips[1]
-            elif len(tips) == 1:
+        elif kind == "chamfer":
+            if len(tips) == 1:
                 tip = tips[0]
-                spec["tip"] = tip
+                best = None
+                for sg in T["segments"]:
+                    d = seg_dist(tip, sg["p1"], sg["p2"]) * mm
+                    L = math.hypot(sg["p2"][0] - sg["p1"][0], sg["p2"][1] - sg["p1"][1]) * mm
+                    if best is None or d < best[0] - 1e-9 or (abs(d - best[0]) < 1e-9 and L > best[1]):
+                        best = (d, sg["p1"], sg["p2"], L)
+                if best:
+                    spec["ref_edge"] = best[1:3]
+        elif kind == "diameter" and len(tips) == 2:
+            cands = feature_cands(T, mm, tips=tips, poly_cands=poly_T)
+            near = [c for c in cands if c[0] <= max(0.02 * float(val), 0.5)]
+            if near:
+                match = [c for c in near if abs(2 * c[3] * mm - float(val)) <= max(0.05 * float(val), 1.0)]
+                pick = min(match or near, key=lambda c: c[0])
                 spec["mode"] = "circle"
-                cands = feature_cands(T, mm, tip=tip, poly_cands=poly_T)
-                if cands:
-                    nearc = [c for c in cands if c[0] <= max(1.0, 0.1 * float(val))]
-                    if kind == "diameter":
-                        match = [c for c in nearc if abs(2 * c[3] * mm - float(val)) <= max(0.05 * float(val), 1.0)]
-                    else:
-                        match = [c for c in nearc if abs(c[3] * mm - float(val)) <= max(0.05 * float(val), 1.0)]
-                    pick = min(match, key=lambda c: c[0]) if match else \
-                        (min(nearc, key=lambda c: c[0]) if nearc else min(cands, key=lambda c: c[0]))
-                    spec["ref_center"] = (pick[1], pick[2])
-                    spec["ref_radius"] = pick[3]
-                    thr = max(2.0, 0.08 * float(val))
-                    spec["ref_family"] = [c[3] for c in cands
-                                          if math.hypot(c[1] - pick[1], c[2] - pick[2]) * mm <= 1.0
-                                          and c[0] <= thr]
-                if kind == "chamfer":
-                    best = None
-                    for sg in T["segments"]:
-                        d = seg_dist(tip, sg["p1"], sg["p2"]) * mm
-                        L = math.hypot(sg["p2"][0] - sg["p1"][0], sg["p2"][1] - sg["p1"][1]) * mm
-                        if best is None or d < best[0] - 1e-9 or (abs(d - best[0]) < 1e-9 and L > best[1]):
-                            best = (d, sg["p1"], sg["p2"], L)
-                    if best:
-                        spec["ref_edge"] = best[1:3]
+                spec["ref_center"] = (pick[1], pick[2])
+                spec["ref_radius"] = pick[3]
+            else:
+                spec["mode"] = "span"
+                spec["p1"], spec["p2"] = tips[0], tips[1]
+        elif kind in ("diameter", "radius", "fillet") and len(tips) == 1:
+            cands = feature_cands(T, mm, tip=tips[0], poly_cands=poly_T)
+            spec["mode"] = "circle"
+            if cands:
+                nearc = [c for c in cands if c[0] <= max(1.0, 0.1 * float(val))]
+                mult = 2 if kind == "diameter" else 1
+                match = [c for c in nearc if abs(mult * c[3] * mm - float(val)) <= max(0.05 * float(val), 1.0)]
+                pick = min(match, key=lambda c: c[0]) if match else \
+                    (min(nearc, key=lambda c: c[0]) if nearc else min(cands, key=lambda c: c[0]))
+                spec["ref_center"] = (pick[1], pick[2])
+                spec["ref_radius"] = pick[3]
         elif kind == "angle":
             arcs = []
             for p in grp.iter(NS + "path"):
@@ -939,6 +908,14 @@ def len_tol(value, mm):
 
 def angle_tol(value):
     return max(ANGLE_REL_TOL * abs(value), ANGLE_ABS_DEG)
+
+
+def pos_tol(fs_canvas):
+    return max(POS_TEXT_MULT * fs_canvas, POS_MIN_PX)
+
+
+def value_matches(n, value):
+    return abs(n - float(value)) <= max(1e-6, 0.005 * abs(float(value)))
 
 
 def measure_linear(spec, geom, mm):
@@ -1046,7 +1023,6 @@ def measure_circle_feature(spec, geom, mm, kind, cands=None):
     ref_r = spec.get("ref_radius")
     if not ref_center or ref_r is None:
         return None, "no_ref"
-    ref_fam_mm = [r * mm for r in (spec.get("ref_family") or [ref_r])]
     ref_r_mm = ref_r * mm
     if cands is None:
         cands = all_circle_cands(geom, mm)
@@ -1054,20 +1030,20 @@ def measure_circle_feature(spec, geom, mm, kind, cands=None):
         return None, "no_gen"
     window = max(12.0, 0.5 * ref_r_mm)
     scored = []
-    for (cx, cy, r, pts, full) in cands:
+    for (cx, cy, r) in cands:
         dc = math.hypot(cx - ref_center[0], cy - ref_center[1]) * mm
         if dc > window:
             continue
         rmm = r * mm
         dr = abs(rmm - ref_r_mm)
-        scored.append((dr + 0.2 * dc, dc, dr, cx, cy, rmm, pts, full))
+        scored.append((dr + 0.2 * dc, dc, dr, cx, cy, rmm))
     if not scored:
         return None, "no_nearby"
     scored.sort(key=lambda z: z[0])
     best = scored[0]
     if kind == "diameter":
         bx, by = best[3], best[4]
-        fam = [2 * r * mm for (cx, cy, r, pts, full) in cands
+        fam = [2 * r * mm for (cx, cy, r) in cands
                if math.hypot(cx - bx, cy - by) * mm <= 1.0]
         return fam, f"dr={best[2]:.2f}"
     return best[5], f"dr={best[2]:.2f}"
@@ -1117,24 +1093,20 @@ def measure_angle(spec, geom, mm):
         dmin = min(seg_dist(v, q1, q2), seg_dist(pa, q1, q2), seg_dist(pb, q1, q2))
         if dmin * mm <= 4.0:
             segs.append(math.atan2(vy, vx))
+    au1, au2 = math.atan2(u1[1], u1[0]), math.atan2(u2[1], u2[0])
+
+    def ang_diff_deg(a, b):
+        d = abs(math.degrees(a - b)) % 180
+        return 180 - d if d > 90 else d
+
     best = None
     for i in range(len(segs)):
         for j in range(i + 1, len(segs)):
             a1, a2 = segs[i], segs[j]
-            diff = abs(math.degrees(a1 - a2)) % 180
-            if diff > 90:
-                diff = 180 - diff
-            da1 = abs(math.degrees(a1 - math.atan2(u1[1], u1[0]))) % 180
-            da1 = min(da1, 180 - da1)
-            da2 = abs(math.degrees(a2 - math.atan2(u2[1], u2[0]))) % 180
-            da2 = min(da2, 180 - da2)
-            db1 = abs(math.degrees(a1 - math.atan2(u2[1], u2[0]))) % 180
-            db1 = min(db1, 180 - db1)
-            db2 = abs(math.degrees(a2 - math.atan2(u1[1], u1[0]))) % 180
-            db2 = min(db2, 180 - db2)
-            score = min(da1 + da2, db1 + db2)
+            score = min(ang_diff_deg(a1, au1) + ang_diff_deg(a2, au2),
+                        ang_diff_deg(a1, au2) + ang_diff_deg(a2, au1))
             if best is None or score < best[0]:
-                best = (score, diff)
+                best = (score, ang_diff_deg(a1, a2))
     if best is None:
         return None, "no_geom"
     return best[1], "seg"
@@ -1157,11 +1129,14 @@ def annotated_value(spec, eval_texts, blocked=None):
     if same:
         gt = min(same, key=lambda g: math.hypot(g["cx"] - rl["cx"], g["cy"] - rl["cy"]))
     else:
-        tol = max(POS_TEXT_MULT * rl["fs_canvas"], POS_MIN_PX)
-        near = [(math.hypot(gt["cx"] - rl["cx"], gt["cy"] - rl["cy"]), gt)
-                for idx, gt in enumerate(eval_texts)
-                if idx not in blocked and
-                math.hypot(gt["cx"] - rl["cx"], gt["cy"] - rl["cy"]) <= tol]
+        tol = pos_tol(rl["fs_canvas"])
+        near = []
+        for ei, gt in enumerate(eval_texts):
+            if ei in blocked:
+                continue
+            d = math.hypot(gt["cx"] - rl["cx"], gt["cy"] - rl["cy"])
+            if d <= tol:
+                near.append((d, gt))
         if not near:
             return None, "no_text"
         near.sort(key=lambda z: z[0])
@@ -1178,23 +1153,23 @@ def score_consistency_one(spec, eval_geom, eval_texts, mm, cands=None, blocked=N
         return "na", None, None
     gv, why = annotated_value(spec, eval_texts, blocked=blocked)
     if gv is None:
-        return why if why in ("no_text", "no_value") else "no_value", None, None
+        return ("no_text" if why == "no_text" else "no_value"), None, None
     kind = spec["kind"]
     if kind in ("linear", "aligned") or (kind == "diameter" and spec.get("mode") == "span"):
-        measured, how = measure_linear(spec, eval_geom, mm)
+        measured, _ = measure_linear(spec, eval_geom, mm)
         ok = measured is not None and abs(measured - gv) <= len_tol(gv, mm)
     elif kind == "diameter":
-        fam, how = measure_circle_feature(spec, eval_geom, mm, "diameter", cands=cands)
+        fam, _ = measure_circle_feature(spec, eval_geom, mm, "diameter", cands=cands)
         measured = min(fam, key=lambda x: abs(x - gv)) if fam else None
         ok = fam is not None and any(abs(x - gv) <= len_tol(gv, mm) for x in fam)
     elif kind in ("radius", "fillet"):
-        measured, how = measure_circle_feature(spec, eval_geom, mm, kind, cands=cands)
+        measured, _ = measure_circle_feature(spec, eval_geom, mm, kind, cands=cands)
         ok = measured is not None and abs(measured - gv) <= len_tol(gv, mm)
     elif kind == "chamfer":
-        measured, how = measure_chamfer(spec, eval_geom, mm)
+        measured, _ = measure_chamfer(spec, eval_geom, mm)
         ok = measured is not None and abs(measured - gv) <= len_tol(gv, mm)
     elif kind == "angle":
-        measured, how = measure_angle(spec, eval_geom, mm)
+        measured, _ = measure_angle(spec, eval_geom, mm)
         ok = measured is not None and abs(measured - gv) <= angle_tol(gv)
     else:
         return "na", None, None
@@ -1203,27 +1178,24 @@ def score_consistency_one(spec, eval_geom, eval_texts, mm, cands=None, blocked=N
     return ("pass" if ok else "fail_geom"), measured, gv
 
 
-def score_item_dimensions(it, meta, target_svg, eval_svg, scale_mult=1.0,
-                          perturb=None):
+def score_item_dimensions(it, meta, target_svg, eval_svg, scale_mult=1.0, specs=None):
     """Score one item's drawn annotations against an evaluated SVG.
 
-    perturb (for --selftest): None or a callable(ref_annotations, eval_root, specs, meta,
-    target_svg) -> (eval_svg_or_text, extra) applied to the TARGET SVG; the reference specs
-    are always built from the UNPERTURBED target + meta."""
-    specs = build_specs(it, meta, target_svg)
+    `specs` may be prebuilt from (it, meta, target_svg) to avoid re-parsing the target when
+    scoring several perturbations of the same item."""
+    if specs is None:
+        specs = build_specs(it, meta, target_svg)
     mm = specs[0]["mm"] * scale_mult if specs else 1.0
     eval_texts = []
     eval_geom = None
     parse_error = False
+    circle_cands = []
     try:
         eval_geom = parse_svg_geometry(eval_svg)
-        eval_root = eval_geom["root"]
-        eval_texts = parse_texts(eval_root, eval_geom["rm"])
+        eval_texts = parse_texts(eval_geom["root"], eval_geom["rm"])
         circle_cands = all_circle_cands(eval_geom, mm)
     except (ET.ParseError, ValueError, TypeError):
         parse_error = True
-    if parse_error:
-        circle_cands = []
 
     # hit rate: one-to-one matching over all reference text lines (dimension + label)
     dim_refs = [s for s in specs if s["kind"] in DIMENSION_KINDS]
@@ -1239,10 +1211,9 @@ def score_item_dimensions(it, meta, target_svg, eval_svg, scale_mult=1.0,
                 flat.append((s["id"], li, ln))
         mapping = match_texts([x[2] for x in flat], eval_texts)
         blocked_by = {eidx: flat[ridx][0] for ridx, eidx in mapping.items()}
-        hit_by_line = {flat[i][0] + "|" + str(flat[i][1]): (i in mapping) for i in range(len(flat))}
+        hit_lines = {flat[i][:2] for i in mapping}
         for s in dim_refs + label_refs:
-            h = bool(s["lines"]) and all(hit_by_line.get(s["id"] + "|" + str(li), False)
-                                         for li in range(len(s["lines"])))
+            h = bool(s["lines"]) and all((s["id"], li) in hit_lines for li in range(len(s["lines"])))
             (hits if s["kind"] in DIMENSION_KINDS else label_hits)[s["id"]] = h
 
     # consistency
@@ -1257,99 +1228,94 @@ def score_item_dimensions(it, meta, target_svg, eval_svg, scale_mult=1.0,
         cons[s["id"]] = score_consistency_one(s, eval_geom, eval_texts, mm,
                                               cands=circle_cands, blocked=blocked)
 
-    # per-kind counters
-    hit_k = Counter()
-    cons_k = Counter()
+    # per-kind counters (the serialized nested dicts are the single source of truth)
+    hit_by_kind, cons_by_kind = {}, {}
     status_k = Counter()
     for s in dim_refs:
         k = s["kind"]
-        hit_k[(k, "n")] += 1
-        hit_k[(k, "hit" if hits[s["id"]] else "miss")] += 1
+        hb = hit_by_kind.setdefault(k, {"n": 0, "hit": 0})
+        hb["n"] += 1
+        hb["hit"] += 1 if hits[s["id"]] else 0
+        cb = cons_by_kind.setdefault(k, {"n": 0, "applicable": 0, "pass": 0, "na": 0})
         st = cons[s["id"]][0]
-        cons_k[(k, "n")] += 1
+        cb["n"] += 1
         if st == "na":
-            cons_k[(k, "na")] += 1
+            cb["na"] += 1
         else:
-            cons_k[(k, "applicable")] += 1
-            if st == "pass":
-                cons_k[(k, "pass")] += 1
+            cb["applicable"] += 1
+            cb["pass"] += 1 if st == "pass" else 0
         status_k[st] += 1
-    lab_n = lab_h = 0
-    for s in label_refs:
-        lab_n += 1
-        lab_h += 1 if label_hits[s["id"]] else 0
-
-    n_dim = len(dim_refs)
-    n_hit = sum(1 for s in dim_refs if hits[s["id"]])
-    applicable = sum(v for (k, t), v in cons_k.items() if t == "applicable")
-    passed = sum(v for (k, t), v in cons_k.items() if t == "pass")
-    na_counts = {s["id"]: s.get("na_reason", "na") for s in dim_refs if s.get("consistency_na")}
+    lab_n = len(label_refs)
+    lab_h = sum(1 for s in label_refs if label_hits[s["id"]])
     return {
-        "n_dims": n_dim, "dim_hit": n_hit,
+        "n_dims": len(dim_refs), "dim_hit": sum(v["hit"] for v in hit_by_kind.values()),
         "n_labels": lab_n, "label_hit": lab_h,
-        "consistency_applicable": applicable, "consistency_pass": passed,
-        "consistency_na": len(na_counts),
+        "consistency_applicable": sum(v["applicable"] for v in cons_by_kind.values()),
+        "consistency_pass": sum(v["pass"] for v in cons_by_kind.values()),
+        "consistency_na": sum(v["na"] for v in cons_by_kind.values()),
         "parse_error": parse_error,
-        "hit_by_kind": {k: {"n": hit_k[(k, "n")], "hit": hit_k[(k, "hit")]}
-                        for k in DIMENSION_KINDS if hit_k[(k, "n")]},
-        "consistency_by_kind": {
-            k: {"n": cons_k[(k, "n")], "applicable": cons_k[(k, "applicable")],
-                "pass": cons_k[(k, "pass")], "na": cons_k[(k, "na")]}
-            for k in DIMENSION_KINDS if cons_k[(k, "n")]},
+        "hit_by_kind": {k: v for k, v in hit_by_kind.items() if k in DIMENSION_KINDS},
+        "consistency_by_kind": {k: v for k, v in cons_by_kind.items() if k in DIMENSION_KINDS},
         "consistency_status": dict(status_k),
         "specs": specs, "hits": hits, "label_hits": label_hits, "cons": cons,
     }
 
 
+ROW_SUMMARY_KEYS = ("n_dims", "dim_hit", "n_labels", "label_hit", "consistency_applicable",
+                    "consistency_pass", "consistency_na", "parse_error",
+                    "hit_by_kind", "consistency_by_kind", "consistency_status")
+
+
+def row_summary(r):
+    return {k: r[k] for k in ROW_SUMMARY_KEYS}
+
+
 def aggregate_rows(rows):
-    """Sum counters over item rows into one summary dict."""
-    dim = Counter()
-    lab = [0, 0]
-    for r in rows:
-        for k, v in r["hit_by_kind"].items():
-            dim[(k, "n")] += v["n"]
-            dim[(k, "hit")] += v["hit"]
-        for k, v in r["consistency_by_kind"].items():
-            dim[(k, "cn")] += v["n"]
-            dim[(k, "app")] += v["applicable"]
-            dim[(k, "pass")] += v["pass"]
-            dim[(k, "na")] += v["na"]
-        lab[0] += r["n_labels"]
-        lab[1] += r["label_hit"]
-    n_dim = sum(dim[(k, "n")] for k in DIMENSION_KINDS)
-    n_hit = sum(dim[(k, "hit")] for k in DIMENSION_KINDS)
-    app = sum(dim[(k, "app")] for k in DIMENSION_KINDS)
-    passed = sum(dim[(k, "pass")] for k in DIMENSION_KINDS)
+    """Sum counters over item summary rows into one summary dict."""
+    hit, cons = {}, {}
     status = Counter()
     for r in rows:
+        for k, v in r["hit_by_kind"].items():
+            dst = hit.setdefault(k, {"n": 0, "hit": 0})
+            dst["n"] += v["n"]
+            dst["hit"] += v["hit"]
+        for k, v in r["consistency_by_kind"].items():
+            dst = cons.setdefault(k, {"n": 0, "applicable": 0, "pass": 0, "na": 0})
+            for f in ("n", "applicable", "pass", "na"):
+                dst[f] += v[f]
         status.update(r["consistency_status"])
+    n_dim = sum(v["n"] for v in hit.values())
+    n_hit = sum(v["hit"] for v in hit.values())
+    app = sum(v["applicable"] for v in cons.values())
+    passed = sum(v["pass"] for v in cons.values())
+    n_lab = sum(r["n_labels"] for r in rows)
+    n_lab_hit = sum(r["label_hit"] for r in rows)
     return {
         "n_items": len(rows),
         "n_dims": n_dim, "dim_hit": n_hit,
         "dim_hit_rate": round(n_hit / n_dim, 6) if n_dim else None,
-        "n_labels": lab[0], "label_hit": lab[1],
-        "label_hit_rate": round(lab[1] / lab[0], 6) if lab[0] else None,
+        "n_labels": n_lab, "label_hit": n_lab_hit,
+        "label_hit_rate": round(n_lab_hit / n_lab, 6) if n_lab else None,
         "consistency_applicable": app, "consistency_pass": passed,
         "consistency_rate": round(passed / app, 6) if app else None,
-        "consistency_na": sum(dim[(k, "na")] for k in DIMENSION_KINDS),
+        "consistency_na": sum(v["na"] for v in cons.values()),
         "consistency_status": dict(status),
         "parse_error_items": sum(1 for r in rows if r["parse_error"]),
-        "hit_by_kind": {k: {"n": dim[(k, "n")], "hit": dim[(k, "hit")],
-                            "rate": round(dim[(k, "hit")] / dim[(k, "n")], 6)}
-                        for k in DIMENSION_KINDS if dim[(k, "n")]},
+        "hit_by_kind": {k: {"n": v["n"], "hit": v["hit"],
+                            "rate": round(v["hit"] / v["n"], 6)}
+                        for k, v in hit.items() if k in DIMENSION_KINDS},
         "consistency_by_kind": {
-            k: {"n": dim[(k, "cn")], "applicable": dim[(k, "app")], "pass": dim[(k, "pass")],
-                "na": dim[(k, "na")],
-                "rate": round(dim[(k, "pass")] / dim[(k, "app")], 6) if dim[(k, "app")] else None}
-            for k in DIMENSION_KINDS if dim[(k, "cn")]},
+            k: {"n": v["n"], "applicable": v["applicable"], "pass": v["pass"],
+                "na": v["na"],
+                "rate": round(v["pass"] / v["applicable"], 6) if v["applicable"] else None}
+            for k, v in cons.items() if k in DIMENSION_KINDS},
     }
 
 
 # =====================================================================  perturbations & blind spots
 def _canon_numeric_positions(text):
     """(start, end, float) spans of numeric tokens after the same decimal normalization."""
-    s = text.upper().replace("×", "X")
-    norm = re.sub(r"(?<=\d)\s*\.\s*(?=\d)", ".", s)
+    norm = _norm_numeric(text)
     return [(m.start(), m.end(), float(m.group(0))) for m in re.finditer(r"\d+(?:\.\d+)?", norm)], norm
 
 
@@ -1360,36 +1326,57 @@ def _format_like(orig, value):
     return str(int(round(value)))
 
 
-def perturb_change_digit(target_svg, spec):
-    """Change the numeric token equal to the declared value by +1 (text only)."""
-    root = ET.fromstring(target_svg)
-    grp = [g for g in root.iter(NS + "g") if g.get("id") == spec["id"] and g.get("data-kind")][0]
-    texts = list(grp.iter(NS + "text"))
-    for t in texts:
-        raw = "".join(t.itertext())
-        spans, norm = _canon_numeric_positions(raw)
+def _annotation_group(root, gid):
+    return [g for g in root.iter(NS + "g") if g.get("id") == gid and g.get("data-kind")][0]
+
+
+def _set_text(t, new):
+    for ch in list(t):
+        t.remove(ch)
+    t.text = new
+
+
+def _bump_numbers(text, match_value=None):
+    """Rewrite numeric tokens (+max(1, 10%)): all of them, or the first token matching value."""
+    spans, norm = _canon_numeric_positions(text)
+    if not spans:
+        return None
+    delta = lambda v: v + max(1.0, 0.1 * abs(v))
+    if match_value is not None:
         for a, b, val in spans:
-            if abs(val - float(spec["value"])) <= max(1e-6, 0.005 * abs(float(spec["value"]))):
-                # rebuild element text from the normalized string up to the token, keeping
-                # the token in normalized form; other whitespace-normalized text is equivalent
-                delta = max(1.0, 0.1 * abs(val))
-                new = norm[:a] + _format_like(norm[a:b], val + delta) + norm[b:]
-                for ch in list(t):
-                    t.remove(ch)
-                t.text = new
-                return ET.tostring(root, encoding="unicode")
+            if value_matches(val, match_value):
+                return norm[:a] + _format_like(norm[a:b], delta(val)) + norm[b:]
+        return None
+    out, last = [], 0
+    for a, b, val in spans:
+        out.append(norm[last:a])
+        out.append(_format_like(norm[a:b], delta(val)))
+        last = b
+    out.append(norm[last:])
+    return "".join(out)
+
+
+def perturb_change_digit(target_svg, spec):
+    """Change the numeric token equal to the declared value by +max(1, 10%)."""
+    root = ET.fromstring(target_svg)
+    grp = _annotation_group(root, spec["id"])
+    for t in grp.iter(NS + "text"):
+        new = _bump_numbers("".join(t.itertext()), match_value=spec["value"])
+        if new is not None:
+            _set_text(t, new)
+            return ET.tostring(root, encoding="unicode")
     return None
 
 
-def perturb_move_text(target_svg, spec, item, meta, rm):
+def perturb_move_text(target_svg, spec):
     """Translate all text elements of the annotation by 5 x position tolerance (+x)."""
     root = ET.fromstring(target_svg)
-    grp = [g for g in root.iter(NS + "g") if g.get("id") == spec["id"] and g.get("data-kind")][0]
+    rm = canvas_root(svg_viewbox(root))
+    grp = _annotation_group(root, spec["id"])
     texts = list(grp.iter(NS + "text"))
     if not texts:
         return None
-    fs_canvas = max(ln["fs_canvas"] for ln in spec["lines"])
-    tol_px = max(POS_TEXT_MULT * fs_canvas, POS_MIN_PX)
+    tol_px = pos_tol(max(ln["fs_canvas"] for ln in spec["lines"]))
     dx = 5.0 * tol_px / rm[0]              # canvas px -> svg user units
     for t in texts:
         tr = t.get("transform")
@@ -1400,7 +1387,7 @@ def perturb_move_text(target_svg, spec, item, meta, rm):
 def perturb_swap_prefix(target_svg, spec):
     """Swap the first Ø <-> R prefix symbol in the annotation text."""
     root = ET.fromstring(target_svg)
-    grp = [g for g in root.iter(NS + "g") if g.get("id") == spec["id"] and g.get("data-kind")][0]
+    grp = _annotation_group(root, spec["id"])
     for t in grp.iter(NS + "text"):
         raw = "".join(t.itertext())
         new = None
@@ -1411,9 +1398,7 @@ def perturb_swap_prefix(target_svg, spec):
             if m:
                 new = raw[:m.start()] + "Ø" + raw[m.end():]
         if new is not None and new != raw:
-            for ch in list(t):
-                t.remove(ch)
-            t.text = new
+            _set_text(t, new)
             return ET.tostring(root, encoding="unicode")
     return None
 
@@ -1421,8 +1406,7 @@ def perturb_swap_prefix(target_svg, spec):
 def perturb_delete_dimension(target_svg, spec):
     root = ET.fromstring(target_svg)
     parent = {c: p for p in root.iter() for c in p}
-    grp = [g for g in root.iter(NS + "g") if g.get("id") == spec["id"] and g.get("data-kind")][0]
-    parent[grp].remove(grp)
+    parent[_annotation_group(root, spec["id"])].remove(_annotation_group(root, spec["id"]))
     return ET.tostring(root, encoding="unicode")
 
 
@@ -1430,7 +1414,7 @@ def perturb_geometry_only(target_svg, frac=0.15):
     """Translate the part-geometry layer (everything outside the dims group) by frac x view width.
     Dimension furniture (extension lines, arrows, labels) stays put."""
     root = ET.fromstring(target_svg)
-    vb = [float(x) for x in root.get("viewBox").split()]
+    vb = svg_viewbox(root)
     dx = frac * vb[2]
     moved = ET.Element(NS + "g", {"transform": f"translate({dx:.4f} 0)"})
     view = None
@@ -1450,25 +1434,15 @@ def perturb_geometry_only(target_svg, frac=0.15):
 
 
 def perturb_all_dimension_numbers(target_svg):
-    """Add +1 to every number inside every dimension annotation (blind-spot example 1)."""
+    """Apply the change_digit bump to every number inside every dimension annotation."""
     root = ET.fromstring(target_svg)
     for g in root.iter(NS + "g"):
         if not g.get("data-kind") or g.get("data-kind") == "label":
             continue
         for t in g.iter(NS + "text"):
-            raw = "".join(t.itertext())
-            spans, norm = _canon_numeric_positions(raw)
-            if not spans:
-                continue
-            out, last = [], 0
-            for a, b, val in spans:
-                out.append(norm[last:a])
-                out.append(_format_like(norm[a:b], val + max(1.0, 0.1 * abs(val))))
-                last = b
-            out.append(norm[last:])
-            for ch in list(t):
-                t.remove(ch)
-            t.text = "".join(out)
+            new = _bump_numbers("".join(t.itertext()))
+            if new is not None:
+                _set_text(t, new)
     return ET.tostring(root, encoding="unicode")
 
 
@@ -1494,7 +1468,7 @@ def _existing_metrics(gen_svg, target_svg):
 # =====================================================================  modes
 def load_items_and_check(subset_dir):
     items_bytes = (Path(subset_dir) / "items.jsonl").read_bytes()
-    sha = sc.ms.sha256_bytes(items_bytes)
+    sha = ms.sha256_bytes(items_bytes)
     if sha != FROZEN_ITEMS_SHA256:
         raise SystemExit(f"{subset_dir}/items.jsonl is not the frozen subset "
                          f"(sha256 {sha[:16]} != {FROZEN_ITEMS_SHA256[:16]})")
@@ -1526,29 +1500,14 @@ def mode_score(args, items, metas):
         if it["layer"] not in want:
             continue
         target_svg = (Path(args.subset) / it["target_file"]).read_text(encoding="utf-8")
-        gp = gen_dir / f"{it['item_id']}.svg"
-        if not gp.is_file():
-            ev = None
-        else:
-            try:
-                ev = gp.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
-                ev = None
-        r = score_item_dimensions(it, metas[it["drawing_id"]], target_svg,
-                                  ev if ev is not None else "")
-        row = {
-            "item_id": it["item_id"], "layer": it["layer"], "family": it["family"],
-            "view": it["view"], "projection": it["projection"], "view_kind": it["view_kind"],
-            "n_dims": r["n_dims"], "dim_hit": r["dim_hit"],
-            "n_labels": r["n_labels"], "label_hit": r["label_hit"],
-            "consistency_applicable": r["consistency_applicable"],
-            "consistency_pass": r["consistency_pass"],
-            "consistency_na": r["consistency_na"],
-            "parse_error": r["parse_error"],
-            "hit_by_kind": r["hit_by_kind"],
-            "consistency_by_kind": r["consistency_by_kind"],
-            "consistency_status": r["consistency_status"],
-        }
+        try:
+            ev = (gen_dir / f"{it['item_id']}.svg").read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            ev = ""
+        r = score_item_dimensions(it, metas[it["drawing_id"]], target_svg, ev)
+        row = {"item_id": it["item_id"], "layer": it["layer"], "family": it["family"],
+               "view": it["view"], "projection": it["projection"], "view_kind": it["view_kind"]}
+        row.update(row_summary(r))
         if baseline is not None:
             br = base_rows.get(it["item_id"])
             if br is None:
@@ -1575,15 +1534,7 @@ def mode_score(args, items, metas):
         "schema": "h009-dim-metrics-scores-v1",
         "subset": {"items_sha256": FROZEN_ITEMS_SHA256, "layers": sorted(want)},
         "gen_dir": str(gen_dir.name),
-        "frozen_rules": {
-            "dimension_kinds": list(DIMENSION_KINDS),
-            "position_tolerance": "max(2 x reference font size on 512 canvas, 8 canvas px)",
-            "length_tolerance": "max(2% x annotated value, 1 canvas px in mm)",
-            "angle_tolerance": "max(2% x annotated value, 0.5 deg)",
-            "consistency_na": ["label (non-dimension)", "note (not drawn in view crop)",
-                               "3 texts without the declared number",
-                               "1 linear spanning a drawing break"],
-        },
+        "frozen_rules": FROZEN_RULES,
         "baseline_scores": args.baseline_scores if baseline is not None else None,
         "layers": layers,
         "rows": rows,
@@ -1594,14 +1545,17 @@ def mode_score(args, items, metas):
 def mode_selftest(args, items, metas):
     # 1) truth self-check over ALL items: hit must be 1.0, consistency applicable all pass
     id_rows, id_details = [], []
+    truth_by_id, specs_by_id, svg_by_id = {}, {}, {}
     for it in items:
+        iid = it["item_id"]
+        meta = metas[it["drawing_id"]]
         target_svg = (Path(args.subset) / it["target_file"]).read_text(encoding="utf-8")
-        r = score_item_dimensions(it, metas[it["drawing_id"]], target_svg, target_svg)
-        id_rows.append({k: r[k] for k in ("n_dims", "dim_hit", "n_labels", "label_hit",
-                                          "consistency_applicable", "consistency_pass",
-                                          "consistency_na", "parse_error",
-                                          "hit_by_kind", "consistency_by_kind",
-                                          "consistency_status")})
+        specs = build_specs(it, meta, target_svg)
+        r = score_item_dimensions(it, meta, target_svg, target_svg, specs=specs)
+        truth_by_id[iid] = r
+        specs_by_id[iid] = specs
+        svg_by_id[iid] = target_svg
+        id_rows.append(row_summary(r))
         fails = []
         for s in r["specs"]:
             if s["kind"] in DIMENSION_KINDS:
@@ -1613,209 +1567,140 @@ def mode_selftest(args, items, metas):
             elif s["kind"] in EXTRA_KINDS and not r["label_hits"][s["id"]]:
                 fails.append(f"hit:{s['kind']}:{s['id']}")
         if fails:
-            id_details.append({"item_id": it["item_id"], "fails": fails})
+            id_details.append({"item_id": iid, "fails": fails})
     identity = aggregate_rows(id_rows)
     identity["all_items"] = True
     if identity["dim_hit"] != identity["n_dims"] or identity["label_hit"] != identity["n_labels"] \
             or identity["consistency_pass"] != identity["consistency_applicable"] or id_details:
-        raise SystemExit(f"truth self-check FAILED: {json.dumps({'identity': identity, 'details': id_details[:5]})}")
+        raise SystemExit(f"truth self-check FAILED: "
+                         f"{json.dumps({'identity': identity, 'details': id_details[:5]})}")
 
     # 2) perturbations on L1+L2 (one annotation per item per kind; scale acts on the whole item)
     test_items = [it for it in items if it["layer"] in ("L1", "L2")]
-    pert_rows = {k: [] for k in ("change_digit", "move_text", "swap_prefix",
-                                 "delete_dimension", "scale_change")}
-    targeted = {k: [] for k in pert_rows}
+    base_agg = aggregate_rows([truth_by_id[it["item_id"]] for it in test_items])
+    table = {}
+
+    def before_after(kind, det, agg, expect_hit, expect_cons):
+        ok, reasons = True, []
+        if expect_hit == "down":
+            if det is not None:
+                bad = [d for d in det if not (d["hit_before"] and not d["hit_after"])]
+                if bad:
+                    ok = False
+                    reasons.append(f"hit not dropped for {len(bad)}")
+            if not agg["dim_hit"] < base_agg["dim_hit"]:
+                ok = False
+                reasons.append("hit rate did not drop")
+        elif agg["dim_hit"] != base_agg["dim_hit"]:
+            ok = False
+            reasons.append("hit count changed unexpectedly")
+        if expect_cons == "down":
+            if det is not None:
+                bad = [d for d in det
+                       if not (d["cons_before"] == "pass" and d["cons_after"] != "pass")]
+                if bad:
+                    ok = False
+                    reasons.append(f"consistency not dropped for {len(bad)}")
+            if not (agg["consistency_rate"] is not None and base_agg["consistency_rate"] is not None
+                    and agg["consistency_rate"] < base_agg["consistency_rate"]):
+                ok = False
+                reasons.append("consistency rate did not drop")
+        elif agg["consistency_rate"] != base_agg["consistency_rate"]:
+            ok = False
+            reasons.append("consistency rate changed unexpectedly")
+        return {
+            "n_items": len(test_items), "annotations_targeted": len(det) if det is not None else None,
+            "aggregate_before": {k: base_agg[k] for k in
+                                 ("dim_hit_rate", "consistency_rate", "dim_hit",
+                                  "consistency_pass", "consistency_applicable")},
+            "aggregate_after": {k: agg[k] for k in
+                                ("dim_hit_rate", "consistency_rate", "dim_hit",
+                                 "consistency_pass", "consistency_applicable")},
+            "detections": det,
+            "expected": {"hit": expect_hit, "consistency": expect_cons},
+            "passed": ok, "reasons": reasons,
+        }
 
     def pick_spec(specs, pred):
-        for s in specs:
-            if s["kind"] in DIMENSION_KINDS and not s.get("consistency_na") and pred(s):
-                return s
-        return None
+        return next((x for x in specs if x["kind"] in DIMENSION_KINDS
+                     and not x.get("consistency_na") and pred(x)), None)
 
-    for it in test_items:
-        meta = metas[it["drawing_id"]]
-        target_svg = (Path(args.subset) / it["target_file"]).read_text(encoding="utf-8")
-        specs = build_specs(it, meta, target_svg)
-        rm = canvas_root([float(x) for x in target_svg.split('viewBox="')[1].split('"')[0].split()])
-        # identity row for this item (L1/L2 only)
-        base = score_item_dimensions(it, meta, target_svg, target_svg)
-        # change_digit
-        s = pick_spec(specs, lambda x: x["value_line"] is not None)
-        if s is not None:
-            ps = perturb_change_digit(target_svg, s)
-            if ps is not None:
-                r = score_item_dimensions(it, meta, target_svg, ps)
-                pert_rows["change_digit"].append(r)
-                targeted["change_digit"].append((it["item_id"], s["id"], base, r))
-        # move_text
-        s = pick_spec(specs, lambda x: True)
-        if s is not None:
-            ps = perturb_move_text(target_svg, s, it, meta, rm)
-            if ps is not None:
-                r = score_item_dimensions(it, meta, target_svg, ps)
-                pert_rows["move_text"].append(r)
-                targeted["move_text"].append((it["item_id"], s["id"], base, r))
-        # swap_prefix
-        s = pick_spec(specs, lambda x: x["value_line"] is not None and
-                      any(p in ("Ø", "R") for p in x["lines"][x["value_line"]]["canon"][1]))
-        if s is not None:
-            ps = perturb_swap_prefix(target_svg, s)
-            if ps is not None:
-                r = score_item_dimensions(it, meta, target_svg, ps)
-                pert_rows["swap_prefix"].append(r)
-                targeted["swap_prefix"].append((it["item_id"], s["id"], base, r))
-        # delete_dimension
-        s = pick_spec(specs, lambda x: True)
-        if s is not None:
-            ps = perturb_delete_dimension(target_svg, s)
-            r = score_item_dimensions(it, meta, target_svg, ps)
-            pert_rows["delete_dimension"].append(r)
-            targeted["delete_dimension"].append((it["item_id"], s["id"], base, r))
-        # scale_change x2 on the whole item
-        r2 = score_item_dimensions(it, meta, target_svg, target_svg, scale_mult=2.0)
-        pert_rows["scale_change"].append(r2)
-        targeted["scale_change"].append((it["item_id"], "*", base, r2))
+    single_defs = [
+        ("change_digit", lambda x: x["value_line"] is not None,
+         lambda svg, s: perturb_change_digit(svg, s), "down", "down"),
+        ("move_text", lambda x: True,
+         lambda svg, s: perturb_move_text(svg, s), "down", "unchanged"),
+        ("swap_prefix",
+         lambda x: x["value_line"] is not None and
+         any(p in ("Ø", "R") for p in x["lines"][x["value_line"]]["canon"][1]),
+         lambda svg, s: perturb_swap_prefix(svg, s), "down", "unchanged"),
+        ("delete_dimension", lambda x: True,
+         lambda svg, s: perturb_delete_dimension(svg, s), "down", "down"),
+    ]
+    for kind, pred, fn, exp_hit, exp_cons in single_defs:
+        perturbed, det = {}, []
+        for it in test_items:
+            iid = it["item_id"]
+            s = pick_spec(specs_by_id[iid], pred)
+            if s is None:
+                continue
+            ps = fn(svg_by_id[iid], s)
+            if ps is None:
+                continue
+            r = score_item_dimensions(it, metas[it["drawing_id"]], svg_by_id[iid], ps,
+                                      specs=specs_by_id[iid])
+            perturbed[iid] = r
+            b = truth_by_id[iid]
+            det.append({"item_id": iid, "spec_id": s["id"],
+                        "hit_before": b["hits"].get(s["id"]),
+                        "hit_after": r["hits"].get(s["id"]),
+                        "cons_before": b["cons"].get(s["id"], ("na",))[0],
+                        "cons_after": r["cons"].get(s["id"], ("na",))[0]})
+        rows = [perturbed.get(it["item_id"], truth_by_id[it["item_id"]]) for it in test_items]
+        table[kind] = before_after(kind, det, aggregate_rows(rows), exp_hit, exp_cons)
 
-    # aggregate: identity is the first half of each list? simpler recompute baseline list once
-    base_rows = [score_item_dimensions(it, metas[it["drawing_id"]],
-                                       (Path(args.subset) / it["target_file"]).read_text(encoding="utf-8"),
-                                       (Path(args.subset) / it["target_file"]).read_text(encoding="utf-8"))
-                 for it in test_items]
-    base_agg = aggregate_rows(base_rows)
-    table = {}
-    for kind in pert_rows:
-        perturbed_rows = pert_rows[kind]
-        det = []
-        if kind == "scale_change":
-            det = None
-        else:
-            for iid, sid, b, r in targeted[kind]:
-                det.append({"item_id": iid, "spec_id": sid,
-                            "hit_before": b["hits"].get(sid), "hit_after": r["hits"].get(sid),
-                            "cons_before": b["cons"].get(sid, ("na",))[0],
-                            "cons_after": r["cons"].get(sid, ("na",))[0]})
-        # aggregate over the perturbed set: combine identity for untargeted items + perturbed
-        targeted_ids = {t[0] for t in targeted[kind]}
-        rows = []
-        pidx = 0
-        for it, b in zip(test_items, base_rows):
-            if it["item_id"] in targeted_ids:
-                rows.append(perturbed_rows[pidx])
-                pidx += 1
-            else:
-                rows.append(b)
-        agg = aggregate_rows(rows)
-        entry = {"n_items": len(test_items), "annotations_targeted": len(targeted[kind]),
-                 "aggregate_before": {k: base_agg[k] for k in
-                                      ("dim_hit_rate", "consistency_rate", "dim_hit",
-                                       "consistency_pass", "consistency_applicable")},
-                 "aggregate_after": {k: agg[k] for k in
-                                     ("dim_hit_rate", "consistency_rate", "dim_hit",
-                                      "consistency_pass", "consistency_applicable")},
-                 "detections": det}
-        # expected direction checks
-        exp_hit_drop = kind in ("change_digit", "move_text", "swap_prefix", "delete_dimension")
-        exp_cons_drop = kind in ("change_digit", "delete_dimension")
-        ok = True
-        reasons = []
-        if exp_hit_drop:
-            undetected = [d for d in det if not (d["hit_before"] and not d["hit_after"])]
-            if undetected:
-                ok = False
-                reasons.append(f"hit not dropped for {len(undetected)}")
-        else:                                             # scale_change: hit unchanged
-            if agg["dim_hit"] != base_agg["dim_hit"]:
-                ok = False
-                reasons.append("scale_change altered hit count")
-        if exp_cons_drop:
-            undetected = [d for d in det if not (d["cons_before"] == "pass" and d["cons_after"] != "pass")]
-            if undetected:
-                ok = False
-                reasons.append(f"consistency not dropped for {len(undetected)}")
-        if kind in ("move_text", "swap_prefix"):
-            broken = [d for d in det if d["cons_before"] == "pass" and d["cons_after"] != "pass"]
-            if broken:
-                ok = False
-                reasons.append(f"consistency changed unexpectedly for {len(broken)}")
-        if kind == "scale_change":
-            if not (agg["consistency_rate"] is not None and base_agg["consistency_rate"] is not None and
-                    agg["consistency_rate"] < base_agg["consistency_rate"]):
-                ok = False
-                reasons.append("scale_change did not lower consistency")
-            if agg["dim_hit"] != base_agg["dim_hit"]:
-                ok = False
-                reasons.append("scale_change changed hit rate")
-        if kind == "change_digit":
-            if not (agg["dim_hit"] < base_agg["dim_hit"] and agg["consistency_rate"] < base_agg["consistency_rate"]):
-                ok = False
-                reasons.append("change_digit did not lower both rates")
-        if kind == "delete_dimension":
-            if not (agg["dim_hit"] < base_agg["dim_hit"] and agg["consistency_rate"] < base_agg["consistency_rate"]):
-                ok = False
-                reasons.append("delete_dimension did not lower both rates")
-        if kind == "move_text" and not (agg["dim_hit"] < base_agg["dim_hit"]):
-            ok = False
-            reasons.append("move_text did not lower hit rate")
-        if kind == "swap_prefix" and not (agg["dim_hit"] < base_agg["dim_hit"]):
-            ok = False
-            reasons.append("swap_prefix did not lower hit rate")
-        entry["expected"] = {"hit": "down" if exp_hit_drop else "unchanged",
-                             "consistency": "down" if (exp_cons_drop or kind == "scale_change") else "unchanged"}
-        entry["passed"] = ok
-        entry["reasons"] = reasons
-        table[kind] = entry
+    # scale_change x2 on the whole item: hit unchanged, consistency drops
+    rows = [score_item_dimensions(it, metas[it["drawing_id"]], svg_by_id[it["item_id"]],
+                                  svg_by_id[it["item_id"]], scale_mult=2.0,
+                                  specs=specs_by_id[it["item_id"]]) for it in test_items]
+    table["scale_change"] = before_after("scale_change", None, aggregate_rows(rows),
+                                         "unchanged", "down")
 
-    # 3) constructed blind-spot examples (fixed L1 items)
-    examples = {}
-    # (a) F1 high but dimensions wrong: all dimension numbers +1 on an annotation-rich item
-    ex1 = _find_item(test_items, args.blind_spot_f1_high_item)
-    tsvg = (Path(args.subset) / ex1["target_file"]).read_text(encoding="utf-8")
-    meta1 = metas[ex1["drawing_id"]]
-    bad_svg = perturb_all_dimension_numbers(tsvg)
-    r = score_item_dimensions(ex1, meta1, tsvg, bad_svg)
-    examples["f1_high_dims_wrong"] = {
-        "item_id": ex1["item_id"],
-        "construction": "every number in every dimension annotation += max(1, 10%)",
-        "existing": _existing_metrics(bad_svg, tsvg),
-        "dim_hit_rate": round(r["dim_hit"] / r["n_dims"], 6) if r["n_dims"] else None,
-        "consistency_rate": round(r["consistency_pass"] / r["consistency_applicable"], 6)
-        if r["consistency_applicable"] else None,
-        "n_dims": r["n_dims"], "consistency_applicable": r["consistency_applicable"],
-        "consistency_status": r["consistency_status"],
-    }
-    # (b) F1 low but dimensions all right: geometry layer translated, dims untouched
-    ex2 = _find_item(test_items, args.blind_spot_f1_low_item)
-    tsvg2 = (Path(args.subset) / ex2["target_file"]).read_text(encoding="utf-8")
-    meta2 = metas[ex2["drawing_id"]]
-    moved_svg = perturb_geometry_only(tsvg2, frac=args.geometry_shift_frac)
-    r2 = score_item_dimensions(ex2, meta2, tsvg2, moved_svg)
-    examples["f1_low_dims_right"] = {
-        "item_id": ex2["item_id"],
-        "construction": f"part-geometry layer translated by {args.geometry_shift_frac:.0%} of viewBox width; dimension furniture untouched",
-        "existing": _existing_metrics(moved_svg, tsvg2),
-        "dim_hit_rate": round(r2["dim_hit"] / r2["n_dims"], 6) if r2["n_dims"] else None,
-        "consistency_rate": round(r2["consistency_pass"] / r2["consistency_applicable"], 6)
-        if r2["consistency_applicable"] else None,
-        "n_dims": r2["n_dims"], "consistency_applicable": r2["consistency_applicable"],
-        "consistency_status": r2["consistency_status"],
-    }
-    if not (examples["f1_high_dims_wrong"]["existing"]["line_f1"] is not None and
-            examples["f1_high_dims_wrong"]["existing"]["line_f1"] >= 0.90 and
-            examples["f1_high_dims_wrong"]["dim_hit_rate"] == 0.0 and
-            examples["f1_high_dims_wrong"]["consistency_rate"] == 0.0):
-        raise SystemExit(f"blind-spot example (a) failed its purpose: {examples['f1_high_dims_wrong']}")
-    if not (examples["f1_low_dims_right"]["existing"]["line_f1"] is not None and
-            examples["f1_low_dims_right"]["existing"]["line_f1"] <= 0.75 and
-            examples["f1_low_dims_right"]["dim_hit_rate"] == 1.0 and
-            examples["f1_low_dims_right"]["consistency_rate"] == 1.0):
-        raise SystemExit(f"blind-spot example (b) failed its purpose: {examples['f1_low_dims_right']}")
+    # 3) constructed blind-spot examples (fixed L1 items, fixed shifts)
+    def example_entry(it, construction, eval_svg):
+        r = score_item_dimensions(it, metas[it["drawing_id"]], svg_by_id[it["item_id"]],
+                                  eval_svg, specs=specs_by_id[it["item_id"]])
+        return {
+            "item_id": it["item_id"], "construction": construction,
+            "existing": _existing_metrics(eval_svg, svg_by_id[it["item_id"]]),
+            "dim_hit_rate": round(r["dim_hit"] / r["n_dims"], 6) if r["n_dims"] else None,
+            "consistency_rate": round(r["consistency_pass"] / r["consistency_applicable"], 6)
+            if r["consistency_applicable"] else None,
+            "n_dims": r["n_dims"], "consistency_applicable": r["consistency_applicable"],
+            "consistency_status": r["consistency_status"],
+        }
 
-    # compact per-row data without raw SVG/text
+    ex1 = _find_item(test_items, BLIND_SPOT_F1_HIGH_ITEM)
+    e1 = example_entry(ex1, "every number in every dimension annotation += max(1, 10%)",
+                       perturb_all_dimension_numbers(svg_by_id[ex1["item_id"]]))
+    ex2 = _find_item(test_items, BLIND_SPOT_F1_LOW_ITEM)
+    e2 = example_entry(
+        ex2,
+        f"part-geometry layer translated by {GEOMETRY_SHIFT_FRAC:.0%} of viewBox width; "
+        f"dimension furniture untouched",
+        perturb_geometry_only(svg_by_id[ex2["item_id"]], frac=GEOMETRY_SHIFT_FRAC))
+    examples = {"f1_high_dims_wrong": e1, "f1_low_dims_right": e2}
+    f1_1, f1_2 = e1["existing"]["line_f1"], e2["existing"]["line_f1"]
+    if not (f1_1 is not None and f1_1 >= BLIND_F1_HIGH_MIN and
+            e1["dim_hit_rate"] == 0.0 and e1["consistency_rate"] == 0.0):
+        raise SystemExit(f"blind-spot example (a) failed its purpose: {e1}")
+    if not (f1_2 is not None and f1_2 <= BLIND_F1_LOW_MAX and
+            e2["dim_hit_rate"] == 1.0 and e2["consistency_rate"] == 1.0):
+        raise SystemExit(f"blind-spot example (b) failed its purpose: {e2}")
+
     return {
         "schema": "h009-dim-ruler-selftest-v1",
-        "frozen_rules": {"position": "max(2 x font_size_canvas, 8 px)",
-                         "length": "max(2% x value, 1 canvas px in mm)",
-                         "angle": "max(2% x value, 0.5 deg)"},
+        "frozen_rules": FROZEN_RULES,
         "truth_self_check": identity,
         "perturbations": table,
         "blind_spots": examples,
@@ -1832,10 +1717,10 @@ def _find_item(items, item_id):
 def score_exp002_drawing(meta, svg):
     """Consistency check on one exp002 synthetic drawing (JSON annotations + layered SVG)."""
     geom = parse_svg_geometry(svg)
-    vb = [float(x) for x in svg.split('viewBox="')[1].split('"')[0].split()]
-    rm = canvas_root(vb)
+    rm = geom["rm"]
     scale = float(meta["scale"])
-    mm = (vb[2] / CANVAS) / scale          # actual mm per canvas px
+    mm = (geom["vb"][2] / CANVAS) / scale          # actual mm per canvas px
+    cands = all_circle_cands(geom, mm)
     views = {v["id"]: v for v in meta["views"]}
     ok = 0
     by_type = Counter()
@@ -1857,9 +1742,8 @@ def score_exp002_drawing(meta, svg):
             tip = ap(rm, *dim["p1"])
             rad = (dim["value_mm"] / 2) * scale * rm[0]
             spec = {"kind": "diameter", "id": dim["id"], "value": dim["value_mm"],
-                    "mode": "circle", "tips": [tip], "ref_center": rc,
-                    "ref_radius": rad, "ref_family": [rad], "mm": mm}
-            fam, _ = measure_circle_feature(spec, geom, mm, "diameter")
+                    "mode": "circle", "ref_center": rc, "ref_radius": rad, "mm": mm}
+            fam, _ = measure_circle_feature(spec, geom, mm, "diameter", cands=cands)
             good = fam is not None and any(abs(x - dim["value_mm"]) <= len_tol(dim["value_mm"], mm)
                                            for x in fam)
             by_type["diameter"] += 1
@@ -1885,8 +1769,8 @@ def mode_exp002(args):
         total += part_n
         by_type.update(part_types)
         rows.append({"part": meta.get("part"), "n_dims": part_n, "pass": part_ok})
-    if total != 73:
-        raise SystemExit(f"exp002 expected 73 dimensions, found {total}")
+    if total != EXP002_DIMS:
+        raise SystemExit(f"exp002 expected {EXP002_DIMS} dimensions, found {total}")
     if ok != total:
         raise SystemExit(f"exp002 consistency FAILED: {ok}/{total}; rows={rows}")
     return {"schema": "h009-dim-exp002-check-v1", "n_parts": len(rows), "n_dims": total,
@@ -1907,9 +1791,6 @@ def main():
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--exp002", action="store_true")
     ap.add_argument("--synth-dir", default=str(ROOT / "_tmp/20261219-exp002/synth"))
-    ap.add_argument("--blind-spot-f1-high-item", default="conrod-2800076-d1__top")
-    ap.add_argument("--blind-spot-f1-low-item", default="shaft-800114-d1__section_A")
-    ap.add_argument("--geometry-shift-frac", type=float, default=0.20)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     out = Path(args.out)
