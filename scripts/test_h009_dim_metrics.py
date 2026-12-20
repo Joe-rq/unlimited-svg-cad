@@ -21,7 +21,7 @@ import h009_dim_metrics as dm  # noqa: E402
 def make_target():
     """200x200 viewBox; svg unit = 0.5 mm (px_per_mm=2, crop 200 px).
 
-    linear 20 mm:  x=20..60 (40 units), extension lines at y=90
+    linear 20 mm:  part edges x=20 and x=60 (40 units = 20 mm), extension lines at y=90
     diameter 20 mm: circle centre (110,50) r=20, leader tip (130,50)
     radius 8 mm:   circle centre (50,120) r=16 drawn as two A arcs, tip (66,120)
     label "A" (non-dimension)
@@ -30,7 +30,7 @@ def make_target():
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">'
         '<g id="view-front" class="view">'
         '<g class="visible">'
-        '<path d="M20 40H140V100H20Z"/>'
+        '<path d="M20 40H60V100H20Z"/>'
         '<circle cx="110" cy="50" r="20"/>'
         '<path d="M66 120A16 16 0 1 1 34 120A16 16 0 1 1 66 120Z"/>'
         '</g>'
@@ -101,6 +101,24 @@ class CanonFieldsTests(unittest.TestCase):
     def test_qualifier_words_are_not_compared(self):
         # the four fields are numbers / prefixes / units / tolerances; words are qualifiers
         self.assertEqual(dm.canon_fields("Ø8 THRU"), dm.canon_fields("Ø8"))
+
+    def test_units_prefixes_and_count_tokens_are_compared(self):
+        self.assertNotEqual(dm.canon_fields("20 mm"), dm.canon_fields("20 cm"))
+        self.assertEqual(dm.canon_fields("20 mm"), dm.canon_fields("20mm"))
+        self.assertEqual(dm.canon_fields("20 mm"), dm.canon_fields("20 MM"))
+        self.assertNotEqual(dm.canon_fields("R FULL"), dm.canon_fields("FULL"))
+        self.assertEqual(dm.canon_fields("2×R2"), dm.canon_fields("2X R2"))
+        self.assertNotEqual(dm.canon_fields("2×R2"), dm.canon_fields("R2"))
+
+    def test_signed_prefix_and_exact_decimals(self):
+        self.assertNotEqual(dm.canon_fields("R−6"), dm.canon_fields("-6"))
+        self.assertNotEqual(dm.canon_fields("1.0000001"), dm.canon_fields("1.0000002"))
+        self.assertEqual(dm.canon_fields("R−6"), dm.canon_fields("R-6"))
+
+    def test_label_key_normalizes_typography_but_not_letters(self):
+        self.assertEqual(dm.label_key("A–A"), dm.label_key("A-A"))
+        self.assertEqual(dm.label_key("SCALE 2 : 1"), dm.label_key("SCALE 2:1"))
+        self.assertNotEqual(dm.label_key("A"), dm.label_key("Z"))
 
     def test_fit_and_plus_minus_tolerances(self):
         a = dm.canon_fields("Ø20 ±0.1")
@@ -203,6 +221,58 @@ class GeometryTests(unittest.TestCase):
                             100 for q in g["segments"]))
 
 
+    def test_paint_visibility_blank_and_hidden_circle(self):
+        # root fill=none stroke=none: nothing is painted -> no text/geometry credit
+        blank = make_target().replace('<svg ', '<svg fill="none" stroke="none" ', 1)
+        g = geom(blank)
+        self.assertEqual((len(g["segments"]), len(g["circles"]), len(g["arcs"])), (0, 0, 0))
+        rm = dm.canvas_root(dm.svg_viewbox(dm.ET.fromstring(blank)))
+        self.assertEqual(dm.parse_texts(dm.ET.fromstring(blank), rm), [])
+        r = dm.score_item_dimensions(make_item(), make_meta(), make_target(), blank)
+        self.assertEqual((r["dim_hit"], r["consistency_pass"]), (0, 0))
+        # hidden correct circle + visible wrong circle must not pass on the hidden one
+        wrong = make_target().replace(
+            '<circle cx="110" cy="50" r="20"/>',
+            '<circle cx="110" cy="50" r="20" display="none"/>'
+            '<circle cx="110" cy="50" r="24"/>')
+        r2 = dm.score_item_dimensions(make_item(), make_meta(), make_target(), wrong)
+        self.assertIn(r2["cons"]["d_d"][0], ("fail_geom", "no_geom"))
+
+    def test_no_viewbox_uses_root_viewport_or_svg_default(self):
+        g = dm.parse_svg_geometry('<svg width="200" height="100">'
+                                  '<circle cx="100" cy="50" r="10"/></svg>')
+        self.assertEqual(g["vb"], [0.0, 0.0, 200.0, 100.0])
+        cx, cy, r = g["circles"][0]
+        self.assertAlmostEqual(cx, 256.0, places=6)
+        self.assertAlmostEqual(cy, 256.0, places=6)
+        self.assertAlmostEqual(r, 10 * 512 / 200, places=6)
+        g2 = dm.parse_svg_geometry('<svg><circle cx="0" cy="0" r="1"/></svg>')
+        self.assertEqual(g2["vb"], [0.0, 0.0, 300.0, 150.0])
+
+    def test_nonuniform_transform_does_not_treat_ellipse_as_circle(self):
+        svg = ('<svg viewBox="0 0 100 100"><g transform="scale(1 0.5)">'
+               '<circle cx="50" cy="50" r="10"/>'
+               '<path d="M60 50A10 10 0 1 1 40 50A10 10 0 1 1 60 50Z"/>'
+               '</g></svg>')
+        g = geom(svg)
+        self.assertEqual(g["circles"], [])
+        self.assertEqual(g["arcs"], [])
+
+    def test_reference_inherits_ancestor_text_style(self):
+        svg = make_target().replace(
+            '<g class="dims">', '<g class="dims" font-size="20" text-anchor="middle">', 1).replace(
+            '<text x="40" y="84" font-size="10" text-anchor="middle">20</text>',
+            '<text x="40" y="84">20</text>')
+        anns, rm, _ = dm.reference_annotations(svg)
+        ref = next(a for a in anns if a["id"] == "d_w")["lines"][0]
+        eroot = dm.ET.fromstring(svg)
+        eval_lines = dm.parse_texts(eroot, rm)
+        ev = next(t for t in eval_lines if t["text"] == "20")
+        self.assertAlmostEqual(ref["fs_canvas"], ev["fs_canvas"], places=6)
+        self.assertAlmostEqual(ref["fs_canvas"], 20 * rm[0], places=6)
+        self.assertAlmostEqual(ref["cx"], ev["cx"], places=6)
+        self.assertAlmostEqual(ref["cy"], ev["cy"], places=6)
+
     def test_malformed_svg_inputs_raise_svg_parse_error(self):
         cases = [
             '<svg viewBox="0 0 100 100"><g transform="translate()">'
@@ -226,6 +296,13 @@ class GeometryTests(unittest.TestCase):
         with self.assertRaises(dm.SvgParseError):
             dm.parse_svg_geometry(svg)
 
+    def test_viewbox_commas_accepted_and_nondefault_aspect_ratio_rejected(self):
+        g = dm.parse_svg_geometry('<svg viewBox="0,0,200,100"><circle cx="100" cy="25" r="5"/></svg>')
+        self.assertEqual(len(g["circles"]), 1)
+        with self.assertRaises(dm.SvgParseError):
+            dm.parse_svg_geometry('<svg viewBox="0 0 200 100" preserveAspectRatio="none">'
+                                  '<circle cx="100" cy="25" r="5"/></svg>')
+
     def test_use_at_deep_xml_nesting_still_resolves(self):
         inner = ''.join('<g>' for _ in range(12)) + '<use href="#c"/>' + '</g>' * 12
         svg = ('<svg viewBox="0 0 100 100"><defs><circle id="c" cx="5" cy="5" r="2"/></defs>'
@@ -239,6 +316,24 @@ class GeometryTests(unittest.TestCase):
                                 '<line x1="0" y1="0" x2="1" y2="1"/></g></svg>')
         g = dm.parse_svg_geometry(dm.ET.tostring(root, encoding="unicode"))
         self.assertEqual(len(g["segments"]), 1)
+
+    def test_hidden_geometry_is_not_measured_and_bad_root_rejected(self):
+        svg = make_target().replace('<circle cx="110" cy="50" r="20"/>',
+                                    '<circle cx="110" cy="50" r="20" display="none"/>')
+        r = dm.score_item_dimensions(make_item(), make_meta(), make_target(), svg)
+        # d_d (leader on the circle) has no visible circle -> no near geometry
+        self.assertIn(r["cons"]["d_d"][0], ("no_geom", "fail_geom"))
+        with self.assertRaises(dm.SvgParseError):
+            dm.parse_svg_geometry(make_target().replace("<svg ", "<foo ", 1).replace("</svg>", "</foo>"))
+
+    def test_symbol_via_use_is_instantiated_and_cycles_fail(self):
+        sym = ('<svg viewBox="0 0 100 100"><defs><symbol id="s">'
+               '<circle cx="5" cy="5" r="2"/></symbol></defs><use href="#s"/></svg>')
+        self.assertEqual(len(dm.parse_svg_geometry(sym)["circles"]), 1)
+        cyc = ('<svg viewBox="0 0 100 100"><defs><g id="a"><use href="#b"/></g>'
+               '<g id="b"><use href="#a"/></g></defs><use href="#a"/></svg>')
+        with self.assertRaises(dm.SvgParseError):
+            dm.parse_svg_geometry(cyc)
 
     def test_non_finite_path_arc_is_svg_parse_error(self):
         svg = ('<svg viewBox="0 0 100 100">'
@@ -267,27 +362,36 @@ class MeasurementTests(unittest.TestCase):
         specs = dm.build_specs(make_item(), make_meta(), self.svg)
         self.specs = {s["id"]: s for s in specs}
 
-    def test_linear_measures_between_extension_lines(self):
-        # arrow-base edges sit near the reference line at t=4 units; exact extension lines win
-        m, how = dm.measure_linear(self.specs["d_w"], self.g, self.mm)
-        self.assertEqual(how, "ext")
+    def test_linear_measures_part_geometry_not_furniture(self):
+        part = dm.parse_svg_geometry(self.svg, skip_furniture=True)
+        m, how = dm.measure_linear_geometry(self.specs["d_w"], part, self.g, self.mm)
+        self.assertTrue(how.startswith("geometry:"))
         self.assertAlmostEqual(m, 20.0, places=6)
+        # the same extension/dimension furniture with no part outline cannot pass
+        furniture_only = ('<svg viewBox="0 0 200 200"><g class="dims">'
+                          '<path class="ext" d="M20 60L20 90M60 60L60 90"/>'
+                          '<path class="dim" d="M20 90L60 90"/></g></svg>')
+        m_none, _ = dm.measure_linear_geometry(self.specs["d_w"],
+                                               dm.parse_svg_geometry(furniture_only, skip_furniture=True),
+                                               geom(furniture_only), self.mm)
+        self.assertIsNone(m_none)
 
-    def test_linear_wrong_span_is_detected(self):
-        # extension lines at x=20 and x=70 (span 50 units = 25 mm) against a reference of 20 mm
-        svg = ('<svg viewBox="0 0 200 200"><g class="dims">'
-               '<path class="ext" d="M20 60L20 90M70 60L70 90"/>'
-               '<path class="dim" d="M20 90L70 90"/></g></svg>')
-        rm = dm.canvas_root([0, 0, 200, 200])
-        sp = {"p1": dm.ap(rm, 20, 90), "p2": dm.ap(rm, 60, 90)}
-        m, how = dm.measure_linear(sp, geom(svg), self.mm)
-        self.assertEqual(how, "ext")
-        self.assertAlmostEqual(m, 25.0, places=6)
+    def test_linear_wrong_part_span_is_detected(self):
+        wide = self.svg.replace('<path d="M20 40H60V100H20Z"/>', '<path d="M20 40H70V100H20Z"/>')
+        r = dm.score_item_dimensions(make_item(), make_meta(), self.svg, wide)
+        self.assertEqual(r["dim_hit"], 3)
+        self.assertNotEqual(r["cons"]["d_w"][0], "pass")
 
-    def test_linear_geometry_only_keeps_dimension_measure(self):
+    def test_linear_geometry_requires_part_geometry(self):
+        part = dm.parse_svg_geometry(self.svg, skip_furniture=True)
+        m, how = dm.measure_linear_geometry(self.specs["d_w"], part, self.g, self.mm)
+        self.assertTrue(how.startswith("geometry:"))
+        self.assertAlmostEqual(m, 20.0, places=6)
+        # moving the part while leaving the dimension furniture unchanged must NOT pass
         moved = dm.perturb_geometry_only(self.svg, frac=0.2)
-        m, _ = dm.measure_linear(self.specs["d_w"], geom(moved), self.mm)
-        self.assertAlmostEqual(m, 20.0, places=6)
+        p2 = dm.parse_svg_geometry(moved, skip_furniture=True)
+        m2, _ = dm.measure_linear_geometry(self.specs["d_w"], p2, geom(moved), self.mm)
+        self.assertTrue(m2 is None or abs(m2 - 20.0) > 1.0)
 
     def test_diameter_leader_measures_circle(self):
         fam, _ = dm.measure_circle_feature(self.specs["d_d"], self.g, self.mm, "diameter")
@@ -381,15 +485,26 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(r["consistency_status"].get("no_text"), 3)
 
     def test_non_numeric_text_is_consistency_na_but_hit_able(self):
-        svg = make_target().replace(">R8</text>", ">R FULL</text>")
+        svg = make_target().replace(">R8</text>", ">R TYPICAL</text>")
         meta = make_meta()
         for a in meta["annotations"]:
             if a["id"] == "d_r":
-                a["text"] = "R FULL"
+                a["text"] = "R TYPICAL"
         r = dm.score_item_dimensions(make_item(), meta, svg, svg)
         self.assertEqual((r["consistency_applicable"], r["consistency_pass"]), (2, 2))
         self.assertEqual(r["cons"]["d_r"][0], "na")
-        self.assertEqual(r["dim_hit"], 3)                  # "R FULL" matches its own reference text
+        self.assertEqual(r["dim_hit"], 3)                  # "R TYPICAL" matches its own reference text
+
+    def test_reference_value_mismatch_is_a_loud_error_not_na(self):
+        bad = make_target().replace('>20</text>', '>25</text>')
+        with self.assertRaises(ValueError):
+            dm.build_specs(make_item(), make_meta(), bad)
+
+    def test_geometry_linear_fails_when_outline_missing(self):
+        no_outline = make_target().replace('<path d="M20 40H60V100H20Z"/>', '')
+        r = self._score(no_outline)
+        self.assertEqual(r["dim_hit"], 3)                  # text/furniture untouched
+        self.assertIn(r["cons"]["d_w"][0], ("no_geom", "fail_geom"))
 
     def test_break_span_is_consistency_na(self):
         meta = make_meta()
@@ -412,7 +527,7 @@ class ScoreTests(unittest.TestCase):
 
     def test_non_finite_path_in_output_is_parse_error(self):
         bad = make_target().replace(
-            '<path d="M20 40H140V100H20Z"/>',
+            '<path d="M20 40H60V100H20Z"/>',
             '<path d="M20 40H140V100H20ZA10 10 1e999 0 1 60 60"/>')
         r = self._score(bad)
         self.assertTrue(r["parse_error"])
@@ -450,6 +565,36 @@ class ScoreTests(unittest.TestCase):
         self.assertFalse(r["hits"]["d_w"])
         self.assertEqual(r["cons"]["d_w"][0], "no_text")
 
+    def test_label_text_change_misses(self):
+        svg = make_target().replace('>A</text>', '>Z</text>')
+        r = self._score(svg)
+        self.assertEqual((r["n_labels"], r["label_hit"]), (1, 0))
+
+    def test_missing_declared_slot_is_no_value(self):
+        # reference "M6 Ø20": declared value 20 is slot 1 (after prefix number 6)
+        svg = make_target().replace(
+            '<text x="40" y="84" font-size="10" text-anchor="middle">20</text>',
+            '<text x="40" y="84" font-size="10" text-anchor="middle">M6 Ø20</text>')
+        meta = make_meta()
+        for a in meta["annotations"]:
+            if a["id"] == "d_w":
+                a["text"] = "M6 Ø20"
+        specs = dm.build_specs(make_item(), meta, svg)
+        dw = next(s for s in specs if s["id"] == "d_w")
+        self.assertEqual((dw["value_line"], dw["value_index"]), (0, 1))
+        # evaluated text keeps only "M6" -> slot 1 missing -> fail, not pass
+        bad = svg.replace("M6 Ø20</text>", "M6</text>")
+        r = dm.score_item_dimensions(make_item(), meta, svg, bad, specs=specs)
+        self.assertEqual(r["cons"]["d_w"][0], "no_value")
+
+    def test_baseline_output_manifest_is_verified(self):
+        man = {"svg_sha256": {"x": dm.ms.sha256_bytes(b"<svg/>")}}
+        dm.verify_baseline_output("x", b"<svg/>", man)
+        with self.assertRaises(SystemExit):
+            dm.verify_baseline_output("x", b"<svg />", man)
+        with self.assertRaises(SystemExit):
+            dm.verify_baseline_output("y", b"<svg/>", man)
+
     def test_target_hash_is_verified(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
@@ -485,6 +630,17 @@ class ScoreTests(unittest.TestCase):
             self.assertEqual(out.read_text(encoding="utf-8"), before)
             self.assertEqual([p.name for p in Path(td).iterdir()], ["x.json"])
 
+    def test_one_moved_text_cannot_be_borrowed_by_two_reference_annotations(self):
+        lines = [{"text": "20", "canon": dm.canon_fields("20"), "label_key": dm.label_key("20"),
+                  "cx": 100.0, "cy": 100.0, "fs_canvas": 10.0}]
+        specs = [{"kind": "linear", "id": "a", "value_line": 0, "value_index": 0,
+                  "lines": lines}, {"kind": "linear", "id": "b", "value_line": 0,
+                                    "value_index": 0, "lines": lines}]
+        eval_texts = [{"text": "20", "canon": dm.canon_fields("20"), "label_key": dm.label_key("20"),
+                       "cx": 900.0, "cy": 900.0, "fs_canvas": 10.0}]
+        res = dm.assign_values(specs, eval_texts, {})
+        self.assertEqual(sorted(v[1] for v in res.values()), ["no_text", "ok"])
+
     def test_aggregate_counts(self):
         row_a = dm.row_summary(self._score(make_target()))
         row_b = dm.row_summary(self._score("<bad"))
@@ -505,6 +661,18 @@ class PerturbTests(unittest.TestCase):
         g = geom(ps)
         texts = dm.parse_texts(g["root"], g["rm"])
         self.assertIn(22.0, [n for t in texts for n in t["canon"][0]])
+
+    def test_change_digit_skips_count_prefix(self):
+        svg = make_target().replace('>Ø20</text>', '>2X Ø20</text>')
+        meta = make_meta()
+        for a in meta["annotations"]:
+            if a["id"] == "d_d":
+                a["text"] = "2X Ø20"
+        specs = dm.build_specs(make_item(), meta, svg)
+        dd = next(s for s in specs if s["id"] == "d_d")
+        ps = dm.perturb_change_digit(svg, dd)
+        self.assertIn("2X Ø22", ps)
+        self.assertNotIn("3X", ps)
 
     def test_move_text_beyond_tolerance(self):
         ps = dm.perturb_move_text(self.svg, self.specs["d_w"])
@@ -553,7 +721,8 @@ class Exp002Tests(unittest.TestCase):
                '<line x1="10" y1="15" x2="10" y2="25"/>'
                '<line x1="40" y1="15" x2="40" y2="25"/>'
                '<line x1="10" y1="20" x2="40" y2="20"/>'
-               '</g><g id="outline"><circle cx="25" cy="25" r="6"/></g></svg>')
+               '</g><g id="outline"><circle cx="25" cy="25" r="6"/>'
+               '<path d="M10 10H40V30H10Z"/></g></svg>')
         ok, total, by_type = dm.score_exp002_drawing(meta, svg)
         self.assertEqual((ok, total), (2, 2))
         self.assertEqual(dict(by_type), {"linear": 1, "diameter": 1})
@@ -570,7 +739,8 @@ class Exp002Tests(unittest.TestCase):
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 297 420">'
                '<g id="dimension"><line x1="10" y1="15" x2="10" y2="25"/>'
                '<line x1="40" y1="15" x2="40" y2="25"/>'
-               '<line x1="10" y1="20" x2="40" y2="20"/></g></svg>')
+               '<line x1="10" y1="20" x2="40" y2="20"/></g>'
+               '<g id="outline"><path d="M10 10H40V30H10Z"/></g></svg>')
         ok, total, _ = dm.score_exp002_drawing(meta, svg)
         self.assertEqual((ok, total), (1, 1))
 
@@ -590,7 +760,8 @@ class ConstantsTests(unittest.TestCase):
         self.assertEqual((dm.EXP002_PARTS, dm.EXP002_DIMS), (10, 73))
         self.assertEqual(dm.EXP002_BY_TYPE, {"linear": 60, "diameter": 13})
         self.assertEqual((dm.TEXT_CHAR_W, dm.TEXT_CENTER_Y), (0.58, 0.35))
-        self.assertEqual(dm.VALUE_MATCH_REL, 1e-4)
+        self.assertEqual((dm.VALUE_MATCH_REL, dm.VALUE_MATCH_ABS), (1e-4, 1e-6))
+        self.assertIn("value_match_rule", dm.FROZEN_RULES)
         self.assertEqual(dm.FROZEN_RULES["text_estimate"],
                          {"char_width_em": 0.58, "centre_above_baseline_em": 0.35})
 
