@@ -4,6 +4,8 @@
 > 偏离登记：`research/h009-dimensioned-svg/implementation-notes.md`；基线读数：`exp003-dimensioned-baseline/`。
 > **「跑前冻结」到「限制」各节为跑前冻结的判据，由单独一个 commit 冻结；冻结之后只许在「结果」与「复跑记录」
 > 两节追加。** 脚本：`scripts/h009_dim_metrics.py`；单测：`scripts/test_h009_dim_metrics.py`。
+> **状态：已冻结（2026-12-20）。冻结 commit 即写入本行的 commit；判据文件 SHA-256、冻结 commit 哈希、
+> 评审产物与登记限制见 `freeze-receipt.json`（下一提交）。**
 
 ## 要回答的问题
 
