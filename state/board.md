@@ -4,6 +4,9 @@
 > **非轮规则：每轮有效工作必更新本文件**（倒序追加，新的在上，带日期与 commit hash）。
 > 每完成一个可命名的逻辑单元存一次；破坏性操作之前也存一次。这是给你自己留的后路，不是给别人看的历史。
 
+> ## 2026-12-20 · 顶层 README：外部读者首页（工作台定位、魔搭演示、真实对照图）
+> 首页改成先讲清「机械工程图 → 可编辑 SVG/DXF 工作台」，魔搭演示 <https://www.modelscope.cn/studios/joeqrq/usvg-cad-workbench> 放到标题下，并写明公开版是固定样例、不是任意上传的实时推理。新增 `showcase/screenshots/compare-real-v0-buildplate.png`：`real-v0-buildplate` 的 `input.png` 与 h006 `generated.svg` 白底裁边并排（不是新推理）。文案沿用案例库已发表口径（F1 0.888、token recall 1.00、结构 21 条、DXF 0.0075 px），并保留较难案例 F1 0.705。研究表原有各行未改数字，末行补上 h009 冻结判决 uncertain（L1 F1 0.863329、尺寸数字召回 0.97561）。实机截图仍用已有的 `studio-live-v0-buildplate.png`。
+
 > ## 2026-12-20 · #34 工具定标（exp005）：结构检查分层入口 + 非方形掩码口径（PR #38 已合并 `b2c7ca4`，分支 `h009-tool-calibration`）
 > 新增 `scripts/eval_structure_layers.py`（在**未改动的** `eval_structure.py` 外包一层：`select_layer` / `evaluate_svg(svg, mode="full"|"geometry"|"annotation")` / CLI `--mode`；同时认 exp002 `<g id>` 与 DraftForge `<style>` 类名；`layer` 元数据块；未识别/外命名空间不混入；本地命名空间序列化；`<use>` 引用按原始文档复制进非渲染 `<defs>` 并唯一 `__usvgref_N` 重映射）与 `scripts/eval_mask.py`（`png_to_mask` 嵌 PNG 走 `eval_render.svg_to_mask` 同一 cairosvg 路径、`letterbox_placement` 名义框、`svg_png_line_f1`；视口/viewBox 宽高比不同构显式 `ValueError`）。测试新增 40 + 23（既有 68+35+20 全过，干净 `git archive` 复跑通过）。exp002 回归：10/10 逐件 `n_issues`/`by_type` 与 `results_validate.json` 全等（全图 234 / 几何层 70 ≤70 / 标注层 15）；同图 SVG/PNG 对 F1：exp002 fixtures 10/10 ≥0.9898、DraftForge 冻结子集 123/123 ≥0.9595（本地）、拉伸反例 0.3245 vs 留边 0.9976。冻结文件 SHA 零变化（README §7）；文档 `docs/experiments/exp005-layer-eval/README.md` 写三模式适用范围/盲区/掩码前置条件/层映射同义词与优先级。pr-ready 三视角 P1×2 / P2×12 / P3×21 全处置（`review/prready-34-response.md`）；双谱系评审（gpt-6.2-sol + stepfun-step-plan/step-5）2 轮用满，第 1 轮 P0×3/P1×3/P2×8、第 2 轮 P1×4/P2×8（均含重叠）全修（`review/issue34-round{1,2}-response.md`）。issue #34 已先评论再关闭；PR #38 已由 Sato 合并（`b2c7ca4`，2026-12-20）；下一步 #35 训练探针。
 

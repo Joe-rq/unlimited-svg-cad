@@ -94,7 +94,7 @@ CAD-VGDrawing 来源的 `geometry-*` 案例仅仓内演示，不进入公开版�
 showcase/
   README.md                 本文件
   cases/                    6 个案例（输入、生成 SVG、结构报告、DXF、回读报告、case.json）
-  screenshots/              原型界面截图
+  screenshots/              原型界面截图；compare-real-v0-buildplate.png 为首页用的原图/生成 SVG 对照（白底裁边，像素来自 real-v0-buildplate）
   LICENSES.md               许可与来源声明
   HUMAN-CHECKLIST.md        人工复核清单（待 Sato）
   human_review_record.md    人工复核记录（待填）
