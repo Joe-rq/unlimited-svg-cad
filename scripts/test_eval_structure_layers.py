@@ -503,6 +503,33 @@ class MetadataAndRobustnessTest(unittest.TestCase):
         self.assertEqual(esl.select_layer(svg, "geometry"),
                          esl.select_layer(svg, "geometry"))
 
+    def test_mixed_text_with_excluded_tspan_keeps_tails(self):
+        svg = make_svg(
+            '<text class="text">A<tspan class="text">B</tspan>C'
+            '<tspan class="visible">D</tspan>E</text>')
+        selected = esl.select_layer(svg, "annotation")
+        root = ET.fromstring(selected)
+        text = next(el for el in root.iter() if str(el.tag).endswith("text"))
+        self.assertEqual("".join(text.itertext()), "ABCE")
+
+    def test_deep_defs_and_full_depth_contract(self):
+        deep_defs = make_svg(
+            '<defs>' + '<g>' * 1000 + '<path d="M10 10 L110 10"/>'
+            + '</g>' * 1000 + '</defs>'
+            '<g id="outline"><path d="M10 10 L110 10"/></g>')
+        with self.assertRaises(ValueError):
+            esl.select_layer(deep_defs, "geometry")
+        rep = esl.evaluate_svg(deep_defs, "geometry")
+        self.assertFalse(rep["evaluable"])
+        self.assertEqual(rep["not_evaluable_reason"], "xml_too_deep")
+        deep405 = make_svg(
+            '<g>' * (esl.MAX_LAYER_DEPTH + 5)
+            + '<path d="M10 10 L110 10"/>'
+            + '</g>' * (esl.MAX_LAYER_DEPTH + 5))
+        full = esl.evaluate_svg(deep405, "full")
+        self.assertFalse(full["evaluable"])
+        self.assertEqual(full["not_evaluable_reason"], "xml_too_deep")
+
     def test_deep_nesting_is_not_evaluable_not_recursion_error(self):
         depth = esl.MAX_LAYER_DEPTH + 5
         inner = ('<g class="visible">' * depth

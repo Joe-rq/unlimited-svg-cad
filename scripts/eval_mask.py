@@ -52,6 +52,7 @@ TOL = 2.0
 INK_THRESHOLD = 200
 MAX_SIZE = 4096
 MAX_PIXELS = 25_000_000
+MAX_TOL_FRAC = 0.05  # distance tolerance may not exceed 5% of the canvas
 SCHEMA = "usvg-mask-f1-v1"
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
@@ -73,9 +74,11 @@ def _validate_render_args(size, ink_threshold, tol=TOL):
         raise ValueError(
             f"ink_threshold must be in [1, 255], got {ink_threshold!r}")
     if (isinstance(tol, bool) or not isinstance(tol, (int, float))
-            or not math.isfinite(tol) or tol < 0):
+            or not math.isfinite(tol) or tol < 0
+            or tol > size * MAX_TOL_FRAC):
         raise ValueError(
-            f"tol must be a finite number >= 0, got {tol!r}")
+            f"tol must be in [0, {size * MAX_TOL_FRAC:g}] "
+            f"({MAX_TOL_FRAC:.0%} of size), got {tol!r}")
 
 
 def _validate_dimensions(width, height):

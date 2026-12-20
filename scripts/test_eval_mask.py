@@ -134,7 +134,7 @@ class PngToMaskTest(unittest.TestCase):
         for bad in (-1, 0, 256):
             with self.assertRaises(ValueError):
                 em.png_to_mask(im, size=16, ink_threshold=bad)
-        for bad in (-1, float('nan'), float('inf'), True):
+        for bad in (-1, float('nan'), float('inf'), True, 100.0):
             with self.assertRaises(ValueError):
                 em.svg_png_line_f1('<svg/>', im, tol=bad)
 
