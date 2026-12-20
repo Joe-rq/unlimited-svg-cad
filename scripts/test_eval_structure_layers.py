@@ -390,6 +390,92 @@ class MetadataAndRobustnessTest(unittest.TestCase):
         self.assertEqual(text[0].text, "B")
         self.assertEqual(text[0].tail, "C")
 
+    def test_drawing_element_keeps_own_layer_with_metadata_children(self):
+        dim = ('<g class="dims"><path class="dim" d="M10 10 L110 10">'
+               '<title>dimension</title></path></g>')
+        svg = make_svg(dim)
+        self.assertFalse(esl.evaluate_svg(svg, "geometry")["evaluable"])
+        self.assertEqual(
+            esl.evaluate_svg(svg, "geometry")["layer"]["element_layers"]
+            ["annotation"], 1)
+        ann = esl.evaluate_svg(svg, "annotation")
+        self.assertTrue(ann["evaluable"])
+        self.assertEqual(ann["geometry"]["n_segments"], 1)
+        self.assertEqual(
+            ann["layer"]["element_layers"]["annotation"], 1)
+        # a visible path with only a foreign metadata child must survive
+        svg = make_svg(
+            '<g id="outline"><path class="visible" d="M10 10 L110 10">'
+            '<ink:label xmlns:ink="urn:ink">L</ink:label></path></g>')
+        geo = esl.evaluate_svg(svg, "geometry")
+        self.assertTrue(geo["evaluable"])
+        self.assertEqual(geo["geometry"]["n_segments"], 1)
+        self.assertEqual(geo["layer"]["unclassified_elements"], 0)
+        self.assertEqual(geo["layer"]["element_layers"]["geometry"], 1)
+
+    def test_prefixed_svg_namespace_attributes_keep_their_namespace(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" '
+               'xmlns:s="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
+               '<g id="outline">'
+               '<path s:display="none" d="M10 10 L110 10"/>'
+               '<path display="inline" s:stroke="none" d="M10 50 L110 50"/>'
+               '</g></svg>')
+        full = esl.evaluate_svg(svg, "full")
+        geo = esl.evaluate_svg(svg, "geometry")
+        self.assertEqual(geo["geometry"]["n_segments"],
+                         full["geometry"]["n_segments"])
+        selected = esl.select_layer(svg, "geometry")
+        root = ET.fromstring(selected)
+        paths = [el for el in root.iter() if str(el.tag).endswith("path")]
+        self.assertEqual(len(paths), 2)
+        self.assertEqual(
+            paths[0].get("{http://www.w3.org/2000/svg}display"), "none")
+        self.assertIsNone(paths[0].get("display"))
+        self.assertEqual(paths[1].get("display"), "inline")
+        self.assertEqual(
+            paths[1].get("{http://www.w3.org/2000/svg}stroke"), "none")
+        self.assertIsNone(paths[1].get("stroke"))
+
+    def test_selected_use_keeps_its_unlayered_target_in_defs(self):
+        svg = make_svg(
+            '<path id="edge" d="M10 10 L110 10"/>'
+            '<use class="visible" href="#edge" transform="translate(0,100)"/>'
+            '<path class="visible" d="M10 50 L110 50"/>')
+        geo = esl.evaluate_svg(svg, "geometry")
+        self.assertTrue(geo["evaluable"])
+        self.assertEqual(geo["geometry"]["n_segments"], 2)
+        selected = esl.select_layer(svg, "geometry")
+        root = ET.fromstring(selected)
+        defs = [el for el in root if str(el.tag).endswith("defs")]
+        self.assertEqual(len(defs), 1)
+        self.assertIn('id="edge"', ET.tostring(root, encoding="unicode"))
+
+    def test_concurrent_external_namespace_registration_is_isolated(self):
+        import threading
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:foo="urn:foo" '
+               'viewBox="0 0 512 512"><g id="outline" foo:bar="1">'
+               '<path d="M10 10 L110 10"/></g></svg>')
+        baseline = esl.select_layer(svg, "geometry")
+        saved = dict(ET._namespace_map)
+        stop = threading.Event()
+
+        def register():
+            i = 0
+            while not stop.is_set():
+                ET.register_namespace(f"ext{i % 3}", f"urn:other{i % 3}")
+                i += 1
+
+        thread = threading.Thread(target=register)
+        thread.start()
+        try:
+            for _ in range(20):
+                self.assertEqual(esl.select_layer(svg, "geometry"), baseline)
+        finally:
+            stop.set()
+            thread.join()
+            ET._namespace_map.clear()
+            ET._namespace_map.update(saved)
+
     def test_serialization_leaves_et_namespace_map_untouched(self):
         svg = make_svg(f'<g id="outline">{dup_pair(10)}</g>')
         before = dict(ET._namespace_map)

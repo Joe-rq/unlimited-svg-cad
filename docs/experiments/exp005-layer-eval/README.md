@@ -4,17 +4,17 @@
 > 假设卡：`research/h009-dimensioned-svg/hypothesis.md`；偏离与过程事实：`research/h009-dimensioned-svg/implementation-notes.md`（#34 段）。
 > 这一步是**工具定标**，不是假设检验：判据是 issue #34 的验收条与 exp002 `results_validate.json` 回归，无 prereg。
 > 产物：`scripts/eval_structure_layers.py` · `scripts/eval_mask.py` ·
-> `scripts/test_eval_structure_layers.py`（29 项）· `scripts/test_eval_mask.py`（18 项）。
+> `scripts/test_eval_structure_layers.py`（33 项）· `scripts/test_eval_mask.py`（21 项）。
 > 不改 `eval_structure.py`（外包一层）、`eval_render.py`、`eval_vector_metrics.py` 及 #32/#33 冻结文件（SHA 见 §7）。
 
 ## 验收对照（issue #34）
 
 | 验收条 | 落点 | 验证 |
 |---|---|---|
-| 选层入口：`eval_structure.py` 外面包一层，可只评几何层 / 标注层 / 全图；同时认 `<g id>`（exp002 写法）与 `<style>` 类名（DraftForge 写法）；冻结文件不改，SHA 不变 | `scripts/eval_structure_layers.py`：`select_layer(svg, mode)`、`evaluate_svg(svg, mode, name)`、CLI `--mode full\|geometry\|annotation` | 29 项单测（两种分层写法、三模式、继承/覆盖、优先级、未识别/外命名空间层、不可评估、viewBox/transform、`<defs>/<use>/<symbol>`、深嵌套、命名空间隔离）；§7 SHA 表 |
+| 选层入口：`eval_structure.py` 外面包一层，可只评几何层 / 标注层 / 全图；同时认 `<g id>`（exp002 写法）与 `<style>` 类名（DraftForge 写法）；冻结文件不改，SHA 不变 | `scripts/eval_structure_layers.py`：`select_layer(svg, mode)`、`evaluate_svg(svg, mode, name)`、CLI `--mode full\|geometry\|annotation` | 33 项单测（两种分层写法、三模式、继承/覆盖、优先级、未识别/外命名空间层、不可评估、viewBox/transform、`<defs>/<use>/<symbol>` 与引用目标、带前缀命名空间属性、深嵌套、并发命名空间隔离）；§7 SHA 表 |
 | 回归：exp002 十张合成图，全图 234 条，几何层 ≤70 条，与 `results_validate.json` 逐件一致 | `test_eval_structure_layers.py::Exp002RegressionTest`（读入库 fixtures + `results_validate.json`） | §4：10/10 逐件 `n_issues` 与 `by_type` 全等；全图 234、几何层 70 |
-| 掩码口径：与 cairosvg 留边规则同构的「PNG → 掩码」函数；同一张图 SVG / PNG 对 line F1 ≥ 0.95 | `scripts/eval_mask.py`：`png_to_mask`、`letterbox_placement`、`svg_png_line_f1`、CLI `--svg --png` | 18 项单测 + §5 同图对 F1 表（exp002 fixtures 10/10 ≥ 0.9898） |
-| 现有 68 + 35 + 20 项测试全过；新增用例进测试 | 不动 `test_vector_metrics.py` / `test_eval_structure.py` / `test_svg_to_dxf.py`；新增两个测试文件 | 68 + 35 + 20 + 29 + 18 全过（§8 复跑命令） |
+| 掩码口径：与 cairosvg 留边规则同构的「PNG → 掩码」函数；同一张图 SVG / PNG 对 line F1 ≥ 0.95 | `scripts/eval_mask.py`：`png_to_mask`、`letterbox_placement`、`svg_png_line_f1`、CLI `--svg --png` | 21 项单测 + §5 同图对 F1 表（exp002 fixtures 10/10 ≥ 0.9898） |
+| 现有 68 + 35 + 20 项测试全过；新增用例进测试 | 不动 `test_vector_metrics.py` / `test_eval_structure.py` / `test_svg_to_dxf.py`；新增两个测试文件 | 68 + 35 + 20 + 33 + 21 全过（§8 复跑命令） |
 | 文档写明三种模式各自的适用范围与已知盲区 | 本文件 §3 | — |
 
 「不做」核对：未改 `eval_structure.py` 的任何阈值或判定（只是把过滤后的 SVG 交给它）；不自动修复输出。
@@ -24,11 +24,12 @@
 ### 1.1 选层入口 `scripts/eval_structure_layers.py`
 
 - `select_layer(svg_text, mode)` 把 SVG 过滤到某一层后返回新的 SVG 文本；`evaluate_svg(svg_text, mode="full", name=None)` 调用**未修改的** `eval_structure.evaluate_svg` 并返回同 schema 报告（`usvg-structure-v1` 的加字段扩展：单图多顶栏 `layer`，批量多 `mode`；消费方按需忽略未知 key），另加顶栏 `layer` 元数据。
+- 被选中的 `<use>` / marker / clipPath 等引用若指向被过滤掉的 id（例如未分层或被排除层的目标），该目标会以副本放进输出里一个非渲染的 `<defs>`（不单独当渲染几何评），保证引用可解析。
 - `mode="full"`：**原文直接传入** `eval_structure.evaluate_svg`，不重建、不序列化；报告除新增 `layer` 外与直接调用逐字段相等，`input.sha256` 仍是原图哈希。full 下畸形/深嵌套时 `layer.parse_error` 与 `report["parse_error"]` 同步给出（与非 full 的形状一致）。
 - `mode="geometry"` / `"annotation"`：按 §2 白名单把元素归层，只保留目标层的元素；根 `<svg>` 属性（`viewBox` 等）与 `<style>` / `<defs>` / `<title>` / `<desc>` / `<metadata>` 及定义容器（`<symbol>` / `<marker>` / `<clipPath>` / `<mask>` / `<pattern>` / `<filter>` / 渐变）原样保留，坐标空间/变换与全图一致；外命名空间元素（`inkscape:*` / `sodipodi:*` 等）与评测器一致地忽略（不计层、不进过滤输出）。
 - `report["layer"]` 字段：`mode`、`selected_layers`（geometry/annotation 为 `[mode]`；full 为 `[geometry, annotation, sheet, construction, unclassified]`）、`filtered`、`source_sha256`、`filtered_sha256`、`unclassified_elements`、`element_layers`（源 SVG 的**叶元素**按有效层计数，包含未选中层；`unclassified` 是白名单未识别的叶元素数；不计 `<style>/<defs>/<title>/<desc>/<metadata>` 及 SVG 定义容器 `<symbol>/<clipPath>/<mask>/<pattern>/<filter>/<marker>/<linearGradient>/<radialGradient>` 子树与外命名空间子树内的元素）。非全图模式下 `report["input"]["sha256"]` 是被评的过滤后文本哈希。
-- 嵌套深度上限 `MAX_LAYER_DEPTH=400`：更深 → `evaluate_svg` 返回 `evaluable=false, not_evaluable_reason="xml_too_deep"` 的报告，`select_layer` 抛 `ValueError`；full 模式同样把 `RecursionError` 兜底成 `xml_too_deep` 报告，不让整批 CLI 中止。
-- 序列化隔离 `ElementTree` 的进程全局命名空间表：输出前缀固定为默认 SVG + `xlink` + 内置 `xml`，不受同进程其它 `ET.register_namespace` 调用影响，序列化后恢复原表（带锁）。
+- 嵌套深度上限 `MAX_LAYER_DEPTH=400`：geometry/annotation 模式更深 → `evaluate_svg` 返回 `evaluable=false, not_evaluable_reason="xml_too_deep"` 的报告，`select_layer` 抛 `ValueError`；full 模式原文交给 `eval_structure`（>400 层仍可能可评但 `element_layers=null`，不计层），直到上游递归上限触发 `RecursionError` 时也兜底成 `xml_too_deep` 报告，不让整批 CLI 中止。
+- 序列化用**本地**前缀映射（不读写 `ElementTree` 的进程全局命名空间表）：输出前缀固定为默认 SVG + `xlink` + 内置 `xml`（带 SVG 命名空间属性时 SVG 用 `svg:` 前缀，避免默认命名空间把带前缀属性折叠成无命名空间）、外来命名空间按首次出现 `ns0…`；同进程其它 `ET.register_namespace` 调用不影响输出文本/sha。
 - 过滤输出由 `ElementTree` 重新序列化：XML 声明/注释丢弃、外来命名空间前缀规整为 `ns0…`、元素间空白可能变化（`full` 模式不做序列化，原文直传）；不要拿过滤输出做原文级 diff。
 - CLI 镜像 `eval_structure.py`：`--svg` / `--svg-dir` / `--data` / `--limit` / `--out`，新增 `--mode`。
 
@@ -66,7 +67,7 @@
 ### 3.1 `full`（全图）
 
 - **适用范围**：本来就是纯几何、单视图的 SVG（h006 OOD / CAD-VGDrawing 风格）；复现旧读数（如 exp002 全图 234 条、h008 回放）；不需要层过滤的任何既有用法。与 `eval_structure.evaluate_svg` 等价。
-- **已知盲区**：图里只要有尺寸线、延伸线、箭头、引线或图框，`eval_structure` 就会把合法标注家具报成结构问题——exp002 十张合成图全图 234 条里有 164 条来自标注家具；20 张真实整页每张 20–1,306 条（exp002 `results_validate.json` 的 `real_rows`；h008 回放同量级）。全图还把**跨层交互**算进去（例如延伸线端点与轮廓/图框的 endpoint gap、跨层重复线段），所以全图条数既不可与分层条数相加，也不可跨标注密度不同的图比较。
+- **已知盲区**：图里只要有尺寸线、延伸线、箭头、引线或图框，`eval_structure` 就会把合法标注家具报成结构问题——exp002 十张合成图全图 234 条 vs 几何层 70 条，**切换模式净减 164 条**（这 164 不是单一「标注家具」归因：标注层单独 15 条、图框 30 条、构造层等，且全图含跨层交互）；20 张真实整页每张 20–1,306 条（exp002 `results_validate.json` 的 `real_rows`；h008 回放同量级）。全图还把**跨层交互**算进去（例如延伸线端点与轮廓/图框的 endpoint gap、跨层重复线段），所以全图条数既不可与分层条数相加，也不可跨标注密度不同的图比较。
 
 ### 3.2 `geometry`（只评几何层）
 
@@ -132,7 +133,8 @@
 - **为什么用 cairosvg 嵌图而不是纯 PIL 缩图**：两种都满足留边位置，但细线高分辨率 PNG 缩到 512 px 时 PIL（LANCZOS）会因抗锯齿均值把细线淡出 `< 200` 阈值（DraftForge 子集两对掉到 0.9187 / 0.9406），而 cairosvg 同路径给出 0.9637 / 0.9866、子集 123/123 ≥ 0.95，且与 SVG 侧真正同构。`letterbox_placement` 仍给出规则算术供核对。
 - **盲区 / 前置条件（`≥ 0.95` 只在下列条件同时成立时成立）**：
   - 只适用于**同一画面、原生宽高比**的 PNG：若栅格本身已被非等比拉伸/裁掉/旋转，留边函数无法挽回。
-  - SVG 必须有 `viewBox`，或根元素带**绝对像素** `width`/`height`；缺省或百分比宽高（cairosvg 在 512 方形 surface 上按视口解析）会使 SVG 侧与 PNG 侧坐标系不一致（实测无 viewBox 无宽高的 300×150 PNG 对 F1 = 0.0602）。有 px 宽高但无 viewBox 且同比例正常。
+  - SVG 必须有 `viewBox`，或根元素带**绝对** `width`/`height`；缺省或百分比宽高（cairosvg 在 512 方形 surface 上按视口解析）会使 SVG 侧与 PNG 侧坐标系不一致（实测无 viewBox 无宽高的 300×150 PNG 对 F1 = 0.0602）。有 px 宽高但无 viewBox 且同比例正常。
+  - 根 `width`/`height` 的宽高比必须等于 `viewBox` 宽高比，或视口本身为方形（如 `width=1200 height=600 viewBox="0 0 600 600"` 不是同构：原生 PNG 在视口内留边后再被留边，实测 F1 = 0.0）；`svg_png_line_f1` 检测到这种组合会抛 `ValueError`，不静默打分。
   - PNG 分辨率要够：短边建议 ≥ 300 px。实测 exp002 `boss_plate.svg` 渲染为 PNG：400×283 → 0.9689，200×141 → 0.8735，100×71 → 0.4687，50×35 / 20×14 → 0（细线在 512 px 下淡出/消失）。
   - 内容必须落在 `viewBox` 内：cairosvg 方形输出不裁到 viewBox，越界内容会进留边带，而原生宽高比 PNG 被 viewport 裁掉（`viewBox="-50 -50 200 100"` 越界内容实测 F1 0.6703）。
   - 小图 / 极端宽高比下 `letterbox_placement` 名义框与 cairosvg 实际墨迹可差数十像素（双线性边缘溢散、`1×10000` 亚像素消失）；短边 < ~80 px 的图不要用本口径下结论。
@@ -173,9 +175,9 @@
 .venv/bin/python scripts/test_vector_metrics.py          # 68
 .venv/bin/python scripts/test_eval_structure.py          # 35
 .venv/bin/python scripts/test_svg_to_dxf.py              # 20
-# 新增 29 + 18 项（.venv 需 numpy / Pillow / cairosvg / scipy，与 eval_render 相同）
-.venv/bin/python scripts/test_eval_structure_layers.py   # 29
-DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/python scripts/test_eval_mask.py  # 18
+# 新增 33 + 21 项（.venv 需 numpy / Pillow / cairosvg / scipy，与 eval_render 相同）
+.venv/bin/python scripts/test_eval_structure_layers.py   # 33
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/python scripts/test_eval_mask.py  # 21
 # CLI
 .venv/bin/python scripts/eval_structure_layers.py --svg x.svg --mode geometry
 .venv/bin/python scripts/eval_structure_layers.py --svg-dir dir --mode annotation --out report.json
