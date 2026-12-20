@@ -83,3 +83,24 @@
 - 双谱系评审：第 1 轮 gpt-6.2-sol（3 P0 / 7 P1 / 3 P2）+ stepfun-step-plan/step-5（3 P0 / 11 P1 / 3 P2），修复提交 3cb6cb4；第 2 轮 gpt-6.2-sol（3 P0 / 5 P1 / 1 P2）+ stepfun-step-plan/step-5（3 P0 / 5 P1 / 4 P2），合并去重后全部 P0/P1/P2 在 a4e49ca 修复；按开工前 ≤2 轮预算未送第 3 轮，登记为冻结收据限制。响应：`research/h009-dimensioned-svg/review/issue33-round1-response.md`、`issue33-round2-response.md`。
 - 评审第 2 轮后补充的实现事实：绘制语义加入 CSS `.class` 规则解析、fill-opacity/stroke-opacity、按图元类型已绘判定、`<use>` 样式继承；linear 中心线交点允许；所有 kind 改用 `part_geom`；diameter 同心族限制到所选半径 ±max(2%r,0.5mm)，多行复合标注同心匹配声明直径；scale_change 386 条逐标注 detections；exp002 p1 校验最终实测圆；`VALUE_MATCH_ABS=1e-6` 写入 FROZEN_RULES；基线一致性随更严格几何测量从第 1 轮前的 234/74 降到 189/56（更贴合「数值—几何一致性」）。
 - 冻结：`043de0d`（定义/脚本/单测/清单/bundle）；收据 `docs/experiments/exp004-dimension-metrics/freeze-receipt.json`；正式产物 `ruler_selftest.json` / `scores.json` / `exp002_check.json`。单测 83 项全过；#32 既有测试 13+26+35+32+68 项全过。
+
+## #34 工具定标（2026-12-20）
+
+### Deviations（#34）
+
+| # | 偏离 | 原文 / 原计划 | 实际 | 为什么 | 谁定的 |
+|---|---|---|---|---|---|
+| D30 | 层映射默认集 | issue #34 只列三种模式（几何层 / 标注层 / 全图）与两种分层写法 | 有效层四类 + unclassified：geometry = exp002 `outline/hidden/geometry`、DraftForge `visible/hidden/thread/thread-hidden`；annotation = exp002 `dimension/arrowheads/text`、DraftForge `dims` 子树（`dim/ext/leader/arrow/text`）+ `data-kind` 组 + `notes` + `cutting-plane(-end)` + `proj-symbol`；sheet = `frame` / `sheet-*` / `paper` / `caption` / `title*` / `border`；construction = `centerline` / `center` / `hatch` / `break(-fill)`；未识别叶元素不混入非全图模式，只在 `layer` 元数据计数 | exp002 的 `results_validate.json` geometry_only 恰为 `outline`+`hidden`（加 `centerline` 为 85 条 > 70）；`hatch` 计入几何层会把剖面线噪点带入轮廓检查（整页 `disc-0` 26→54）；无分层 SVG 在层模式下显式 `not_evaluable` 而非静默按全图评 | AI 自选默认（triage §5，显式声明） |
+| D31 | PNG → 掩码实现 | issue #34：提供与 cairosvg 留边规则同构的「PNG → 掩码」函数 | `png_to_mask` 把 PNG 嵌进 `viewBox="0 0 W H"` 的 SVG 再交给冻结的 `eval_render.svg_to_mask`（同一 cairosvg 缩放/留边/栅格化路径）；`letterbox_placement` 给出规则的纯算术；纯 PIL 版本原型在 DraftForge 子集两对因细线抗锯齿淡出掉到 0.9187/0.9406（cairosvg 路径 0.9637/0.9866，子集 123/123 ≥ 0.95），弃用 | 与 SVG 侧真正同构，且同图对 line F1 全部 ≥ 0.95（exp002 fixtures 10/10 ≥ 0.9898、DraftForge 子集 123/123 ≥ 0.9595）；运行时依赖 cairosvg/cairo 与 `eval_render` 相同 | AI 自选默认 |
+| D32 | 文档位置与冻结方式 | CLAUDE.md §七：验证开跑前 prereg 过闸；#33 同流程 | 工具定标不做假设检验、无 prereg / freeze receipt；产出落 `docs/experiments/exp005-layer-eval/README.md`（三模式定义/适用范围/盲区/回归/F1/SHA 核对），`docs/experiments/README.md` 加索引行 | issue #34 验收条本身就是判据（不涉及三态宣判）；纯 CPU、$0 | AI 自选默认 |
+| D33 | 双谱系评审预算（#34） | 全局规则 ≤3 轮、项目默认 ≤5 轮；#32/#33 沿用 ≤2 轮 | 开工前定 ≤2 轮（codex `gpt-6.2-sol` + opencode `stepfun-step-plan/step-5`），每轮只修 P0/P1（P2/P3 登记），退出条件：零新 P0/P1 或满 2 轮 | 与 #32/#33 同一惯例，工具小改不过度加轮 | AI 自选默认（triage §6 N5） |
+
+### 过程中的事实（#34）
+
+- exp002 十张合成图（入库 fixtures，逐张 SHA-256 校验）：全图 234 条、几何层 **70** 条、标注层 15 条；10/10 逐件 `n_issues` 与 `by_type` 与 `results_validate.json` 的 `structure_full` / `structure_geometry_only` 全等。几何层 70 是验收上限；只含 `outline`+`hidden`，加 `centerline` 是 85 条。
+- DraftForge v2.0 测试分片（本地 7 族 715 行）`<style>` 类名全集：`paper, sheet-thick/thin/symbol/text, caption, view, visible, hidden, center, thread, thread-hidden, hatch, break, break-fill, cutting-plane, cutting-plane-end, dims, dim, ext, arrow, leader, text, proj-symbol`；`<g class="view">`、`<g id="drawing">` 中性；`dims` 内 `<g id="d_…" data-kind>` 与页级 `<g id="notes">` 都是标注。
+- DraftForge 冻结子集 123 target SVG 层读数（本地 `data/`，不入库）：全图 1514 / 几何层 987 / 标注层 63；几何层 123/123 可评，标注层 117/123 可评（6 件 `dims` 空组 → `no_visible_geometry`）；未识别叶元素 0。整页抽查 8 张（`_tmp` 本地）层分离同向（例：`plate-1` 全图 104 → 几何 0 / 标注 100；`disc-0` 213 → 26 / 4）。
+- 同图 SVG/PNG 对 line F1（512 / 2.0 / 200）：exp002 fixtures 现场渲 1000×707 PNG 10/10 ≥ 0.9898（中位 0.9944）；exp002 本地 shipped PNG 5 对 0.9922–0.9995；DraftForge 冻结子集 123 对 123/123 ≥ 0.95（最小 0.9595，中位 1.0）；disc 整页 10 行最小 0.9607、中位 0.9844；exp002 real 1 对（PyMuPDF SVG vs PDF PNG）0.9078 为源渲染差异（同一对 cairo 嵌图路径同值）。非等比拉伸反例：`boss_plate` 拉伸 0.3245 vs 留边 0.9976（复现 exp002「0.39 → 0.974」）。
+- cairosvg 留边规则源码（`.venv/.../cairosvg/surface.py:183-268`、`helpers.py:100-137`）：`output_width=output_height=512` 时 `preserve_ratio` 以 `min(scale_x, scale_y)` 等比 + `xMidYMid` 居中；SVG 侧与 PNG 侧共用此路径。
+- 冻结文件未改（SHA 见 `docs/experiments/exp005-layer-eval/README.md` §7）：`eval_structure.py` `d6fe16…`（未改）、`eval_render.py` `739460…`（= h005 manifest）、`eval_vector_metrics.py` `076c9e…`（= h005 manifest）、`h009_dim_metrics.py` `12ccdc…` / `fixtures/exp002_synth_svgs.json` `aa789e…` / `hypothesis.md` `2ddbaa…`（= exp004 receipt）。
+- 测试：既有 68（test_vector_metrics）+ 35（test_eval_structure）+ 20（test_svg_to_dxf）全过；新增 `test_eval_structure_layers.py` 22 项、`test_eval_mask.py` 15 项全过（cairosvg 测试需 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`）。
