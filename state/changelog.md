@@ -2,6 +2,14 @@
 
 > 每条只答三问：**变了什么 · 为什么变 · 对你意味着什么**。每里程碑一条，倒序追加；细节见 `state/board.md` 与 git log。
 
+## 2026-12-20 · #33 尺寸级指标落地（exp004）：尺子自检 + 基线并列读数
+
+**变了什么**：新增独立确定性尺子 `scripts/h009_dim_metrics.py`（+83 单测）与 `docs/experiments/exp004-dimension-metrics/`（定义冻结 commit `043de0d`、`ruler_selftest.json`、`scores.json`、`exp002_check.json`、`baseline-outputs.json`、`freeze-receipt.json`、`fixtures/`）；真值 393/393 命中、389/389 一致性；5 扰动、2 盲区例、exp002 73/73；基线 L1/L2 命中 0.993/0.990、一致性 0.652/0.583，与 #32 line F1/召回并列。
+
+**为什么变**：#32 判 uncertain，等 #33 尺寸级读数补齐；line F1 与宽松文字召回都判不了尺寸标注与几何是否对得上。
+
+**对你意味着什么**：文字几乎全对不等于图画对了——约三到四成标注的数值与所画零件几何对不上（linear/diameter/radius/angle 为主），这是合读 A/B 时除 line F1 0.863 / 宽召回 0.976 外的第三层证据。双谱系评审 2 轮（gpt-6.2-sol + stepfun-step-plan/step-5）P0/P1 清零，因预算未送第 3 轮登记为限制。
+
 ## 2026-12-20 · #32 h009 基线读数：按冻结规则判「不确定」
 
 **变了什么**：DraftForge 单视图基线的读数落地（`docs/experiments/exp003-dimensioned-baseline/scores.json`、README 结论）：L1（n=100）line F1 全样本均值 0.8633、尺寸数字召回 0.9756（n=82）、可渲染率 0.99；L2（n=20）F1 0.9076、召回 0.9974。按冻结决策规则判 **不确定**（B ≥0.97 但 A <0.916）。
