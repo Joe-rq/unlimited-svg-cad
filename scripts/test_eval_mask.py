@@ -226,7 +226,8 @@ class SameImagePairTest(unittest.TestCase):
         self.assertGreaterEqual(em.svg_png_line_f1(svg, png), 0.95)
 
     def test_viewport_viewbox_aspect_mismatch_mixed_units(self):
-        for width, height in (("1200px", "600"), ("12.5in", "600px")):
+        for width, height in (("1200px", "600"), ("12.5in", "600px"),
+                               ("1.2e3", "600")):
             svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
                    f'height="{height}" viewBox="0 0 600 600">'
                    '<rect x="40" y="40" width="520" height="520" fill="none" '

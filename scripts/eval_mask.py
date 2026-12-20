@@ -196,10 +196,15 @@ def _check_svg_viewport(svg_text):
         raw = root.get(attr)
         if not raw:
             return None
-        match = re.match(r"^\s*([0-9]*\.?[0-9]+)\s*([a-zA-Z%]*)\s*$", raw)
+        match = re.match(
+            r"^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)"
+            r"\s*([a-zA-Z%]*)\s*$", raw)
         if not match:
             return None
-        return float(match.group(1)), match.group(2).lower()
+        value = float(match.group(1))
+        if not math.isfinite(value):
+            return None
+        return value, match.group(2).lower()
 
     px_per_unit = {"": 1.0, "px": 1.0, "in": 96.0, "cm": 96.0 / 2.54,
                    "mm": 96.0 / 25.4, "pt": 96.0 / 72.0, "pc": 16.0,

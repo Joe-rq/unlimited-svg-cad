@@ -460,6 +460,15 @@ class MetadataAndRobustnessTest(unittest.TestCase):
         # direct filtered visible line (1) + full original shape via use (2)
         self.assertEqual(geo["geometry"]["n_segments"], 3)
 
+    def test_reference_target_with_only_metadata_kept_expands_full_original(self):
+        svg = make_svg(
+            '<g id="edge"><title>Edge</title>'
+            '<path d="M10 10 L110 10"/></g>'
+            '<use class="visible" href="#edge"/>')
+        geo = esl.evaluate_svg(svg, "geometry")
+        self.assertTrue(geo["evaluable"])
+        self.assertEqual(geo["geometry"]["n_segments"], 1)
+
     def test_reference_copies_have_unique_ids_and_deterministic_hash(self):
         import os
         import subprocess
