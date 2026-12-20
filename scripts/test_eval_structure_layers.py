@@ -285,6 +285,8 @@ class MetadataAndRobustnessTest(unittest.TestCase):
         geo = esl.evaluate_svg(bad, "geometry")
         self.assertIn("parse_error", geo["layer"])
         self.assertFalse(geo["layer"]["filtered"])
+        full = esl.evaluate_svg(bad, "full")
+        self.assertIn("parse_error", full["layer"])
 
     def test_empty_svg_does_not_crash(self):
         svg = f'<svg {NS} viewBox="0 0 512 512"/>'
@@ -293,6 +295,70 @@ class MetadataAndRobustnessTest(unittest.TestCase):
             self.assertFalse(rep["evaluable"])
             self.assertEqual(rep["not_evaluable_reason"],
                              "no_visible_geometry")
+
+    def test_symbols_and_markers_outside_defs_are_preserved(self):
+        svg = make_svg(
+            '<symbol id="s"><path d="M10 10 L110 10"/>'
+            '<path d="M50 10 L150 10"/></symbol>'
+            '<g id="outline"><use href="#s"/></g>')
+        full = esl.evaluate_svg(svg, "full")
+        geo = esl.evaluate_svg(svg, "geometry")
+        self.assertTrue(geo["evaluable"])
+        self.assertEqual(geo["summary"]["n_issues"], 1)
+        self.assertEqual(geo["summary"], full["summary"])
+        self.assertEqual(geo["layer"]["element_layers"]["geometry"], 1)
+        self.assertEqual(geo["layer"]["unclassified_elements"], 0)
+        selected = esl.select_layer(svg, "geometry")
+        self.assertIn('<symbol id="s">', selected)
+
+    def test_foreign_namespace_elements_are_ignored(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" '
+               'xmlns:ink="http://www.inkscape.org/namespaces/inkscape" '
+               'viewBox="0 0 512 512">'
+               '<sodipodi:namedview xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"/>'
+               '<g id="outline"><ink:label>L</ink:label>'
+               '<path d="M10 10 L110 10"/></g></svg>')
+        geo = esl.evaluate_svg(svg, "geometry")
+        self.assertTrue(geo["evaluable"])
+        self.assertEqual(geo["layer"]["element_layers"]["geometry"], 1)
+        self.assertEqual(geo["layer"]["unclassified_elements"], 0)
+        self.assertEqual(geo["layer"]["element_layers"]["unclassified"], 0)
+        selected = esl.select_layer(svg, "geometry")
+        self.assertNotIn("label", selected)
+        self.assertNotIn("namedview", selected)
+
+    def test_layer_priority_and_data_kind_scope(self):
+        # class beats id; token order inside class decides
+        svg = make_svg('<g id="outline" class="dims">'
+                       '<path d="M10 10 L110 10"/></g>')
+        self.assertFalse(esl.evaluate_svg(svg, "geometry")["evaluable"])
+        self.assertTrue(esl.evaluate_svg(svg, "annotation")["evaluable"])
+        for cls, mode, evaluable in (("visible dims", "geometry", True),
+                                     ("visible dims", "annotation", False),
+                                     ("dims visible", "geometry", False),
+                                     ("dims visible", "annotation", True)):
+            svg = make_svg(f'<g class="{cls}">'
+                           '<path d="M10 10 L110 10"/></g>')
+            self.assertEqual(
+                esl.evaluate_svg(svg, mode)["evaluable"], evaluable,
+                f"{cls} {mode}")
+        # data-kind is an annotation marker only on a non-empty <g>
+        svg = make_svg('<g class="visible"><path data-kind="contour" '
+                       'd="M10 10 L110 10"/></g>')
+        geo = esl.evaluate_svg(svg, "geometry")
+        self.assertTrue(geo["evaluable"])
+        self.assertEqual(geo["geometry"]["n_segments"], 1)
+        svg = make_svg('<g data-kind="note"><path d="M10 10 L110 10"/></g>')
+        self.assertTrue(esl.evaluate_svg(svg, "annotation")["evaluable"])
+        self.assertFalse(esl.evaluate_svg(svg, "geometry")["evaluable"])
+        svg = make_svg('<g id="outline"><g data-kind="">'
+                       '<path d="M10 10 L110 10"/></g></g>')
+        self.assertTrue(esl.evaluate_svg(svg, "geometry")["evaluable"])
+        # containers whose children are all filtered out are pruned
+        svg = make_svg('<g id="outline"><path class="dim" '
+                       'd="M10 10 L110 10"/></g>')
+        self.assertFalse(esl.evaluate_svg(svg, "geometry")["evaluable"])
+        self.assertNotIn("outline", esl.select_layer(svg, "geometry"))
 
     def test_use_targets_in_defs_stay_resolvable(self):
         svg = make_svg(

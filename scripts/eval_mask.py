@@ -22,7 +22,10 @@ tolerant F1 through eval_render.line_f1 (defaults 512 px / 2 px / ink 200).
 
 Usage:
   python scripts/eval_mask.py --svg file.svg --png file.png \
-      [--size 512] [--tol 2.0] [--ink-threshold 200] [--out out.json]
+      [--eval-size 512] [--tol 2.0] [--ink-threshold 200] [--out out.json]
+
+Preconditions for the same-image line F1 >= 0.95 property are listed in
+svg_png_line_f1's docstring and README §5.
 
 Run tests / CLI with DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib on macOS
 (cairosvg needs the Homebrew cairo library; same as the other render tests).
@@ -31,6 +34,7 @@ import argparse
 import base64
 import io
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -59,13 +63,17 @@ def _validate_size(size):
             f"size must be an integer in [1, {MAX_SIZE}], got {size!r}")
 
 
-def _validate_render_args(size, ink_threshold):
+def _validate_render_args(size, ink_threshold, tol=TOL):
     _validate_size(size)
     if (isinstance(ink_threshold, bool)
             or not isinstance(ink_threshold, (int, float))
-            or not 0 <= ink_threshold <= 255):
+            or not 1 <= ink_threshold <= 255):
         raise ValueError(
-            f"ink_threshold must be in [0, 255], got {ink_threshold!r}")
+            f"ink_threshold must be in [1, 255], got {ink_threshold!r}")
+    if (isinstance(tol, bool) or not isinstance(tol, (int, float))
+            or not math.isfinite(tol) or tol < 0):
+        raise ValueError(
+            f"tol must be a finite number >= 0, got {tol!r}")
 
 
 def _validate_dimensions(width, height):
@@ -93,7 +101,7 @@ def _png_bytes_and_size(png):
             else Path(png).read_bytes())
     try:
         im = Image.open(io.BytesIO(data))
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
         raise ValueError(f"cannot decode PNG/image: {exc}") from exc
     with im:
         width, height = im.size
@@ -111,10 +119,14 @@ def _png_bytes_and_size(png):
 
 
 def letterbox_placement(width, height, size=SIZE):
-    """Uniform meet scale + centred paste box, as cairosvg places a non-square viewBox.
+    """Nominal integer placement box for a non-square image on a square canvas.
 
-    Returns (scaled_width, scaled_height, x_offset, y_offset) on a size x size
-    canvas. Offsets are integer pixels (floor of (size - scaled) / 2).
+    Uniform meet scale min(size/W, size/H), round()ed scaled size and centred
+    offsets ((size - scaled)//2). This approximates cairosvg's placement
+    (continuous floating-point scale/translate + bilinear filtering): for
+    reasonably sized images it agrees within a pixel or two, but tiny images
+    or extreme aspect ratios can bleed or vanish by several pixels (see
+    README §5).
     """
     _validate_size(size)
     if width <= 0 or height <= 0:
@@ -149,16 +161,26 @@ def png_to_mask(png, size=SIZE, ink_threshold=INK_THRESHOLD):
         raise ValueError(f"cannot render PNG to mask: {exc}") from exc
 
 
-def _masks(svg_text, png, size, ink_threshold):
+def _masks(svg_text, png, size, ink_threshold, tol=TOL):
+    _validate_render_args(size, ink_threshold, tol)
     return (eval_render.svg_to_mask(svg_text, size, ink_threshold),
             png_to_mask(png, size, ink_threshold))
 
 
 def svg_png_line_f1(svg_text, png, size=SIZE, tol=TOL,
                     ink_threshold=INK_THRESHOLD):
-    """Distance-tolerant line F1 between an SVG render and a PNG raster."""
-    _validate_render_args(size, ink_threshold)
-    svg_mask, png_mask = _masks(svg_text, png, size, ink_threshold)
+    """Distance-tolerant line F1 between an SVG render and a PNG raster.
+
+    Preconditions for the ``>= 0.95`` same-image property (see README §5):
+    * the SVG has a viewBox, or absolute pixel width/height (not missing /
+      percentage width, which cairosvg resolves against the 512 viewport);
+    * the PNG is a native-aspect render of the same frame with enough
+      resolution (short side >= ~300 px recommended; thin lines vanish below
+      ~100 px at 512 px evaluation);
+    * content lies inside the viewBox and preserveAspectRatio is xMidYMid
+      meet (cairosvg's default).
+    """
+    svg_mask, png_mask = _masks(svg_text, png, size, ink_threshold, tol)
     return float(eval_render.line_f1(svg_mask, png_mask, tol))
 
 
@@ -178,7 +200,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--svg", required=True)
     ap.add_argument("--png", required=True)
-    ap.add_argument("--size", type=int, default=SIZE)
+    ap.add_argument("--eval-size", "--size", dest="size", type=int,
+                    default=SIZE, help="square canvas size (default 512)")
     ap.add_argument("--tol", type=float, default=TOL)
     ap.add_argument("--ink-threshold", type=int, default=INK_THRESHOLD)
     ap.add_argument("--out", default=None)
@@ -187,8 +210,8 @@ def main():
         svg_text = Path(args.svg).read_text(encoding="utf-8")
         png_bytes = Path(args.png).read_bytes()
         svg_mask, png_mask = _masks(svg_text, png_bytes, args.size,
-                                    args.ink_threshold)
-    except (OSError, ValueError) as exc:
+                                    args.ink_threshold, args.tol)
+    except Exception as exc:
         raise SystemExit(f"eval_mask: {exc}") from exc
     payload = {
         "schema": SCHEMA,
@@ -201,10 +224,16 @@ def main():
         "ink_svg": int(svg_mask.sum()),
         "ink_png": int(png_mask.sum()),
     }
-    text = json.dumps(payload, ensure_ascii=False, indent=2)
+    text = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
     if args.out:
         _write_output(args.out, text + "\n")
-    print(text)
+        print(f"eval_mask: size={args.size} tol={args.tol} "
+              f"ink_threshold={args.ink_threshold} "
+              f"line_f1={payload['line_f1']:.6f} "
+              f"ink_svg={payload['ink_svg']} ink_png={payload['ink_png']} "
+              f"-> {args.out}")
+    else:
+        print(text)
 
 
 if __name__ == "__main__":

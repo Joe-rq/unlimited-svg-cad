@@ -41,7 +41,7 @@
   稀释了召回」。看实物后不成立——h006 的分词把 `1:2` 当一个 token、不算数字；真实原因是上面的命名漏匹配。
   教训与 `ruler-checks-first` 同类：读数反常的原因也要拿实物核对，不能只给一个说得通的故事。
 - **真实图一臂的严格口径**：h006 的「数字召回 0.986」是宽松子串；逐件复现后换成「整串精确命中」是 **0.832**（458 个参考文字片段）。
-- **h007 的 `input_mask` 口径与非方形图不兼容**：pad 色是灰 (127)，阈值 `< 200` 会把灰边全算成墨。#32 的 line F1 不用这条口径（比的是生成 SVG 与目标 SVG 的渲染），#34 再统一。
+- **h007 的 `input_mask` 口径与非方形图不兼容**：pad 色是灰 (127)，阈值 `< 200` 会把灰边全算成墨。#32 的 line F1 不用这条口径（比的是生成 SVG 与目标 SVG 的渲染），#34 再统一（#34 已提供共用 `eval_mask.png_to_mask` / `svg_png_line_f1`；旧灰 pad 路径 `deploy_bestofn.input_mask` / `h007_app` / `infer_service` 等已冻结，未迁移，新调用方一律用新口径）。
 
 ## 未验证
 
@@ -101,6 +101,7 @@
 - DraftForge v2.0 测试分片（本地 7 族 715 行）`<style>` 类名全集：`paper, sheet-thick/thin/symbol/text, caption, view, visible, hidden, center, thread, thread-hidden, hatch, break, break-fill, cutting-plane, cutting-plane-end, dims, dim, ext, arrow, leader, text, proj-symbol`；`<g class="view">`、`<g id="drawing">` 中性；`dims` 内 `<g id="d_…" data-kind>` 与页级 `<g id="notes">` 都是标注。
 - DraftForge 冻结子集 123 target SVG 层读数（本地 `data/`，不入库）：全图 1514 / 几何层 987 / 标注层 63；几何层 123/123 可评，标注层 117/123 可评（6 件 `dims` 空组 → `no_visible_geometry`）；未识别叶元素 0。整页抽查 8 张（`_tmp` 本地）层分离同向（例：`plate-1` 全图 104 → 几何 0 / 标注 100；`disc-0` 213 → 26 / 4）。
 - 同图 SVG/PNG 对 line F1（512 / 2.0 / 200）：exp002 fixtures 现场渲 1000×707 PNG 10/10 ≥ 0.9898（中位 0.9944）；exp002 本地 shipped PNG 5 对 0.9922–0.9995；DraftForge 冻结子集 123 对 123/123 ≥ 0.95（最小 0.9595，中位 1.0）；disc 整页 10 行最小 0.9607、中位 0.9844；exp002 real 1 对（PyMuPDF SVG vs PDF PNG）0.9078 为源渲染差异（同一对 cairo 嵌图路径同值）。非等比拉伸反例：`boss_plate` 拉伸 0.3245 vs 留边 0.9976（复现 exp002「0.39 → 0.974」）。
-- cairosvg 留边规则源码（`.venv/.../cairosvg/surface.py:183-268`、`helpers.py:100-137`）：`output_width=output_height=512` 时 `preserve_ratio` 以 `min(scale_x, scale_y)` 等比 + `xMidYMid` 居中；SVG 侧与 PNG 侧共用此路径。
+- cairosvg 留边规则源码（`.venv/.../cairosvg/surface.py:183-272`、`helpers.py:100-154`）：`output_width=output_height=512` 时 `preserve_ratio` 以 `min(scale_x, scale_y)` 等比 + `xMidYMid` 居中；SVG 侧与 PNG 侧共用此路径。
 - 冻结文件未改（SHA 见 `docs/experiments/exp005-layer-eval/README.md` §7）：`eval_structure.py` `d6fe16…`（未改）、`eval_render.py` `739460…`（= h005 manifest）、`eval_vector_metrics.py` `076c9e…`（= h005 manifest）、`h009_dim_metrics.py` `12ccdc…` / `fixtures/exp002_synth_svgs.json` `aa789e…` / `hypothesis.md` `2ddbaa…`（= exp004 receipt）。
-- 测试：既有 68（test_vector_metrics）+ 35（test_eval_structure）+ 20（test_svg_to_dxf）全过；新增 `test_eval_structure_layers.py` 26 项、`test_eval_mask.py` 17 项全过（cairosvg 测试需 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`）。
+- 测试：既有 68（test_vector_metrics）+ 35（test_eval_structure）+ 20（test_svg_to_dxf）全过；新增 `test_eval_structure_layers.py` 29 项、`test_eval_mask.py` 18 项全过（cairosvg 测试需 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`）。
+- pr-ready 三视角（sibling / concurrency / boundary，`review/prready-34-response.md`）：P1×2、P2×12、P3×21 全部处置——补 `<symbol>/<marker>/<clipPath>` 等定义容器保留（`KEEP_TAGS` 对齐 `DEF_CONTAINER_TAGS`）、掩码前置条件（viewBox/绝对尺寸、PNG 短边、内容在 viewBox 内）写入文档+反例单测、外命名空间忽略、`data-kind` 限非空 `<g>` 且优先级写清、`ink_threshold∈[1,255]`/`tol` 校验、ET 全局命名空间表隔离、`MAX_LAYER_DEPTH=400` 深嵌套兜底、`MAX_SIZE=4096`/`MAX_PIXELS=25M`、原子写与 CLI `--eval-size`/`--out` 摘要。单测增至 29 + 18。
