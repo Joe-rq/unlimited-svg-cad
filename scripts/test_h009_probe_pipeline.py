@@ -456,7 +456,8 @@ class TrainingChecksTests(unittest.TestCase):
             "length_report_sha256": hashlib.sha256((train_out / "length_report.json").read_bytes()).hexdigest(),
         }
         (adapter / "binding.json").write_text(json.dumps(binding))
-        receipt = {"config_sha256": cfg_sha, "train_jsonl_sha256": "trainjsonlsha",
+        receipt = {"schema": "h009-train-bundle-v1", "config_sha256": cfg_sha,
+                   "train_jsonl_sha256": "trainjsonlsha",
                    "bundle_manifest_sha256": "bmsha"}
         manifest = {"train_subset": {"train_jsonl_sha256": "trainjsonlsha"}}
         return train_out, adapter / "binding.json", cfg, receipt, manifest, cfg_path

@@ -1,7 +1,11 @@
 {
  "schema": "h009-train-subset-v1",
- "created_at": "2026-12-20T11:21:04+00:00",
+ "created_at": "2026-12-20T12:00:17+00:00",
  "seed": 20261220,
+ "sampling_order": {
+  "drawings": "sha256(seed|drawing|drawing_id)",
+  "views": "sha256(seed|drawing_id|view)"
+ },
  "rules": {
   "max_seq_len": 4096,
   "budget_tokens": 3035,
@@ -28,11 +32,12 @@
   "sha256": "1c48b414abc79b697aeda45882188988393557ac349850e684fa1cd5c47304ad"
  },
  "candidates_source": {
-  "candidates_sha256": "daaa6dfbd7197242c5fca571252f5a66af41a7274d76e63146462bf65b25c4b6"
+  "candidates_sha256": "b5ab4f77ebd2bb6f682748838e091c56a958b60619c04e60737e5f7866758cfe"
  },
  "isolation": {
+  "scope": "train/test part_id isolated; summary counted over the candidates stage full train/test scan",
   "n_test_part_ids": 1851,
-  "n_train_part_ids_sampled": 1000,
+  "n_train_part_ids_selected": 1000,
   "train_test_part_id_intersection": 0
  },
  "subset": {

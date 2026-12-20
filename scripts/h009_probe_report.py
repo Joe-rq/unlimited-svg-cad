@@ -509,6 +509,8 @@ def training_checks(train_out: Path, binding_path: Path, config: dict, train_rec
         cfg_sha = sha256_file(config_path)
         if binding.get("config_sha256") != cfg_sha:
             failures.append("binding config_sha256 != frozen config.json")
+        if train_receipt.get("schema") != "h009-train-bundle-v1":
+            failures.append("train-bundle receipt schema is not h009-train-bundle-v1")
         if train_receipt.get("config_sha256") != cfg_sha:
             failures.append("train-bundle receipt config_sha256 != frozen config.json")
         if train_receipt.get("train_jsonl_sha256") != binding.get("train_jsonl_sha256"):

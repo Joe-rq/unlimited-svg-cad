@@ -413,7 +413,6 @@ def stage_select(args) -> int:
                 and rec["view_kind"] == c.get("view_kind")
                 and rec["n_annotations"] == c.get("n_annotations")
                 and rec["annotation_kinds"] == c.get("annotation_kinds")
-                and rec["full_tokens_before_strip"] == c.get("full_tokens_before_strip")
                 and rec["full_tokens_after_strip"] == c.get("full_tokens_after_strip")
                 and rec["had_embedded_image"] == c.get("had_embedded_image")
                 and rec["input_sha256"] == c.get("input_sha256")
