@@ -7,6 +7,7 @@ Run: DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project \\
 import json
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -139,7 +140,8 @@ class TextMatchTests(unittest.TestCase):
         self.assertEqual(dm.match_texts(ref, [self.line("R20", 100, 100)]), {})
 
     def test_multiline_annotation_needs_all_lines(self):
-        # the per-annotation all-lines rule is exercised through a synthetic item below
+        # match_texts returns how many lines can be paired (1 here); the per-annotation
+        # all-lines rule itself is exercised in ScoreTests.test_multiline_annotation_all_lines
         ref = [self.line("DETAIL A", 100, 100), self.line("SCALE 1:2", 100, 120)]
         ev = [self.line("DETAIL A", 100, 100)]
         self.assertEqual(len(dm.match_texts(ref, ev)), 1)
@@ -168,6 +170,12 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(len(pp["curves"]), 1)
         self.assertAlmostEqual(pp["curves"][0][2], 10.0, places=3)
 
+    def test_s_and_t_shorthand_chords_end_at_the_endpoint(self):
+        pp_s = dm.parse_path("M0 0S10 10 20 20")
+        self.assertEqual(pp_s["segs"][-1][1], (20.0, 20.0))
+        pp_t = dm.parse_path("M0 0T30 40")
+        self.assertEqual(pp_t["segs"][-1][1], (30.0, 40.0))
+
     def test_discretised_arc_polyline_fit(self):
         n = 24
         pts = [(100 + 20 * math.cos(2 * math.pi * i / n), 100 + 20 * math.sin(2 * math.pi * i / n))
@@ -193,6 +201,62 @@ class GeometryTests(unittest.TestCase):
         # marker geometry in <defs> must not contribute segments (the long 50,50 diagonal)
         self.assertTrue(all(math.hypot(q["p2"][0] - q["p1"][0], q["p2"][1] - q["p1"][1]) <
                             100 for q in g["segments"]))
+
+
+    def test_malformed_svg_inputs_raise_svg_parse_error(self):
+        cases = [
+            '<svg viewBox="0 0 100 100"><g transform="translate()">'
+            '<line x1="0" y1="0" x2="1" y2="1"/></g></svg>',
+            '<svg viewBox="0 0 0 0"><line x1="0" y1="0" x2="1" y2="1"/></svg>',
+            '<svg viewBox="0 0 100 100">' + '<g>' * 300 + '</g>' * 300 + '</svg>',
+            '<svg viewBox="0 0 100 100"><g transform="matrix(1)"/></svg>',
+            '<svg viewBox="0 0 100 100"><g transform="skewX(10)"/></svg>',
+        ]
+        for svg in cases:
+            with self.assertRaises(dm.SvgParseError):
+                dm.parse_svg_geometry(svg)
+
+    def test_use_fan_hits_budget(self):
+        defs = ['<g id="l0"><line x1="0" y1="0" x2="1" y2="1"/></g>']
+        for i in range(1, 4):
+            uses = "".join(f'<use href="#l{i - 1}"/>' for _ in range(40))
+            defs.append(f'<g id="l{i}">{uses}</g>')
+        svg = ('<svg viewBox="0 0 100 100"><defs>' + "".join(defs) +
+               '</defs><use href="#l3"/></svg>')
+        with self.assertRaises(dm.SvgParseError):
+            dm.parse_svg_geometry(svg)
+
+    def test_use_at_deep_xml_nesting_still_resolves(self):
+        inner = ''.join('<g>' for _ in range(12)) + '<use href="#c"/>' + '</g>' * 12
+        svg = ('<svg viewBox="0 0 100 100"><defs><circle id="c" cx="5" cy="5" r="2"/></defs>'
+               f'{inner}</svg>')
+        g = dm.parse_svg_geometry(svg)
+        self.assertEqual(len(g["circles"]), 1)
+
+    def test_commas_between_transforms_are_accepted(self):
+        root = dm.ET.fromstring('<svg viewBox="0 0 100 100">'
+                                '<g transform="translate(1 2), rotate(3)">'
+                                '<line x1="0" y1="0" x2="1" y2="1"/></g></svg>')
+        g = dm.parse_svg_geometry(dm.ET.tostring(root, encoding="unicode"))
+        self.assertEqual(len(g["segments"]), 1)
+
+    def test_non_finite_path_arc_is_svg_parse_error(self):
+        svg = ('<svg viewBox="0 0 100 100">'
+               '<path d="M20 40A10 10 1e999 0 1 60 60"/></svg>')
+        with self.assertRaises(dm.SvgParseError):
+            dm.parse_svg_geometry(svg)
+
+    def test_defs_and_hidden_text_are_not_visible_text(self):
+        svg = ('<svg viewBox="0 0 100 100"><defs><text x="1" y="2">20</text></defs>'
+               '<text x="10" y="10" display="none">A</text>'
+               '<text x="20" y="20" visibility="hidden">B</text>'
+               '<g opacity="0"><text x="30" y="30">C</text></g>'
+               '<text x="35" y="35" style="display:none">D</text>'
+               '<text x="36" y="36" style="opacity:0.5">E</text>'
+               '<text x="40" y="40">OK</text></svg>')
+        root = dm.ET.fromstring(svg)
+        texts = dm.parse_texts(root, dm.canvas_root([0, 0, 100, 100]))
+        self.assertEqual([x["text"] for x in texts], ["E", "OK"])
 
 
 class MeasurementTests(unittest.TestCase):
@@ -251,6 +315,14 @@ class MeasurementTests(unittest.TestCase):
         sp_a = {"vertex": (100 * 2.56, 100 * 2.56), "u1": (0.0, -1.0), "u2": (1.0, 0.0)}
         ang, _ = dm.measure_angle(sp_a, g, mm)
         self.assertAlmostEqual(ang, 90.0, places=3)
+        # obtuse 120-degree pair: rays along +x and 120 degrees (canvas y-down)
+        ob = geom('<svg viewBox="0 0 200 200">'
+                  '<line x1="100" y1="100" x2="160" y2="100"/>'
+                  '<line x1="100" y1="100" x2="70" y2="151.9615"/></svg>')
+        sp_o = {"vertex": (100 * 2.56, 100 * 2.56), "u1": (1.0, 0.0),
+                "u2": (-0.5, math.sqrt(3) / 2)}
+        ang_o, _ = dm.measure_angle(sp_o, ob, mm)
+        self.assertAlmostEqual(ang_o, 120.0, places=2)
 
 
 class ScoreTests(unittest.TestCase):
@@ -326,6 +398,92 @@ class ScoreTests(unittest.TestCase):
         r = self._score(make_target(), meta)
         self.assertEqual(r["cons"]["d_w"][0], "na")
         self.assertEqual((r["consistency_applicable"], r["consistency_pass"]), (2, 2))
+
+    def test_multiline_annotation_all_lines(self):
+        svg2 = make_target().replace(
+            '<text x="40" y="84" font-size="10" text-anchor="middle">20</text>',
+            '<text x="40" y="84" font-size="10" text-anchor="middle">20</text>'
+            '<text x="40" y="96" font-size="10" text-anchor="middle">THRU</text>')
+        r1 = dm.score_item_dimensions(make_item(), make_meta(), svg2, svg2)
+        self.assertTrue(r1["hits"]["d_w"])
+        svg3 = svg2.replace('<text x="40" y="96" font-size="10" text-anchor="middle">THRU</text>', '')
+        r2 = dm.score_item_dimensions(make_item(), make_meta(), svg2, svg3)
+        self.assertFalse(r2["hits"]["d_w"])
+
+    def test_non_finite_path_in_output_is_parse_error(self):
+        bad = make_target().replace(
+            '<path d="M20 40H140V100H20Z"/>',
+            '<path d="M20 40H140V100H20ZA10 10 1e999 0 1 60 60"/>')
+        r = self._score(bad)
+        self.assertTrue(r["parse_error"])
+        self.assertEqual(r["dim_hit"], 0)
+
+    def test_existing_metrics_zero_recalls_when_unrenderable(self):
+        gen = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 bad bad">'
+               '<text x="1" y="1">20</text></svg>')
+        tgt = make_target()
+        m = dm._existing_metrics(gen, tgt)
+        self.assertIsNone(m["line_f1"])
+        self.assertEqual(m["dim_numeric_recall_h006"], 0.0)
+        self.assertEqual(m["dim_token_recall_h006"], 0.0)
+        self.assertEqual(m["dim_exact_recall"], 0.0)
+
+    def test_malformed_transform_is_parse_error_not_crash(self):
+        bad = make_target().replace('viewBox="0 0 200 200"',
+                                    'viewBox="0 0 200 200"')
+        bad = bad.replace('<g id="view_', '<g transform="translate()" id="view_')             if '<g id="view_' in bad else bad.replace(
+                '<g class="visible">', '<g class="visible" transform="translate()">', 1)
+        r = self._score(bad)
+        self.assertTrue(r["parse_error"])
+        self.assertEqual(r["dim_hit"], 0)
+        self.assertEqual(r["consistency_applicable"], 3)
+        self.assertEqual(r["consistency_pass"], 0)
+
+    def test_defs_text_gives_no_credit(self):
+        svg = make_target()
+        # move the d_w text into <defs> (same coords) -> not a visible text
+        svg = svg.replace('<text x="40" y="84" font-size="10" text-anchor="middle">20</text>', '')
+        svg = svg.replace('<g class="visible">',
+                          '<defs><text x="40" y="84" font-size="10" text-anchor="middle">20</text></defs>'
+                          '<g class="visible">', 1)
+        r = self._score(svg)
+        self.assertFalse(r["hits"]["d_w"])
+        self.assertEqual(r["cons"]["d_w"][0], "no_text")
+
+    def test_target_hash_is_verified(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            (d / "t.svg").write_text(make_target(), encoding="utf-8")
+            it = dict(make_item(), target_file="t.svg",
+                      target_sha256=dm.ms.sha256_bytes(make_target().encode()))
+            self.assertEqual(dm.read_target(d, it), make_target())
+            (d / "t.svg").write_text(make_target() + " ", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                dm.read_target(d, it)
+
+    def test_perturbation_gate_is_loud(self):
+        ok_table = {k: {"passed": True, "reasons": []} for k in
+                    ("change_digit", "move_text", "swap_prefix", "delete_dimension", "scale_change")}
+        dm._gate_perturbations(ok_table)
+        bad = dict(ok_table)
+        bad["scale_change"] = {"passed": False, "reasons": ["nope"]}
+        with self.assertRaises(SystemExit):
+            dm._gate_perturbations(bad)
+        missing = dict(ok_table)
+        del missing["move_text"]
+        with self.assertRaises(SystemExit):
+            dm._gate_perturbations(missing)
+
+    def test_atomic_write_preserves_old_file_on_serialization_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "x.json"
+            dm._write_json_atomic(out, {"a": 1})
+            before = out.read_text(encoding="utf-8")
+            self.assertEqual(json.loads(before), {"a": 1})
+            with self.assertRaises((TypeError, ValueError)):
+                dm._write_json_atomic(out, {"bad": float("nan")})
+            self.assertEqual(out.read_text(encoding="utf-8"), before)
+            self.assertEqual([p.name for p in Path(td).iterdir()], ["x.json"])
 
     def test_aggregate_counts(self):
         row_a = dm.row_summary(self._score(make_target()))
@@ -405,6 +563,18 @@ class Exp002Tests(unittest.TestCase):
         self.assertEqual((ok2, total2), (1, 2))
 
 
+    def test_portrait_viewbox_uses_max_dimension(self):
+        meta = {"part": "portrait", "scale": 1.0, "views": [],
+                "dimensions": [{"id": "w", "type": "linear", "value_mm": 30.0,
+                                "p1": [10.0, 20.0], "p2": [40.0, 20.0], "view": "top"}]}
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 297 420">'
+               '<g id="dimension"><line x1="10" y1="15" x2="10" y2="25"/>'
+               '<line x1="40" y1="15" x2="40" y2="25"/>'
+               '<line x1="10" y1="20" x2="40" y2="20"/></g></svg>')
+        ok, total, _ = dm.score_exp002_drawing(meta, svg)
+        self.assertEqual((ok, total), (1, 1))
+
+
 class ConstantsTests(unittest.TestCase):
     def test_frozen_constants(self):
         self.assertEqual(dm.FROZEN_ITEMS_SHA256,
@@ -415,6 +585,14 @@ class ConstantsTests(unittest.TestCase):
         self.assertEqual(dm.DIMENSION_KINDS,
                          ("linear", "aligned", "diameter", "radius", "fillet", "angle", "chamfer"))
         self.assertEqual(dm.EXTRA_KINDS, ("label",))
+        self.assertEqual(dm.FROZEN_TRUTH["n_dims"], 393)
+        self.assertEqual(dm.FROZEN_TRUTH["consistency_applicable"], 389)
+        self.assertEqual((dm.EXP002_PARTS, dm.EXP002_DIMS), (10, 73))
+        self.assertEqual(dm.EXP002_BY_TYPE, {"linear": 60, "diameter": 13})
+        self.assertEqual((dm.TEXT_CHAR_W, dm.TEXT_CENTER_Y), (0.58, 0.35))
+        self.assertEqual(dm.VALUE_MATCH_REL, 1e-4)
+        self.assertEqual(dm.FROZEN_RULES["text_estimate"],
+                         {"char_width_em": 0.58, "centre_above_baseline_em": 0.35})
 
     def test_subset_hash_matches_exp003_receipt(self):
         p = ROOT / "docs/experiments/exp003-dimensioned-baseline/freeze-receipt.json"
