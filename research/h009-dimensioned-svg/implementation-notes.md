@@ -58,3 +58,28 @@
 - 取回：终端 `zip -qr usvg-h009-results.zip out/gen out/rows.jsonl out/env.json out/summary.json out/heartbeat.json`（204,794 B）→ IDE 资源管理器右键 `下载…` → 本地 `_tmp/20261219-issue32/modelscope/usvg-h009-results.zip`。
 - 本地评分：`h009_score.py --subset data/draftforge-subset --gen-dir <unzip>/out/gen --layers L1,L2 --out docs/experiments/exp003-dimensioned-baseline/scores.json` → **verdict `uncertain`**（A 0.863329 / B 0.97561）。`missing_reasons` 为空；`inference_env.limits {"L1":0,"L2":0}` 与计划 (100,20) 相符。
 - 操作偏差：无（未改判据、未改冻结文件、未触发白名单缩规模/停跑）。CPU 实例被误启动一次，已关闭；GPU 实例在结果取回后关闭。
+
+## #33 尺寸级指标（2026-12-20）
+
+### Deviations（#33）
+
+| # | 偏离 | 原文 / 原计划 | 实际 | 为什么 | 谁定的 |
+|---|---|---|---|---|---|
+| D21 | 冻结方式与评审预算（#33） | CLAUDE.md §七：prereg 过闸并冻结 | 同 #32 轻量冻结（定义写入 exp004 README + 脚本/单测，单独 commit；双谱系评审 ≤2 轮，只修 P0/P1） | 尺寸级指标是尺子开发 + 描述性读数，三态宣判在 #35 | Sato，2026-12-20 拍板 |
+| D22 | note 层与视图目标 | issue #33 要求按 note 等类型分层 | note 层在本子集 N/A：4 条 `meta.annotations.kind="note"` 画在页级 `<g id="notes">`，不在任何 `<g id="view-…">`；冻结单视图目标 SVG 中 `data-kind="note"` 为 0。`items.jsonl` 的 `n_annotations` 按 meta 视图归属多计这 4 条；不改冻结子集，文档登记 | 冻结视图目标是 `h009_make_subset` 裁出的视图组；note 在视图外 | AI 调研发现（如实登记） |
+| D23 | 指标口径默认集 | issue #33 只列字段与「在容差内」 | 位置容差 max(2×字号, 8 canvas px)；长度/直径/半径/圆角/倒角容差 max(2%×值, 1 canvas px)；角度 max(2%, 0.5°)；一致性 N/A = 3 条无数字 token 文本 + 1 条跨折断线；label 单列、note N/A；文字位置估计 0.58 em / 0.35 em；数值匹配 `max(1e-6, 1e-4×|value|)`（`VALUE_MATCH_ABS/REL` 写入 FROZEN_RULES） | 容差由真值实测误差与 1024 栅格量化（≤0.5 canvas px）推导 | Sato，2026-12-20 按默认冻结 |
+| D24 | 双谱系评审 harness（#33） | `.claude/dev-launch.review.md` 旧模板写 `magpie/stepfun-cn/step-5` | codex 用 `gpt-6.2-sol`；opencode 的 `magpie/stepfun-cn/step-5` 报 HTTP 400（无 active step plan subscription）、`magpie/step/step-5` 报 403（API Key disabled）；按用户 2026-12-20 指定的 `stepfun-step-plan/step-5`（Step 5 · StepFun Step Plan (China)）可用并用于正式评审；本地 `.claude/dev-launch.review.md` 模板已同步更新 | 保持两个不同谱系（GPT 系 + StepFun 系），不降级为单评审 | 用户 2026-12-20 指定 |
+| D25 | 非盲 | — | 开发尺子期间 AI 已看过 DraftForge 测试分片统计与 #32 基线输出（确认几何抽取可行、调试确定性规则）；冻结后口径不再改，正式读数由冻结脚本一次重跑 | 与 #32 相同；规则阈值由容差推导/真值误差决定，未按模型读数调 | AI 登记 |
+| D26 | linear/aligned 一致性改量零件几何（评审第 1 轮 P0） | 初版只量延伸线/尺寸线跨距（尺寸家具），零件轮廓缺失或移走仍可通过 | 改为从延伸线脚/箭头端点沿垂直方向 ≤6 mm 射线找被评零件几何特征（排除 g[data-kind]、家具 class/组、frame/title/border）；第 2 轮进一步只接受平行/共线边界、线段端点、圆/弧切点、中心线交点，拒绝横穿无关轮廓边和同一边两交点；fallback 只取平行边界/切点；K3-b 改为整视图平移 2%；exp002 K4 同步改量零件几何 + 用 JSON p1 校验最终实测圆 | Step5 第 1 轮 P0-2 + 第 2 轮 P0-2：家具自洽不能作为「数值—几何一致性」冻结；按 issue #33 验收口径选择修复测量而非改名 | AI 按评审 P0 + issue 验收口径落地 |
+| D27 | 简化绘制可见性、CSS 子集与独立性约束 | SVG 渲染语义；issue #33 未指定 CSS 解析 | 几何/文本共用简化绘制模型：display:none/opacity≤0 屏蔽子树；visibility/fill/stroke/fill-opacity/stroke-opacity 继承可覆盖；inline style > `<style>` 的 `.class` 规则 > 属性；按图元类型判已绘（line 必须 stroke；零面积开放路径不能仅凭 fill）；`<use>` 实例带计算样式进 shadow tree；非相似变换下圆/弧/曲线及折线采样点不进圆候选；无 viewBox 取 width/height（缺省 300×150） | 第 1、2 轮评审 P0/P1 的确定性最小实现；CSS 其它选择器、`<use>` 文本、非相似变换限制登记 README | AI 登记 |
+| D28 | exp002 SVG fixtures 打包与 K4 入口 | fixtures 目录入库可复跑 | `.gitignore` 忽略 `*.svg`，SVG 不强行入库；10 件 SVG 内容与 SHA-256 打包为 `fixtures/exp002_synth_svgs.json`；`mode_exp002` 默认读入库 JSON fixtures + bundle，缺 `.svg` 自动从 bundle 取并校验哈希；行哈希按原始字节 | 遵守「不 stage gitignored 文件」，同时保证干净 checkout 可复跑 K4（`git archive` 实测 73/73） | AI 登记 |
+| D29 | 数值角色绑定与精确 Decimal（评审第 2 轮 P1） | 声明值按数字下标读取；float 数值比较 | 数字 token 用 Decimal 精确比较；声明值按前缀角色（Ø/R/SØ/SR 同角色）在被评行定位，缺失/歧义 `no_value`；label 与 dimension 共享被评文本所有权；基线绑定硬编码 exp003 scores/zip 哈希并校验 manifest 同源 | 第 2 轮 codex/Step5 P1/P2：防跨字段取错数、高精度小数合并、旧指标拼接 | AI 按评审修正 |
+
+### 过程中的事实（#33）
+
+- 参考集合里 390 条尺寸标注（L1+L2）+ 59 条 label；4 条 note 不在视图目标；3 条图上无数字 token 的半径文本与 1 条跨折断线（`shaft-801751-d0__front` 的 `d_length`，折断画法）按冻结口径 N/A（`ruler_selftest.json` 的 `consistency_na_ids`）。
+- 冻结后正式读数（L1/L2）：尺寸命中率 291/293 = 0.993174 / 96/97 = 0.989691；数值—几何一致性 189/290 = 0.651724 / 56/96 = 0.583333（状态 pass 189/56、fail_geom 70/27、no_geom 29/12、no_text 2/1、na 3/1）；line F1（#32）0.863329 / 0.907642；宽松数字召回 0.97561 / 0.997356；整串精确 0.978947 / 0.996101。文字几乎全对，但约三到四成标注的数值与所画零件几何对不上（L1 linear 92/149、diameter 68/95、radius 19/32、angle 1/3）。
+- 尺子自检：真值 393/393 命中、label 59/59、可评一致性 389/389 全过（4 条 N/A）；5 类扰动方向全符合预期（scale_change 386 条逐标注 detections，angle 6/6 不变）；盲区两例（F1 1.0/命中 0/一致性 0；F1 0.342468/命中 1.0/一致性 1.0 整视图平移 2%）；exp002 合成图 73/73（linear 60 / diameter 13，默认 fixtures+bundle，干净 archive 实跑通过）。
+- 双谱系评审：第 1 轮 gpt-6.2-sol（3 P0 / 7 P1 / 3 P2）+ stepfun-step-plan/step-5（3 P0 / 11 P1 / 3 P2），修复提交 3cb6cb4；第 2 轮 gpt-6.2-sol（3 P0 / 5 P1 / 1 P2）+ stepfun-step-plan/step-5（3 P0 / 5 P1 / 4 P2），合并去重后全部 P0/P1/P2 在 a4e49ca 修复；按开工前 ≤2 轮预算未送第 3 轮，登记为冻结收据限制。响应：`research/h009-dimensioned-svg/review/issue33-round1-response.md`、`issue33-round2-response.md`。
+- 评审第 2 轮后补充的实现事实：绘制语义加入 CSS `.class` 规则解析、fill-opacity/stroke-opacity、按图元类型已绘判定、`<use>` 样式继承；linear 中心线交点允许；所有 kind 改用 `part_geom`；diameter 同心族限制到所选半径 ±max(2%r,0.5mm)，多行复合标注同心匹配声明直径；scale_change 386 条逐标注 detections；exp002 p1 校验最终实测圆；`VALUE_MATCH_ABS=1e-6` 写入 FROZEN_RULES；基线一致性随更严格几何测量从第 1 轮前的 234/74 降到 189/56（更贴合「数值—几何一致性」）。
+- 冻结：`043de0d`（定义/脚本/单测/清单/bundle）；收据 `docs/experiments/exp004-dimension-metrics/freeze-receipt.json`；正式产物 `ruler_selftest.json` / `scores.json` / `exp002_check.json`。单测 83 项全过；#32 既有测试 13+26+35+32+68 项全过。

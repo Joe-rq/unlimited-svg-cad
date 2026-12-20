@@ -1,0 +1,160 @@
+{
+ "schema": "h009-lightweight-freeze-receipt-v1",
+ "prereg_id": "20261220-h009-dim-exp004",
+ "freeze_kind": "lightweight (rules in exp004 README + script/tests; no prereg YAML / human-signed receipt)",
+ "frozen_at": "2026-12-20",
+ "frozen_by": "Sato (2026-12-20 拍板：同 #32 轻量冻结 ≤2 轮；只修 P0/P1)",
+ "freeze_commit": "043de0d015ebcc4ac43894ea7138a166c1744e40",
+ "review_budget": {
+  "max_rounds": 2,
+  "rounds_used": 2,
+  "lineages": [
+   "codex / gpt-6.2-sol",
+   "opencode / stepfun-step-plan/step-5"
+  ],
+  "rounds": [
+   {
+    "round": 1,
+    "reviewed_head": "d26334b",
+    "report": "research/h009-dimensioned-svg/review/issue33-round1-gpt-6.2-sol.md + issue33-round1-stepfun-step5.md",
+    "response": "research/h009-dimensioned-svg/review/issue33-round1-response.md",
+    "fix_commit": "3cb6cb4"
+   },
+   {
+    "round": 2,
+    "reviewed_head": "3cb6cb4",
+    "report": "research/h009-dimensioned-svg/review/issue33-round2-gpt-6.2-sol.md + issue33-round2-stepfun-step5.md",
+    "response": "research/h009-dimensioned-svg/review/issue33-round2-response.md",
+    "fix_commit": "a4e49ca"
+   }
+  ],
+  "exit_condition": "2-round budget used; round2 P0/P1/P2 fixed (a4e49ca) and re-validated with tests/K1-K4, but not sent to a 3rd dual-lineage review"
+ },
+ "files_sha256": {
+  "docs/experiments/exp004-dimension-metrics/README.md": "4ce9b712c0f2c545b21f9faaa6cdaccb2346fbe2b366170526b2a6e16f5459f1",
+  "scripts/h009_dim_metrics.py": "12ccdc642f9b37e7801e7a66de0333d41fdb160ca431e3fc4842b1723a2eaac1",
+  "scripts/test_h009_dim_metrics.py": "67a383d0e774d5d42ecc7b739429dc1ba1a58e59937640e55f1db69afcbcdb1f",
+  "docs/experiments/exp004-dimension-metrics/baseline-outputs.json": "c7a12e6acc4cad6eb0868f7590702f698190c44c61a5c4ef0a7bbf98f66c820c",
+  "docs/experiments/exp004-dimension-metrics/fixtures/exp002_synth_svgs.json": "aa789ecdadae0daebc6e334aa891118fa2d078d70f4dcc5bbf5a4435809d3e08",
+  "research/h009-dimensioned-svg/hypothesis.md": "2ddbaa3915b92433fe6a33e0e34897da1cf1c1417e4bd79080c68afc64fac635"
+ },
+ "outputs_sha256": {
+  "ruler_selftest.json": "0337a3f6f6424b42654dcb7d7be785465bfda572d6c454ddd070c5d35ee12950",
+  "scores.json": "3aa05f7d6594beb59694201e627f9ad52fa5da223ce44a6af7d64ec616e43376",
+  "exp002_check.json": "12971546162236cd243216fc30ebac886394abeac51945bad9c121a7e1b7d76a"
+ },
+ "review_artifacts": [
+  "research/h009-dimensioned-svg/review/prready-33-response.md",
+  "research/h009-dimensioned-svg/review/issue33-round1-gpt-6.2-sol.md",
+  "research/h009-dimensioned-svg/review/issue33-round1-stepfun-step5.md",
+  "research/h009-dimensioned-svg/review/issue33-round1-response.md",
+  "research/h009-dimensioned-svg/review/issue33-round2-gpt-6.2-sol.md",
+  "research/h009-dimensioned-svg/review/issue33-round2-stepfun-step5.md",
+  "research/h009-dimensioned-svg/review/issue33-round2-response.md"
+ ],
+ "registered_limitations": [
+  "评审轮次预算 ≤2 轮已用尽（开工前 Sato 拍板）：第 2 轮两谱系共报 P0×3 / P1×5 / P2×4，全部已在 a4e49ca 修复并用 83 项单测、K1–K4、120 件基线哈希复跑验证，但未再送第 3 轮双谱系复审；带此登记限制放行。",
+  "轻量冻结：无人工签名的 prereg receipt；冻结强度为单独 commit + 推送 + 本收据哈希 + 双谱系评审留痕。",
+  "简化绘制可见性模型只解析 <style> 的 .class 规则与 inline style，不解析 id/标签/后代/属性 CSS 选择器；不展开 <use> 实例化文本；非相似变换下圆/弧/曲线与折线采样点不作为圆候选。",
+  "linear/aligned 零件几何锚定是确定性启发式（延伸线脚/箭头端点 + <=6 mm 平行/切点/顶点/中心线射线，或平行最近边界）；生成图延伸线离轮廓过远或分组名命中家具规则时可能 no_geom。",
+  "K4 exp002 只回归数值—几何一致性（JSON 声明值 + SVG 零件几何实测 + p1 对最终实测圆），不检查 SVG 文字/引线是否画出；SVG fixtures 因 .gitignore 打包在 exp002_synth_svgs.json。",
+  "本轮更严格测量（全部 kind 从零件几何取候选、linear 拒绝同一边两交点/横穿无关边、绘制语义按图元类型）使基线一致性读数显著低于第 1 轮前：L1 189/290=0.651724、L2 56/96=0.583333；这是按冻结口径的正式读数。",
+  "非盲：开发尺子期间 AI 已看过 DraftForge 测试分片统计与 #32 基线输出；阈值由容差推导与真值误差决定，冻结后口径不再改。"
+ ],
+ "verification": {
+  "tests": {
+   "test_h009_dim_metrics": 83,
+   "existing": {
+    "test_h009_fetch": 13,
+    "test_h009_make_subset": 26,
+    "test_h009_score": 35,
+    "test_h009_modelscope_infer": 32,
+    "test_vector_metrics": 68
+   },
+   "status": "all pass"
+  },
+  "items_jsonl_sha256": "f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14",
+  "selftest": {
+   "truth": {
+    "n_items": 123,
+    "n_dims": 393,
+    "dim_hit": 393,
+    "n_labels": 59,
+    "label_hit": 59,
+    "consistency_applicable": 389,
+    "consistency_pass": 389,
+    "consistency_na": 4,
+    "parse_error_items": 0
+   },
+   "perturbations": {
+    "change_digit": "pass",
+    "move_text": "pass",
+    "swap_prefix": "pass",
+    "delete_dimension": "pass",
+    "scale_change": "pass (386 per-annotation detections; angle 6/6 unchanged)"
+   },
+   "blind_spots": {
+    "f1_high_dims_wrong": {
+     "line_f1": 1.0,
+     "dim_hit_rate": 0.0,
+     "consistency_rate": 0.0
+    },
+    "f1_low_dims_right": {
+     "line_f1": 0.342468,
+     "dim_hit_rate": 1.0,
+     "consistency_rate": 1.0
+    }
+   },
+   "sha256": "0337a3f6f6424b42654dcb7d7be785465bfda572d6c454ddd070c5d35ee12950"
+  },
+  "exp002": {
+   "n_parts": 10,
+   "n_dims": 73,
+   "pass": 73,
+   "by_type": {
+    "linear": 60,
+    "diameter": 13
+   },
+   "clean_archive_rerun": "git archive 043de0d -> --exp002 73/73 (no ignored _tmp SVG)",
+   "sha256": "12971546162236cd243216fc30ebac886394abeac51945bad9c121a7e1b7d76a"
+  },
+  "baseline": {
+   "n_outputs_verified": 120,
+   "baseline_scores_sha256": "69320c1a53d64dcc548ea47309a99fcc950f8468d57a3d769d7fbd3694f7709e",
+   "output_manifest_sha256": "c7a12e6acc4cad6eb0868f7590702f698190c44c61a5c4ef0a7bbf98f66c820c",
+   "source_zip_sha256": "00935cd97d92fb13ff651c4808ba326b731cde19d8eee0b20cad9a5a83a10214",
+   "L1": {
+    "dim_hit": 291,
+    "n_dims": 293,
+    "dim_hit_rate": 0.993174,
+    "consistency_pass": 189,
+    "consistency_applicable": 290,
+    "consistency_rate": 0.651724,
+    "consistency_status": {
+     "pass": 189,
+     "no_geom": 29,
+     "fail_geom": 70,
+     "na": 3,
+     "no_text": 2
+    }
+   },
+   "L2": {
+    "dim_hit": 96,
+    "n_dims": 97,
+    "dim_hit_rate": 0.989691,
+    "consistency_pass": 56,
+    "consistency_applicable": 96,
+    "consistency_rate": 0.583333,
+    "consistency_status": {
+     "pass": 56,
+     "fail_geom": 27,
+     "no_geom": 12,
+     "no_text": 1,
+     "na": 1
+    }
+   },
+   "sha256": "3aa05f7d6594beb59694201e627f9ad52fa5da223ce44a6af7d64ec616e43376"
+  }
+ },
+ "frozen_files_note": "eval_render.py / eval_vector_metrics.py / h006_ood_score.py / h009_score.py / h009_make_subset.py / exp003-dimensioned-baseline/* / hypothesis.md untouched (hypothesis.md hash recorded in files_sha256)"
+}

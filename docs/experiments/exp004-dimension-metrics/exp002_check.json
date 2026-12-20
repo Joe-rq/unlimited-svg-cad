@@ -1,0 +1,83 @@
+{
+ "schema": "h009-dim-exp002-check-v1",
+ "n_parts": 10,
+ "n_dims": 73,
+ "pass": 73,
+ "by_type": {
+  "linear": 60,
+  "diameter": 13
+ },
+ "tolerance": "max(2% x value, 1 canvas px in mm)",
+ "rows": [
+  {
+   "part": "boss_plate",
+   "n_dims": 8,
+   "pass": 8,
+   "json_sha256": "ba1df7172bbed81a2e330828aefe275fcb6ae22ef150ae047360a35cb4e5cd73",
+   "svg_sha256": "e9aeef52286560b1f6baf38cd8bc65e0f932267e31c77c8642e05fd9959a3ece"
+  },
+  {
+   "part": "cbore_plate",
+   "n_dims": 8,
+   "pass": 8,
+   "json_sha256": "2ccec86a6d0214b91c59f221e95922ffd8198e72f45769bd7463c423fa11bc2c",
+   "svg_sha256": "e363b9dc7fb91589d552875d6fb4c962172bc915fbafa7fc75a027a843933676"
+  },
+  {
+   "part": "flange",
+   "n_dims": 8,
+   "pass": 8,
+   "json_sha256": "8ed963c73f7949f359ff6048858673ecd6309959910c97267ab5c27cec63313e",
+   "svg_sha256": "dae3f4d9f03e3324bcb05fc09e8ba6ba56963a7e5297243714f59c0b2075dfb5"
+  },
+  {
+   "part": "hex_spacer",
+   "n_dims": 7,
+   "pass": 7,
+   "json_sha256": "166dcc7447b39b43967cbb97111888f4a01f022b8ea25a1be0e5289373e2d6ad",
+   "svg_sha256": "3e378bc09b262809ffc27aa976bf1ea66c181d85f07046c5f03605aae3ca95e0"
+  },
+  {
+   "part": "lbracket",
+   "n_dims": 7,
+   "pass": 7,
+   "json_sha256": "91510f59e42b2eaa02a2545c59312e42d20defa393cf502d314776d4e2d846e5",
+   "svg_sha256": "bb9af4be4a369770bd9ddf1186fe79939d32ca7606bd795362fcebcebfc6c032"
+  },
+  {
+   "part": "plate4",
+   "n_dims": 7,
+   "pass": 7,
+   "json_sha256": "4002dbfb995076bd3d50088a8b883f8626ac8658a9e375383df6ea9ab4bd0fc6",
+   "svg_sha256": "48aec2e4604e0d4f48c26d10c36320b37a120ec341118851b90af06671e8c946"
+  },
+  {
+   "part": "shaft",
+   "n_dims": 8,
+   "pass": 8,
+   "json_sha256": "ceef0b813fd3a6d9bac583c3692621df13109a459f5acce6aab4a2a25a708ea7",
+   "svg_sha256": "97364329795da0ab09da2027eebbfef163666e5086f9b0e2ea64206f1b84e5c2"
+  },
+  {
+   "part": "slot_block",
+   "n_dims": 7,
+   "pass": 7,
+   "json_sha256": "c4e6121e9dc17fe647fa78df1fcc69e96acb14ac799d1a36123259d71bdca1ff",
+   "svg_sha256": "0c7b3df487bd370c55ee724031509ddf74b059ce14ce2cafce30ba19261cc630"
+  },
+  {
+   "part": "uchannel",
+   "n_dims": 6,
+   "pass": 6,
+   "json_sha256": "16a8c47add21952d5fe704582e9b3207ef7bc840224ee524217ce0ed72da1598",
+   "svg_sha256": "7049baf8725bb793c5e06b7941f00bb729f83dd72e24dc0a9249edace690e65d"
+  },
+  {
+   "part": "washer",
+   "n_dims": 7,
+   "pass": 7,
+   "json_sha256": "9fb0c2d4ca8b133207efc248fee7bf689a9c649632381b9e0b1b4f1d1ec52f69",
+   "svg_sha256": "f9076419966edf349b7f52d48dbaefb569adff03882c0d36e96f1ddc414680a0"
+  }
+ ]
+}

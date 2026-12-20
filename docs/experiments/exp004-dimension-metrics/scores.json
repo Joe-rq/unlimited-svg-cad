@@ -1,0 +1,5439 @@
+{
+ "schema": "h009-dim-metrics-scores-v1",
+ "subset": {
+  "items_sha256": "f620834a5e6b42c26f9f8e5d5037a3145f8ca70219db16774de75f919b9fce14",
+  "n_items": 123,
+  "layers": [
+   "L1",
+   "L2"
+  ]
+ },
+ "gen_dir": "_tmp/h009-exp003-out/out/gen",
+ "frozen_rules": {
+  "dimension_kinds": [
+   "linear",
+   "aligned",
+   "diameter",
+   "radius",
+   "fillet",
+   "angle",
+   "chamfer"
+  ],
+  "position_tolerance": "max(2 x reference font size on 512 canvas, 8 canvas px)",
+  "length_tolerance": "max(2% x annotated value, 1 canvas px in mm)",
+  "angle_tolerance": "max(2% x annotated value, 0.5 deg)",
+  "text_estimate": {
+   "char_width_em": 0.58,
+   "centre_above_baseline_em": 0.35
+  },
+  "value_match_rel": 0.0001,
+  "value_match_abs": 1e-06,
+  "value_match_rule": "abs(n - value) <= max(value_match_abs, value_match_rel x abs(value))",
+  "consistency_na": [
+   "label (non-dimension)",
+   "note (not drawn in view crop)",
+   "3 texts without any numeric token (see consistency_na_ids)",
+   "1 linear spanning a drawing break"
+  ],
+  "linear_measurement": "part-geometry feature span: anchors from extension-line feet / marker / reference arrows, then a <=6 mm perpendicular ray accepting parallel/collinear boundaries, vertices, circle/arc tangents and centerline crossings (or parallel nearest point); all kinds measured on part geometry (g[data-kind], furniture classes, frame/title/border excluded); exp002 K4 uses a 50 mm search radius",
+  "paint_visibility": "display:none and opacity<=0 block subtree; visibility/fill/stroke/fill-opacity/stroke-opacity inherited; inline style > CSS .class rules in <style> > attributes; line and zero-area open paths require stroke; <use> shadow inherits use state",
+  "nonuniform_transform": "circle/arc/curve candidates and polyline circle fits only under similarity transforms",
+  "value_role": "declared value located by prefix role: Ø/R/SØ/SR share a role; missing or ambiguous -> no_value",
+  "label_one_to_one": "dimension and label matches share one global ownership of evaluated texts (dimension first)"
+ },
+ "baseline_scores": "docs/experiments/exp003-dimensioned-baseline/scores.json",
+ "baseline_binding": {
+  "baseline_scores": "docs/experiments/exp003-dimensioned-baseline/scores.json",
+  "baseline_scores_sha256": "69320c1a53d64dcc548ea47309a99fcc950f8468d57a3d769d7fbd3694f7709e",
+  "output_manifest": "docs/experiments/exp004-dimension-metrics/baseline-outputs.json",
+  "output_manifest_sha256": "c7a12e6acc4cad6eb0868f7590702f698190c44c61a5c4ef0a7bbf98f66c820c",
+  "source_zip_sha256": "00935cd97d92fb13ff651c4808ba326b731cde19d8eee0b20cad9a5a83a10214",
+  "n_outputs_verified": 120
+ },
+ "layers": {
+  "L1": {
+   "n_items": 100,
+   "n_dims": 293,
+   "dim_hit": 291,
+   "dim_hit_rate": 0.993174,
+   "n_labels": 55,
+   "label_hit": 54,
+   "label_hit_rate": 0.981818,
+   "consistency_applicable": 290,
+   "consistency_pass": 189,
+   "consistency_rate": 0.651724,
+   "consistency_na": 3,
+   "consistency_status": {
+    "pass": 189,
+    "no_geom": 29,
+    "fail_geom": 70,
+    "na": 3,
+    "no_text": 2
+   },
+   "parse_error_items": 1,
+   "hit_by_kind": {
+    "linear": {
+     "n": 150,
+     "hit": 149,
+     "rate": 0.993333
+    },
+    "diameter": {
+     "n": 95,
+     "hit": 95,
+     "rate": 1.0
+    },
+    "radius": {
+     "n": 34,
+     "hit": 34,
+     "rate": 1.0
+    },
+    "fillet": {
+     "n": 6,
+     "hit": 6,
+     "rate": 1.0
+    },
+    "chamfer": {
+     "n": 5,
+     "hit": 4,
+     "rate": 0.8
+    },
+    "angle": {
+     "n": 3,
+     "hit": 3,
+     "rate": 1.0
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 150,
+     "applicable": 149,
+     "pass": 92,
+     "na": 1,
+     "rate": 0.61745
+    },
+    "diameter": {
+     "n": 95,
+     "applicable": 95,
+     "pass": 68,
+     "na": 0,
+     "rate": 0.715789
+    },
+    "radius": {
+     "n": 34,
+     "applicable": 32,
+     "pass": 19,
+     "na": 2,
+     "rate": 0.59375
+    },
+    "fillet": {
+     "n": 6,
+     "applicable": 6,
+     "pass": 5,
+     "na": 0,
+     "rate": 0.833333
+    },
+    "chamfer": {
+     "n": 5,
+     "applicable": 5,
+     "pass": 4,
+     "na": 0,
+     "rate": 0.8
+    },
+    "angle": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 1,
+     "na": 0,
+     "rate": 0.333333
+    }
+   },
+   "exp003": {
+    "line_f1_all_mean": 0.863329,
+    "line_f1_renderable_mean": 0.87205,
+    "renderable_rate": 0.99,
+    "dim_numeric_recall_mean": 0.97561,
+    "dim_exact_recall_mean": 0.978947
+   }
+  },
+  "L2": {
+   "n_items": 20,
+   "n_dims": 97,
+   "dim_hit": 96,
+   "dim_hit_rate": 0.989691,
+   "n_labels": 4,
+   "label_hit": 4,
+   "label_hit_rate": 1.0,
+   "consistency_applicable": 96,
+   "consistency_pass": 56,
+   "consistency_rate": 0.583333,
+   "consistency_na": 1,
+   "consistency_status": {
+    "pass": 56,
+    "fail_geom": 27,
+    "no_geom": 12,
+    "no_text": 1,
+    "na": 1
+   },
+   "parse_error_items": 0,
+   "hit_by_kind": {
+    "linear": {
+     "n": 67,
+     "hit": 66,
+     "rate": 0.985075
+    },
+    "chamfer": {
+     "n": 2,
+     "hit": 2,
+     "rate": 1.0
+    },
+    "diameter": {
+     "n": 12,
+     "hit": 12,
+     "rate": 1.0
+    },
+    "radius": {
+     "n": 11,
+     "hit": 11,
+     "rate": 1.0
+    },
+    "aligned": {
+     "n": 2,
+     "hit": 2,
+     "rate": 1.0
+    },
+    "angle": {
+     "n": 3,
+     "hit": 3,
+     "rate": 1.0
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 67,
+     "applicable": 67,
+     "pass": 37,
+     "na": 0,
+     "rate": 0.552239
+    },
+    "chamfer": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0,
+     "rate": 1.0
+    },
+    "diameter": {
+     "n": 12,
+     "applicable": 12,
+     "pass": 9,
+     "na": 0,
+     "rate": 0.75
+    },
+    "radius": {
+     "n": 11,
+     "applicable": 10,
+     "pass": 4,
+     "na": 1,
+     "rate": 0.4
+    },
+    "aligned": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0,
+     "rate": 1.0
+    },
+    "angle": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0,
+     "rate": 0.666667
+    }
+   },
+   "exp003": {
+    "line_f1_all_mean": 0.907642,
+    "line_f1_renderable_mean": 0.907642,
+    "renderable_rate": 1.0,
+    "dim_numeric_recall_mean": 0.997356,
+    "dim_exact_recall_mean": 0.996101
+   }
+  }
+ },
+ "rows": [
+  {
+   "item_id": "flangehousing-2000038-d0__right",
+   "layer": "L1",
+   "family": "flangehousing",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 4,
+   "consistency_pass": 4,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 3,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 4
+   },
+   "line_f1": 0.973944,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "conrod-2800076-d1__top",
+   "layer": "L1",
+   "family": "conrod",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 8,
+   "dim_hit": 8,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 8,
+   "consistency_pass": 8,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 4,
+     "hit": 4
+    },
+    "radius": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 4,
+     "na": 0
+    },
+    "radius": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 8
+   },
+   "line_f1": 0.692837,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "plate-600605-d0__front",
+   "layer": "L1",
+   "family": "plate",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 1
+   },
+   "line_f1": 0.986823,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "flangehousing-2000392-d0__right",
+   "layer": "L1",
+   "family": "flangehousing",
+   "view": "right",
+   "projection": "third",
+   "view_kind": "face",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 4,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3,
+    "fail_geom": 1
+   },
+   "line_f1": 0.909819,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "plate-600409-d0__left",
+   "layer": "L1",
+   "family": "plate",
+   "view": "left",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 0,
+   "dim_hit": 0,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 0,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {},
+   "consistency_by_kind": {},
+   "consistency_status": {},
+   "line_f1": 0.988244,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": null,
+   "renderable": true
+  },
+  {
+   "item_id": "plate-600258-d0__top",
+   "layer": "L1",
+   "family": "plate",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 9,
+   "dim_hit": 9,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 9,
+   "consistency_pass": 8,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 6,
+     "hit": 6
+    },
+    "fillet": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 6,
+     "applicable": 6,
+     "pass": 5,
+     "na": 0
+    },
+    "fillet": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 8,
+    "no_geom": 1
+   },
+   "line_f1": 0.868635,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "knob-3300604-d0__top",
+   "layer": "L1",
+   "family": "knob",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3
+   },
+   "line_f1": 0.853502,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "graphlink-3100039-d0__section_A",
+   "layer": "L1",
+   "family": "graphlink",
+   "view": "section_A",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.882039,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pillowblock-1900094-d1__front",
+   "layer": "L1",
+   "family": "pillowblock",
+   "view": "front",
+   "projection": "first",
+   "view_kind": "view",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 4,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 0,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 3,
+    "fail_geom": 1
+   },
+   "line_f1": 0.743469,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "shaft-801884-d0__right",
+   "layer": "L1",
+   "family": "shaft",
+   "view": "right",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 0,
+   "dim_hit": 0,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 0,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {},
+   "consistency_by_kind": {},
+   "consistency_status": {},
+   "line_f1": 0.955744,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": null,
+   "renderable": true
+  },
+  {
+   "item_id": "plate-600267-d0__front",
+   "layer": "L1",
+   "family": "plate",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "fillet": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "fillet": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1,
+    "fail_geom": 1
+   },
+   "line_f1": 0.996082,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "linearblock-2100360-d0__top",
+   "layer": "L1",
+   "family": "linearblock",
+   "view": "top",
+   "projection": "third",
+   "view_kind": "view",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 1
+   },
+   "line_f1": 0.984356,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "plate-700582-d0__front",
+   "layer": "L1",
+   "family": "plate",
+   "view": "front",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "fillet": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "fillet": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.747805,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "shaft-801285-d0__detail_A",
+   "layer": "L1",
+   "family": "shaft",
+   "view": "detail_A",
+   "projection": "first",
+   "view_kind": "detail",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 3,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "chamfer": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "chamfer": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3
+   },
+   "line_f1": 0.929967,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "shaft-802398-d0__right",
+   "layer": "L1",
+   "family": "shaft",
+   "view": "right",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.771243,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "square_nut-1000027-d1__front",
+   "layer": "L1",
+   "family": "square_nut",
+   "view": "front",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 2
+   },
+   "line_f1": 0.84563,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "key-1800672-d0__front",
+   "layer": "L1",
+   "family": "key",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.836947,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "shaft-800114-d1__section_A",
+   "layer": "L1",
+   "family": "shaft",
+   "view": "section_A",
+   "projection": "third",
+   "view_kind": "section",
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 2,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1,
+    "pass": 1
+   },
+   "line_f1": 0.498871,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "plate-700392-d0__left",
+   "layer": "L1",
+   "family": "plate",
+   "view": "left",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 6,
+   "dim_hit": 6,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 6,
+   "consistency_pass": 5,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    },
+    "fillet": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    },
+    "fillet": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 3,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 5,
+    "fail_geom": 1
+   },
+   "line_f1": 0.941599,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "flangehousing-2000487-d0__right",
+   "layer": "L1",
+   "family": "flangehousing",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 5,
+   "dim_hit": 5,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 5,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 3
+   },
+   "line_f1": 0.934578,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "shaft-802302-d0__right",
+   "layer": "L1",
+   "family": "shaft",
+   "view": "right",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 0,
+   "dim_hit": 0,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 0,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {},
+   "consistency_by_kind": {},
+   "consistency_status": {},
+   "line_f1": 0.954517,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": null,
+   "renderable": true
+  },
+  {
+   "item_id": "shaft-801751-d0__front",
+   "layer": "L1",
+   "family": "shaft",
+   "view": "front",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 0,
+   "consistency_pass": 0,
+   "consistency_na": 1,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 0,
+     "pass": 0,
+     "na": 1
+    }
+   },
+   "consistency_status": {
+    "na": 1
+   },
+   "line_f1": 0.984799,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "linearblock-2100109-d1__front",
+   "layer": "L1",
+   "family": "linearblock",
+   "view": "front",
+   "projection": "third",
+   "view_kind": "view",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 4,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 2
+   },
+   "line_f1": 0.906352,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "shaft-500324-d0__right",
+   "layer": "L1",
+   "family": "shaft",
+   "view": "right",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 0,
+   "dim_hit": 0,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 0,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {},
+   "consistency_by_kind": {},
+   "consistency_status": {},
+   "line_f1": 0.853373,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": null,
+   "renderable": true
+  },
+  {
+   "item_id": "link-2700168-d0__top",
+   "layer": "L1",
+   "family": "link",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 6,
+   "dim_hit": 6,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 6,
+   "consistency_pass": 5,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "radius": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "radius": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1,
+    "pass": 5
+   },
+   "line_f1": 0.768825,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "square_nut-1000315-d0__front",
+   "layer": "L1",
+   "family": "square_nut",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 1,
+    "pass": 1
+   },
+   "line_f1": 0.960611,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pillowblock-1900180-d0__top",
+   "layer": "L1",
+   "family": "pillowblock",
+   "view": "top",
+   "projection": "third",
+   "view_kind": "view",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "no_geom": 1
+   },
+   "line_f1": 0.89869,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "key-1800393-d0__right",
+   "layer": "L1",
+   "family": "key",
+   "view": "right",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1
+   },
+   "line_f1": 0.993128,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "key-1800704-d0__left",
+   "layer": "L1",
+   "family": "key",
+   "view": "left",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 1
+   },
+   "line_f1": 0.988149,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "key-1800314-d0__right",
+   "layer": "L1",
+   "family": "key",
+   "view": "right",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1
+   },
+   "line_f1": 0.987181,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "link-2600161-d0__top",
+   "layer": "L1",
+   "family": "link",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 6,
+   "dim_hit": 6,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 6,
+   "consistency_pass": 6,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 4,
+     "hit": 4
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "diameter": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 4,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 6
+   },
+   "line_f1": 0.92386,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "linearblock-2100048-d1__top",
+   "layer": "L1",
+   "family": "linearblock",
+   "view": "top",
+   "projection": "first",
+   "view_kind": "view",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3
+   },
+   "line_f1": 0.970775,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "key-1800330-d0__right",
+   "layer": "L1",
+   "family": "key",
+   "view": "right",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1
+   },
+   "line_f1": 0.985533,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "knob-3300172-d0__top",
+   "layer": "L1",
+   "family": "knob",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 4,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    },
+    "radius": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "radius": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1,
+    "pass": 3
+   },
+   "line_f1": 0.939582,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "knob-3300449-d0__top",
+   "layer": "L1",
+   "family": "knob",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 1,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 0,
+     "pass": 0,
+     "na": 1
+    }
+   },
+   "consistency_status": {
+    "pass": 1,
+    "na": 1
+   },
+   "line_f1": 0.889963,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "square_nut-1000478-d0__right",
+   "layer": "L1",
+   "family": "square_nut",
+   "view": "right",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "chamfer": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "chamfer": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.938944,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "plate-700652-d0__left",
+   "layer": "L1",
+   "family": "plate",
+   "view": "left",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "no_geom": 1
+   },
+   "line_f1": 0.954355,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "linearblock-2100589-d0__front",
+   "layer": "L1",
+   "family": "linearblock",
+   "view": "front",
+   "projection": "first",
+   "view_kind": "view",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 3
+   },
+   "line_f1": 0.911388,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pillowblock-1900393-d0__front",
+   "layer": "L1",
+   "family": "pillowblock",
+   "view": "front",
+   "projection": "first",
+   "view_kind": "view",
+   "n_dims": 5,
+   "dim_hit": 5,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 5,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 5,
+     "hit": 5
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 5,
+     "applicable": 5,
+     "pass": 3,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3,
+    "fail_geom": 2
+   },
+   "line_f1": 0.801613,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "link-2500066-d0__top",
+   "layer": "L1",
+   "family": "link",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 5,
+   "dim_hit": 5,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 5,
+   "consistency_pass": 4,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "radius": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "radius": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 4,
+    "fail_geom": 1
+   },
+   "line_f1": 0.637442,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "flangehousing-2000641-d0__right",
+   "layer": "L1",
+   "family": "flangehousing",
+   "view": "right",
+   "projection": "third",
+   "view_kind": "face",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 3,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 1
+   },
+   "line_f1": 0.965657,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "square_nut-1000147-d1__front",
+   "layer": "L1",
+   "family": "square_nut",
+   "view": "front",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "angle": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "angle": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1,
+    "fail_geom": 1
+   },
+   "line_f1": 0.980417,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "link-2600015-d1__top",
+   "layer": "L1",
+   "family": "link",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 6,
+   "dim_hit": 6,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 6,
+   "consistency_pass": 5,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 4,
+     "hit": 4
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 4,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 5,
+    "no_geom": 1
+   },
+   "line_f1": 0.619758,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "square_nut-1000082-d1__front",
+   "layer": "L1",
+   "family": "square_nut",
+   "view": "front",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.984741,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "link-2500005-d1__top",
+   "layer": "L1",
+   "family": "link",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 5,
+   "dim_hit": 5,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 5,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "radius": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "radius": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 0,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1,
+    "fail_geom": 4
+   },
+   "line_f1": 0.723312,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "linearblock-2100196-d0__front",
+   "layer": "L1",
+   "family": "linearblock",
+   "view": "front",
+   "projection": "third",
+   "view_kind": "view",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 4,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 4,
+     "hit": 4
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 3,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3,
+    "fail_geom": 1
+   },
+   "line_f1": 0.782227,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "knob-3300340-d0__top",
+   "layer": "L1",
+   "family": "knob",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 1,
+   "consistency_na": 1,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 0,
+     "pass": 0,
+     "na": 1
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1,
+    "pass": 1,
+    "na": 1
+   },
+   "line_f1": 0.661124,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "key-1800025-d1__left",
+   "layer": "L1",
+   "family": "key",
+   "view": "left",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1
+   },
+   "line_f1": 0.985016,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "square_nut-1000920-d0__left",
+   "layer": "L1",
+   "family": "square_nut",
+   "view": "left",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "chamfer": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "chamfer": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.969426,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "key-1800091-d0__front",
+   "layer": "L1",
+   "family": "key",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 1
+   },
+   "line_f1": 0.999739,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "linearblock-2100010-d1__front",
+   "layer": "L1",
+   "family": "linearblock",
+   "view": "front",
+   "projection": "first",
+   "view_kind": "view",
+   "n_dims": 8,
+   "dim_hit": 8,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 8,
+   "consistency_pass": 4,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 8,
+     "hit": 8
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 8,
+     "applicable": 8,
+     "pass": 4,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 3,
+    "pass": 4,
+    "no_geom": 1
+   },
+   "line_f1": 0.96281,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "hexnut-1300151-d0__right",
+   "layer": "L1",
+   "family": "hexnut",
+   "view": "right",
+   "projection": "third",
+   "view_kind": "face",
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.940423,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "lever-2200326-d0__front",
+   "layer": "L1",
+   "family": "lever",
+   "view": "front",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1
+   },
+   "line_f1": 0.73173,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "conrod-2800112-d0__top",
+   "layer": "L1",
+   "family": "conrod",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 6,
+   "dim_hit": 6,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 6,
+   "consistency_pass": 5,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "radius": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "radius": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 5,
+    "fail_geom": 1
+   },
+   "line_f1": 0.774603,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "square_nut-1000370-d0__top",
+   "layer": "L1",
+   "family": "square_nut",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 6,
+   "dim_hit": 6,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 6,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 5,
+     "hit": 5
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 5,
+     "applicable": 5,
+     "pass": 0,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 4,
+    "fail_geom": 2
+   },
+   "line_f1": 0.948251,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "linearblock-2100548-d0__front",
+   "layer": "L1",
+   "family": "linearblock",
+   "view": "front",
+   "projection": "third",
+   "view_kind": "view",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 4,
+   "consistency_pass": 4,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 4,
+     "hit": 4
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 4,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 4
+   },
+   "line_f1": 0.861344,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "conrod-2800669-d0__top",
+   "layer": "L1",
+   "family": "conrod",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 7,
+   "dim_hit": 7,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 7,
+   "consistency_pass": 5,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    },
+    "radius": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    },
+    "radius": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 5,
+    "fail_geom": 2
+   },
+   "line_f1": 0.757566,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pillowblock-1900324-d0__top",
+   "layer": "L1",
+   "family": "pillowblock",
+   "view": "top",
+   "projection": "third",
+   "view_kind": "view",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 4,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 4,
+     "hit": 4
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 3,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3,
+    "no_geom": 1
+   },
+   "line_f1": 0.936243,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pillowblock-1900081-d1__top",
+   "layer": "L1",
+   "family": "pillowblock",
+   "view": "top",
+   "projection": "first",
+   "view_kind": "view",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1,
+    "no_geom": 1,
+    "fail_geom": 1
+   },
+   "line_f1": 0.896251,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "knob-3300059-d1__top",
+   "layer": "L1",
+   "family": "knob",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 1
+   },
+   "line_f1": 0.679665,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "knob-3300127-d1__top",
+   "layer": "L1",
+   "family": "knob",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.980547,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "flangehousing-2000281-d0__right",
+   "layer": "L1",
+   "family": "flangehousing",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 3,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 3,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3
+   },
+   "line_f1": 0.955767,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "flangehousing-2000193-d0__right",
+   "layer": "L1",
+   "family": "flangehousing",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 4,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 4,
+     "hit": 4
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 2
+   },
+   "line_f1": 0.945385,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "link-2500149-d0__top",
+   "layer": "L1",
+   "family": "link",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 5,
+   "dim_hit": 5,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 5,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "radius": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "radius": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 3
+   },
+   "line_f1": 0.706366,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "graphlink-3100274-d0__section_A",
+   "layer": "L1",
+   "family": "graphlink",
+   "view": "section_A",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.813263,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "graphlink-3000607-d0__section_A",
+   "layer": "L1",
+   "family": "graphlink",
+   "view": "section_A",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1
+   },
+   "line_f1": 0.694329,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pillowblock-1900210-d0__front",
+   "layer": "L1",
+   "family": "pillowblock",
+   "view": "front",
+   "projection": "third",
+   "view_kind": "view",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 4,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 0,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 3,
+    "pass": 1
+   },
+   "line_f1": 0.840225,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "link-2600165-d0__top",
+   "layer": "L1",
+   "family": "link",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 6,
+   "dim_hit": 6,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 6,
+   "consistency_pass": 4,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 4,
+     "hit": 4
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 3,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 4,
+    "no_geom": 1,
+    "fail_geom": 1
+   },
+   "line_f1": 0.829868,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "graphlink-3100035-d1__section_A",
+   "layer": "L1",
+   "family": "graphlink",
+   "view": "section_A",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.914719,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pillowblock-1900737-d0__front",
+   "layer": "L1",
+   "family": "pillowblock",
+   "view": "front",
+   "projection": "third",
+   "view_kind": "view",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 4,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 0,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 3,
+    "pass": 1
+   },
+   "line_f1": 0.940303,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "knob-3300653-d0__top",
+   "layer": "L1",
+   "family": "knob",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 0,
+   "dim_hit": 0,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 0,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {},
+   "consistency_by_kind": {},
+   "consistency_status": {},
+   "line_f1": 0.939759,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": null,
+   "renderable": true
+  },
+  {
+   "item_id": "lever-2200078-d0__top",
+   "layer": "L1",
+   "family": "lever",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 4,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3,
+    "fail_geom": 1
+   },
+   "line_f1": 0.622135,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "conrod-2800103-d0__top",
+   "layer": "L1",
+   "family": "conrod",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 8,
+   "dim_hit": 8,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 8,
+   "consistency_pass": 4,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    },
+    "radius": {
+     "n": 3,
+     "hit": 3
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    },
+    "radius": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 4,
+    "fail_geom": 4
+   },
+   "line_f1": 0.86201,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "lever-2300005-d0__top",
+   "layer": "L1",
+   "family": "lever",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 5,
+   "dim_hit": 5,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 5,
+   "consistency_pass": 5,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 3,
+     "hit": 3
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 3,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 5
+   },
+   "line_f1": 0.912567,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "conrod-2800732-d0__top",
+   "layer": "L1",
+   "family": "conrod",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 5,
+   "dim_hit": 5,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 5,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "radius": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    },
+    "radius": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 0,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 1,
+    "fail_geom": 2,
+    "pass": 2
+   },
+   "line_f1": 0.794701,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "lever-2200250-d0__top",
+   "layer": "L1",
+   "family": "lever",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 4,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3,
+    "fail_geom": 1
+   },
+   "line_f1": 0.983855,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "hexnut-1300109-d0__right",
+   "layer": "L1",
+   "family": "hexnut",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.657954,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "lever-2200257-d0__top",
+   "layer": "L1",
+   "family": "lever",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 5,
+   "dim_hit": 5,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 5,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 4,
+     "hit": 4
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 3
+   },
+   "line_f1": 0.90858,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "conrod-2800046-d0__top",
+   "layer": "L1",
+   "family": "conrod",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 7,
+   "dim_hit": 7,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 7,
+   "consistency_pass": 6,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "radius": {
+     "n": 3,
+     "hit": 3
+    },
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "radius": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    },
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 6,
+    "fail_geom": 1
+   },
+   "line_f1": 0.965382,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "lever-2200128-d0__front",
+   "layer": "L1",
+   "family": "lever",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1
+   },
+   "line_f1": 0.977064,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "hexnut-1300188-d0__right",
+   "layer": "L1",
+   "family": "hexnut",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.80251,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "hexnut-1300163-d0__right",
+   "layer": "L1",
+   "family": "hexnut",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.530742,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "disc-300042-d0__right",
+   "layer": "L1",
+   "family": "disc",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 3,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    },
+    "angle": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "angle": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1,
+    "pass": 2
+   },
+   "line_f1": 0.630637,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "graphlink-3100024-d1__section_A",
+   "layer": "L1",
+   "family": "graphlink",
+   "view": "section_A",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1
+   },
+   "line_f1": 0.84433,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "graphlink-3100026-d1__section_A",
+   "layer": "L1",
+   "family": "graphlink",
+   "view": "section_A",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.813033,
+   "dim_numeric_recall_h006": 0.0,
+   "dim_exact_recall": 0.0,
+   "renderable": true
+  },
+  {
+   "item_id": "hexnut-1300003-d1__right",
+   "layer": "L1",
+   "family": "hexnut",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.901901,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "hexnut-1300144-d0__right",
+   "layer": "L1",
+   "family": "hexnut",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 2,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1,
+    "fail_geom": 1
+   },
+   "line_f1": 0.726876,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "locknut-1400211-d0__front",
+   "layer": "L1",
+   "family": "locknut",
+   "view": "front",
+   "projection": "first",
+   "view_kind": "full_section",
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    },
+    "chamfer": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "chamfer": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.95244,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pin-1600386-d0__left",
+   "layer": "L1",
+   "family": "pin",
+   "view": "left",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.946839,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "locknut-1400281-d0__front",
+   "layer": "L1",
+   "family": "locknut",
+   "view": "front",
+   "projection": "third",
+   "view_kind": "full_section",
+   "n_dims": 2,
+   "dim_hit": 0,
+   "n_labels": 1,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": true,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 0
+    },
+    "chamfer": {
+     "n": 1,
+     "hit": 0
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    },
+    "chamfer": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_text": 2
+   },
+   "line_f1": null,
+   "dim_numeric_recall_h006": 0.0,
+   "dim_exact_recall": 0.0,
+   "renderable": false
+  },
+  {
+   "item_id": "pin-1600215-d0__left",
+   "layer": "L1",
+   "family": "pin",
+   "view": "left",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.947382,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "disc-300008-d0__right",
+   "layer": "L1",
+   "family": "disc",
+   "view": "right",
+   "projection": "third",
+   "view_kind": "face",
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.838502,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "clevis-1700198-d0__top",
+   "layer": "L1",
+   "family": "clevis",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 1
+   },
+   "line_f1": 0.989066,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "disc-300000-d0__right",
+   "layer": "L1",
+   "family": "disc",
+   "view": "right",
+   "projection": "third",
+   "view_kind": "face",
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 2,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1,
+    "fail_geom": 1
+   },
+   "line_f1": 0.977017,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pin-1600381-d0__left",
+   "layer": "L1",
+   "family": "pin",
+   "view": "left",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.956374,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "disc-300080-d0__right",
+   "layer": "L1",
+   "family": "disc",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 2,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1,
+    "pass": 1
+   },
+   "line_f1": 0.96717,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "disc-300059-d0__right",
+   "layer": "L1",
+   "family": "disc",
+   "view": "right",
+   "projection": "third",
+   "view_kind": "face",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 3,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    },
+    "angle": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    },
+    "angle": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1,
+    "fail_geom": 2
+   },
+   "line_f1": 0.866841,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "disc-300050-d0__right",
+   "layer": "L1",
+   "family": "disc",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 2,
+   "label_hit": 2,
+   "consistency_applicable": 2,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1,
+    "fail_geom": 1
+   },
+   "line_f1": 0.785121,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pin-1600214-d0__left",
+   "layer": "L1",
+   "family": "pin",
+   "view": "left",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.873492,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pin-1600296-d0__left",
+   "layer": "L1",
+   "family": "pin",
+   "view": "left",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.986344,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "plate-600810-d0__top",
+   "layer": "L2",
+   "family": "plate",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 28,
+   "dim_hit": 27,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 28,
+   "consistency_pass": 10,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 21,
+     "hit": 20
+    },
+    "chamfer": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 5,
+     "hit": 5
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 21,
+     "applicable": 21,
+     "pass": 6,
+     "na": 0
+    },
+    "chamfer": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "diameter": {
+     "n": 5,
+     "applicable": 5,
+     "pass": 3,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 10,
+    "fail_geom": 13,
+    "no_geom": 4,
+    "no_text": 1
+   },
+   "line_f1": 0.789777,
+   "dim_numeric_recall_h006": 0.9524,
+   "dim_exact_recall": 0.9259259259259259,
+   "renderable": true
+  },
+  {
+   "item_id": "conrod-2800159-d0__front",
+   "layer": "L2",
+   "family": "conrod",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "no_geom": 1
+   },
+   "line_f1": 0.919187,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "shaft-800047-d0__detail_A",
+   "layer": "L2",
+   "family": "shaft",
+   "view": "detail_A",
+   "projection": "first",
+   "view_kind": "detail",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 3,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 1
+   },
+   "line_f1": 0.937557,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "lever-2300013-d1__front",
+   "layer": "L2",
+   "family": "lever",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 0,
+   "dim_hit": 0,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 0,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {},
+   "consistency_by_kind": {},
+   "consistency_status": {},
+   "line_f1": 0.939219,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": null,
+   "renderable": true
+  },
+  {
+   "item_id": "linearblock-2100329-d0__right",
+   "layer": "L2",
+   "family": "linearblock",
+   "view": "right",
+   "projection": "third",
+   "view_kind": "full_section",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1,
+    "no_geom": 2
+   },
+   "line_f1": 0.877269,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "eyebolt-1500156-d0__top",
+   "layer": "L2",
+   "family": "eyebolt",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 1
+   },
+   "line_f1": 0.989916,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "square_nut-1000123-d0__front",
+   "layer": "L2",
+   "family": "square_nut",
+   "view": "front",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.998708,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "graphlink-3000161-d0__top",
+   "layer": "L2",
+   "family": "graphlink",
+   "view": "top",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 13,
+   "dim_hit": 13,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 13,
+   "consistency_pass": 10,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "radius": {
+     "n": 5,
+     "hit": 5
+    },
+    "diameter": {
+     "n": 3,
+     "hit": 3
+    },
+    "aligned": {
+     "n": 2,
+     "hit": 2
+    },
+    "angle": {
+     "n": 2,
+     "hit": 2
+    },
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "radius": {
+     "n": 5,
+     "applicable": 5,
+     "pass": 3,
+     "na": 0
+    },
+    "diameter": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 2,
+     "na": 0
+    },
+    "aligned": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "angle": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 10,
+    "fail_geom": 1,
+    "no_geom": 2
+   },
+   "line_f1": 0.868302,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pin-1600072-d1__front",
+   "layer": "L2",
+   "family": "pin",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 6,
+   "dim_hit": 6,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 6,
+   "consistency_pass": 6,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 4,
+     "hit": 4
+    },
+    "chamfer": {
+     "n": 1,
+     "hit": 1
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 4,
+     "na": 0
+    },
+    "chamfer": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 6
+   },
+   "line_f1": 0.921237,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "pillowblock-1900111-d0__left",
+   "layer": "L2",
+   "family": "pillowblock",
+   "view": "left",
+   "projection": "first",
+   "view_kind": "full_section",
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 4,
+   "consistency_pass": 4,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 4,
+     "hit": 4
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 4,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 4
+   },
+   "line_f1": 0.836473,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "wingnut-1100304-d0__front",
+   "layer": "L2",
+   "family": "wingnut",
+   "view": "front",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 5,
+   "dim_hit": 5,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 4,
+   "consistency_pass": 2,
+   "consistency_na": 1,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 4,
+     "hit": 4
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 2,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 0,
+     "pass": 0,
+     "na": 1
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 2,
+    "na": 1
+   },
+   "line_f1": 0.718465,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "hexnut-1300032-d1__front",
+   "layer": "L2",
+   "family": "hexnut",
+   "view": "front",
+   "projection": "third",
+   "view_kind": "full_section",
+   "n_dims": 5,
+   "dim_hit": 5,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 5,
+   "consistency_pass": 4,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 4,
+     "hit": 4
+    },
+    "angle": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 4,
+     "na": 0
+    },
+    "angle": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 4,
+    "fail_geom": 1
+   },
+   "line_f1": 0.821827,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "clevis-1700024-d0__top",
+   "layer": "L2",
+   "family": "clevis",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2
+   },
+   "line_f1": 0.969581,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "locknut-1400185-d0__right",
+   "layer": "L2",
+   "family": "locknut",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3
+   },
+   "line_f1": 0.953176,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "flangehousing-2000330-d0__right",
+   "layer": "L2",
+   "family": "flangehousing",
+   "view": "right",
+   "projection": "first",
+   "view_kind": "face",
+   "n_dims": 6,
+   "dim_hit": 6,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 6,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 4,
+     "hit": 4
+    },
+    "radius": {
+     "n": 1,
+     "hit": 1
+    },
+    "diameter": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 4,
+     "applicable": 4,
+     "pass": 2,
+     "na": 0
+    },
+    "radius": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 0,
+     "na": 0
+    },
+    "diameter": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3,
+    "no_geom": 2,
+    "fail_geom": 1
+   },
+   "line_f1": 0.996055,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "masterrod-3200095-d0__front",
+   "layer": "L2",
+   "family": "masterrod",
+   "view": "front",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 3,
+   "dim_hit": 3,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 3,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 3,
+     "hit": 3
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 3,
+     "applicable": 3,
+     "pass": 3,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 3
+   },
+   "line_f1": 0.956729,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "key-1800544-d0__front",
+   "layer": "L2",
+   "family": "key",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 1,
+   "dim_hit": 1,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 1,
+   "consistency_pass": 1,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 1,
+     "hit": 1
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 1,
+     "applicable": 1,
+     "pass": 1,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 1
+   },
+   "line_f1": 0.99752,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "knob-3300000-d0__top",
+   "layer": "L2",
+   "family": "knob",
+   "view": "top",
+   "projection": "first",
+   "view_kind": null,
+   "n_dims": 4,
+   "dim_hit": 4,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 4,
+   "consistency_pass": 2,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "diameter": {
+     "n": 2,
+     "hit": 2
+    },
+    "radius": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "diameter": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 2,
+     "na": 0
+    },
+    "radius": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "pass": 2,
+    "fail_geom": 2
+   },
+   "line_f1": 0.827477,
+   "dim_numeric_recall_h006": null,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "link-2600045-d0__front",
+   "layer": "L2",
+   "family": "link",
+   "view": "front",
+   "projection": "third",
+   "view_kind": null,
+   "n_dims": 2,
+   "dim_hit": 2,
+   "n_labels": 0,
+   "label_hit": 0,
+   "consistency_applicable": 2,
+   "consistency_pass": 0,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 2,
+     "hit": 2
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 2,
+     "applicable": 2,
+     "pass": 0,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 2
+   },
+   "line_f1": 0.92113,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  },
+  {
+   "item_id": "disc-300089-d0__front",
+   "layer": "L2",
+   "family": "disc",
+   "view": "front",
+   "projection": "third",
+   "view_kind": "full_section",
+   "n_dims": 6,
+   "dim_hit": 6,
+   "n_labels": 1,
+   "label_hit": 1,
+   "consistency_applicable": 6,
+   "consistency_pass": 3,
+   "consistency_na": 0,
+   "parse_error": false,
+   "hit_by_kind": {
+    "linear": {
+     "n": 6,
+     "hit": 6
+    }
+   },
+   "consistency_by_kind": {
+    "linear": {
+     "n": 6,
+     "applicable": 6,
+     "pass": 3,
+     "na": 0
+    }
+   },
+   "consistency_status": {
+    "fail_geom": 2,
+    "pass": 3,
+    "no_geom": 1
+   },
+   "line_f1": 0.913239,
+   "dim_numeric_recall_h006": 1.0,
+   "dim_exact_recall": 1.0,
+   "renderable": true
+  }
+ ]
+}

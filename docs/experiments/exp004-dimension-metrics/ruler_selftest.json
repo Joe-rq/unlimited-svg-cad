@@ -1,0 +1,7473 @@
+{
+ "schema": "h009-dim-ruler-selftest-v1",
+ "frozen_rules": {
+  "dimension_kinds": [
+   "linear",
+   "aligned",
+   "diameter",
+   "radius",
+   "fillet",
+   "angle",
+   "chamfer"
+  ],
+  "position_tolerance": "max(2 x reference font size on 512 canvas, 8 canvas px)",
+  "length_tolerance": "max(2% x annotated value, 1 canvas px in mm)",
+  "angle_tolerance": "max(2% x annotated value, 0.5 deg)",
+  "text_estimate": {
+   "char_width_em": 0.58,
+   "centre_above_baseline_em": 0.35
+  },
+  "value_match_rel": 0.0001,
+  "value_match_abs": 1e-06,
+  "value_match_rule": "abs(n - value) <= max(value_match_abs, value_match_rel x abs(value))",
+  "consistency_na": [
+   "label (non-dimension)",
+   "note (not drawn in view crop)",
+   "3 texts without any numeric token (see consistency_na_ids)",
+   "1 linear spanning a drawing break"
+  ],
+  "linear_measurement": "part-geometry feature span: anchors from extension-line feet / marker / reference arrows, then a <=6 mm perpendicular ray accepting parallel/collinear boundaries, vertices, circle/arc tangents and centerline crossings (or parallel nearest point); all kinds measured on part geometry (g[data-kind], furniture classes, frame/title/border excluded); exp002 K4 uses a 50 mm search radius",
+  "paint_visibility": "display:none and opacity<=0 block subtree; visibility/fill/stroke/fill-opacity/stroke-opacity inherited; inline style > CSS .class rules in <style> > attributes; line and zero-area open paths require stroke; <use> shadow inherits use state",
+  "nonuniform_transform": "circle/arc/curve candidates and polyline circle fits only under similarity transforms",
+  "value_role": "declared value located by prefix role: Ø/R/SØ/SR share a role; missing or ambiguous -> no_value",
+  "label_one_to_one": "dimension and label matches share one global ownership of evaluated texts (dimension first)"
+ },
+ "truth_self_check": {
+  "n_items": 123,
+  "n_dims": 393,
+  "dim_hit": 393,
+  "dim_hit_rate": 1.0,
+  "n_labels": 59,
+  "label_hit": 59,
+  "label_hit_rate": 1.0,
+  "consistency_applicable": 389,
+  "consistency_pass": 389,
+  "consistency_rate": 1.0,
+  "consistency_na": 4,
+  "consistency_status": {
+   "pass": 389,
+   "na": 4
+  },
+  "parse_error_items": 0,
+  "hit_by_kind": {
+   "linear": {
+    "n": 218,
+    "hit": 218,
+    "rate": 1.0
+   },
+   "diameter": {
+    "n": 108,
+    "hit": 108,
+    "rate": 1.0
+   },
+   "chamfer": {
+    "n": 8,
+    "hit": 8,
+    "rate": 1.0
+   },
+   "radius": {
+    "n": 45,
+    "hit": 45,
+    "rate": 1.0
+   },
+   "fillet": {
+    "n": 6,
+    "hit": 6,
+    "rate": 1.0
+   },
+   "angle": {
+    "n": 6,
+    "hit": 6,
+    "rate": 1.0
+   },
+   "aligned": {
+    "n": 2,
+    "hit": 2,
+    "rate": 1.0
+   }
+  },
+  "consistency_by_kind": {
+   "linear": {
+    "n": 218,
+    "applicable": 217,
+    "pass": 217,
+    "na": 1,
+    "rate": 1.0
+   },
+   "diameter": {
+    "n": 108,
+    "applicable": 108,
+    "pass": 108,
+    "na": 0,
+    "rate": 1.0
+   },
+   "chamfer": {
+    "n": 8,
+    "applicable": 8,
+    "pass": 8,
+    "na": 0,
+    "rate": 1.0
+   },
+   "radius": {
+    "n": 45,
+    "applicable": 42,
+    "pass": 42,
+    "na": 3,
+    "rate": 1.0
+   },
+   "fillet": {
+    "n": 6,
+    "applicable": 6,
+    "pass": 6,
+    "na": 0,
+    "rate": 1.0
+   },
+   "angle": {
+    "n": 6,
+    "applicable": 6,
+    "pass": 6,
+    "na": 0,
+    "rate": 1.0
+   },
+   "aligned": {
+    "n": 2,
+    "applicable": 2,
+    "pass": 2,
+    "na": 0,
+    "rate": 1.0
+   }
+  },
+  "all_items": true
+ },
+ "consistency_na_ids": [
+  {
+   "item_id": "knob-3300340-d0__top",
+   "spec_id": "d_full_r",
+   "kind": "radius",
+   "reason": "non_numeric_text"
+  },
+  {
+   "item_id": "knob-3300449-d0__top",
+   "spec_id": "d_full_r",
+   "kind": "radius",
+   "reason": "non_numeric_text"
+  },
+  {
+   "item_id": "shaft-801751-d0__front",
+   "spec_id": "d_length",
+   "kind": "linear",
+   "reason": "broken_span"
+  },
+  {
+   "item_id": "wingnut-1100304-d0__front",
+   "spec_id": "d_full_r",
+   "kind": "radius",
+   "reason": "non_numeric_text"
+  }
+ ],
+ "perturbations": {
+  "change_digit": {
+   "n_items": 120,
+   "annotations_targeted": 113,
+   "aggregate_before": {
+    "dim_hit_rate": 1.0,
+    "consistency_rate": 1.0,
+    "dim_hit": 390,
+    "consistency_pass": 386,
+    "consistency_applicable": 386
+   },
+   "aggregate_after": {
+    "dim_hit_rate": 0.710256,
+    "consistency_rate": 0.707254,
+    "dim_hit": 277,
+    "consistency_pass": 273,
+    "consistency_applicable": 386
+   },
+   "detections": [
+    {
+     "item_id": "flangehousing-2000038-d0__right",
+     "spec_id": "d_notch_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_pocket_x",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "plate-600605-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "flangehousing-2000392-d0__right",
+     "spec_id": "d_notch_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d8",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "knob-3300604-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "graphlink-3100039-d0__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pillowblock-1900094-d1__front",
+     "spec_id": "d_base_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "plate-600267-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "linearblock-2100360-d0__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "plate-700582-d0__front",
+     "spec_id": "d29",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "shaft-801285-d0__detail_A",
+     "spec_id": "d_hole2_x",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "shaft-802398-d0__right",
+     "spec_id": "d_od",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "square_nut-1000027-d1__front",
+     "spec_id": "d10",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "key-1800672-d0__front",
+     "spec_id": "d_L",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "shaft-800114-d1__section_A",
+     "spec_id": "d_key1_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "plate-700392-d0__left",
+     "spec_id": "d18",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "flangehousing-2000487-d0__right",
+     "spec_id": "d_hole_j",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "linearblock-2100109-d1__front",
+     "spec_id": "d_block_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "link-2700168-d0__top",
+     "spec_id": "d_row_pitch",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "square_nut-1000315-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pillowblock-1900180-d0__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "key-1800393-d0__right",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "key-1800704-d0__left",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "key-1800314-d0__right",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "link-2600161-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "linearblock-2100048-d1__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "key-1800330-d0__right",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "knob-3300172-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "knob-3300449-d0__top",
+     "spec_id": "d_bar_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "square_nut-1000478-d0__right",
+     "spec_id": "d11",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "plate-700652-d0__left",
+     "spec_id": "d15",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "linearblock-2100589-d0__front",
+     "spec_id": "d_block_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pillowblock-1900393-d0__front",
+     "spec_id": "d_base_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "link-2500066-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "flangehousing-2000641-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "square_nut-1000147-d1__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "link-2600015-d1__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "square_nut-1000082-d1__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "link-2500005-d1__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "linearblock-2100196-d0__front",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "knob-3300340-d0__top",
+     "spec_id": "d_arm_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "key-1800025-d1__left",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "square_nut-1000920-d0__left",
+     "spec_id": "d8",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "key-1800091-d0__front",
+     "spec_id": "d_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "hexnut-1300151-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "lever-2200326-d0__front",
+     "spec_id": "d_hub_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "conrod-2800112-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "square_nut-1000370-d0__top",
+     "spec_id": "d7",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "linearblock-2100548-d0__front",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_fork_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pillowblock-1900324-d0__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pillowblock-1900081-d1__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "knob-3300059-d1__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "knob-3300127-d1__top",
+     "spec_id": "d_end_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "flangehousing-2000281-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "flangehousing-2000193-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "link-2500149-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "graphlink-3100274-d0__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "graphlink-3000607-d0__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pillowblock-1900210-d0__front",
+     "spec_id": "d_base_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "link-2600165-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "graphlink-3100035-d1__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pillowblock-1900737-d0__front",
+     "spec_id": "d_base_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "lever-2200078-d0__top",
+     "spec_id": "d_reach",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "lever-2300005-d0__top",
+     "spec_id": "d_length",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "conrod-2800732-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "lever-2200250-d0__top",
+     "spec_id": "d_reach",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "hexnut-1300109-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "lever-2200257-d0__top",
+     "spec_id": "d_reach",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "lever-2200128-d0__front",
+     "spec_id": "d_hub_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "hexnut-1300188-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "hexnut-1300163-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "disc-300042-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "graphlink-3100024-d1__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "graphlink-3100026-d1__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "hexnut-1300003-d1__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "hexnut-1300144-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "locknut-1400211-d0__front",
+     "spec_id": "d_width",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pin-1600386-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "locknut-1400281-d0__front",
+     "spec_id": "d_width",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pin-1600215-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "disc-300008-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "clevis-1700198-d0__top",
+     "spec_id": "d_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "disc-300000-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pin-1600381-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "disc-300080-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "disc-300059-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "disc-300050-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pin-1600214-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pin-1600296-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "conrod-2800159-d0__front",
+     "spec_id": "d_plate_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "shaft-800047-d0__detail_A",
+     "spec_id": "d_thread2_len",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "linearblock-2100329-d0__right",
+     "spec_id": "d_groove_gap",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "eyebolt-1500156-d0__top",
+     "spec_id": "d_eye_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "square_nut-1000123-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pin-1600072-d1__front",
+     "spec_id": "d_head_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "pillowblock-1900111-d0__left",
+     "spec_id": "d_base_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "wingnut-1100304-d0__front",
+     "spec_id": "d_hub_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "hexnut-1300032-d1__front",
+     "spec_id": "d_flange_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "clevis-1700024-d0__top",
+     "spec_id": "d_g",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "locknut-1400185-d0__right",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "flangehousing-2000330-d0__right",
+     "spec_id": "d_hole_j",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "masterrod-3200095-d0__front",
+     "spec_id": "d_width",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "key-1800544-d0__front",
+     "spec_id": "d_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "knob-3300000-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "link-2600045-d0__front",
+     "spec_id": "d_boss0_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    },
+    {
+     "item_id": "disc-300089-d0__front",
+     "spec_id": "d_right1_x_depth",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "fail_geom"
+    }
+   ],
+   "expected": {
+    "hit": "down",
+    "consistency": "down"
+   },
+   "passed": true,
+   "reasons": []
+  },
+  "move_text": {
+   "n_items": 120,
+   "annotations_targeted": 113,
+   "aggregate_before": {
+    "dim_hit_rate": 1.0,
+    "consistency_rate": 1.0,
+    "dim_hit": 390,
+    "consistency_pass": 386,
+    "consistency_applicable": 386
+   },
+   "aggregate_after": {
+    "dim_hit_rate": 0.710256,
+    "consistency_rate": 1.0,
+    "dim_hit": 277,
+    "consistency_pass": 386,
+    "consistency_applicable": 386
+   },
+   "detections": [
+    {
+     "item_id": "flangehousing-2000038-d0__right",
+     "spec_id": "d_notch_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_pocket_x",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-600605-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000392-d0__right",
+     "spec_id": "d_notch_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d8",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300604-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "graphlink-3100039-d0__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900094-d1__front",
+     "spec_id": "d_base_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-600267-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100360-d0__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-700582-d0__front",
+     "spec_id": "d29",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "shaft-801285-d0__detail_A",
+     "spec_id": "d_hole2_x",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "shaft-802398-d0__right",
+     "spec_id": "d_od",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "square_nut-1000027-d1__front",
+     "spec_id": "d10",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "key-1800672-d0__front",
+     "spec_id": "d_L",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "shaft-800114-d1__section_A",
+     "spec_id": "d_key1_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-700392-d0__left",
+     "spec_id": "d18",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000487-d0__right",
+     "spec_id": "d_hole_j",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100109-d1__front",
+     "spec_id": "d_block_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2700168-d0__top",
+     "spec_id": "d_row_pitch",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "square_nut-1000315-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900180-d0__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "key-1800393-d0__right",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "key-1800704-d0__left",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "key-1800314-d0__right",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2600161-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100048-d1__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "key-1800330-d0__right",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300172-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300449-d0__top",
+     "spec_id": "d_bar_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "square_nut-1000478-d0__right",
+     "spec_id": "d11",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-700652-d0__left",
+     "spec_id": "d15",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100589-d0__front",
+     "spec_id": "d_block_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900393-d0__front",
+     "spec_id": "d_base_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2500066-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000641-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "square_nut-1000147-d1__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2600015-d1__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "square_nut-1000082-d1__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2500005-d1__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100196-d0__front",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300340-d0__top",
+     "spec_id": "d_arm_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "key-1800025-d1__left",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "square_nut-1000920-d0__left",
+     "spec_id": "d8",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "key-1800091-d0__front",
+     "spec_id": "d_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300151-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "lever-2200326-d0__front",
+     "spec_id": "d_hub_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800112-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "square_nut-1000370-d0__top",
+     "spec_id": "d7",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100548-d0__front",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_fork_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900324-d0__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900081-d1__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300059-d1__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300127-d1__top",
+     "spec_id": "d_end_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000281-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000193-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2500149-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "graphlink-3100274-d0__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "graphlink-3000607-d0__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900210-d0__front",
+     "spec_id": "d_base_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2600165-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "graphlink-3100035-d1__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900737-d0__front",
+     "spec_id": "d_base_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "lever-2200078-d0__top",
+     "spec_id": "d_reach",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "lever-2300005-d0__top",
+     "spec_id": "d_length",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800732-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "lever-2200250-d0__top",
+     "spec_id": "d_reach",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300109-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "lever-2200257-d0__top",
+     "spec_id": "d_reach",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "lever-2200128-d0__front",
+     "spec_id": "d_hub_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300188-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300163-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300042-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "graphlink-3100024-d1__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "graphlink-3100026-d1__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300003-d1__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300144-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "locknut-1400211-d0__front",
+     "spec_id": "d_width",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600386-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "locknut-1400281-d0__front",
+     "spec_id": "d_width",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600215-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300008-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "clevis-1700198-d0__top",
+     "spec_id": "d_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300000-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600381-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300080-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300059-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300050-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600214-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600296-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800159-d0__front",
+     "spec_id": "d_plate_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "shaft-800047-d0__detail_A",
+     "spec_id": "d_thread2_len",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100329-d0__right",
+     "spec_id": "d_groove_gap",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "eyebolt-1500156-d0__top",
+     "spec_id": "d_eye_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "square_nut-1000123-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600072-d1__front",
+     "spec_id": "d_head_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900111-d0__left",
+     "spec_id": "d_base_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "wingnut-1100304-d0__front",
+     "spec_id": "d_hub_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300032-d1__front",
+     "spec_id": "d_flange_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "clevis-1700024-d0__top",
+     "spec_id": "d_g",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "locknut-1400185-d0__right",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000330-d0__right",
+     "spec_id": "d_hole_j",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "masterrod-3200095-d0__front",
+     "spec_id": "d_width",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "key-1800544-d0__front",
+     "spec_id": "d_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300000-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2600045-d0__front",
+     "spec_id": "d_boss0_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300089-d0__front",
+     "spec_id": "d_right1_x_depth",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    }
+   ],
+   "expected": {
+    "hit": "down",
+    "consistency": "unchanged"
+   },
+   "passed": true,
+   "reasons": []
+  },
+  "swap_prefix": {
+   "n_items": 120,
+   "annotations_targeted": 66,
+   "aggregate_before": {
+    "dim_hit_rate": 1.0,
+    "consistency_rate": 1.0,
+    "dim_hit": 390,
+    "consistency_pass": 386,
+    "consistency_applicable": 386
+   },
+   "aggregate_after": {
+    "dim_hit_rate": 0.830769,
+    "consistency_rate": 1.0,
+    "dim_hit": 324,
+    "consistency_pass": 386,
+    "consistency_applicable": 386
+   },
+   "detections": [
+    {
+     "item_id": "flangehousing-2000038-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000392-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d6",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300604-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900094-d1__front",
+     "spec_id": "d_body_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-600267-d0__front",
+     "spec_id": "d7",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100360-d0__top",
+     "spec_id": "d_holes",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-700582-d0__front",
+     "spec_id": "d29",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "shaft-801285-d0__detail_A",
+     "spec_id": "d_hole2_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "shaft-802398-d0__right",
+     "spec_id": "d_od",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-700392-d0__left",
+     "spec_id": "d20",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000487-d0__right",
+     "spec_id": "d_lobe_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100109-d1__front",
+     "spec_id": "d_body_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2700168-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900180-d0__top",
+     "spec_id": "d_hole_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2600161-d0__top",
+     "spec_id": "d_boss0_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100048-d1__top",
+     "spec_id": "d_holes",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300172-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2500066-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000641-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2600015-d1__top",
+     "spec_id": "d_boss0_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2500005-d1__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800112-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900081-d1__top",
+     "spec_id": "d_hole_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300059-d1__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300127-d1__top",
+     "spec_id": "d_end_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000281-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000193-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2500149-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900210-d0__front",
+     "spec_id": "d_body_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "link-2600165-d0__top",
+     "spec_id": "d_boss0_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900737-d0__front",
+     "spec_id": "d_body_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "lever-2200078-d0__top",
+     "spec_id": "d_hub_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "lever-2300005-d0__top",
+     "spec_id": "d_hub_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800732-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "lever-2200250-d0__top",
+     "spec_id": "d_hub_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "lever-2200257-d0__top",
+     "spec_id": "d_hub_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300188-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300042-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300003-d1__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300144-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600386-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600215-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300008-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300000-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600381-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300080-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300059-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300050-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600214-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600296-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d4",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "linearblock-2100329-d0__right",
+     "spec_id": "d_bore_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pin-1600072-d1__front",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "pillowblock-1900111-d0__left",
+     "spec_id": "d_seat_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "wingnut-1100304-d0__front",
+     "spec_id": "d_hub_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "hexnut-1300032-d1__front",
+     "spec_id": "d_chamfer_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "locknut-1400185-d0__right",
+     "spec_id": "d_outer_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "flangehousing-2000330-d0__right",
+     "spec_id": "d_corner_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "knob-3300000-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    },
+    {
+     "item_id": "disc-300089-d0__front",
+     "spec_id": "d_zone1_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "pass"
+    }
+   ],
+   "expected": {
+    "hit": "down",
+    "consistency": "unchanged"
+   },
+   "passed": true,
+   "reasons": []
+  },
+  "delete_dimension": {
+   "n_items": 120,
+   "annotations_targeted": 113,
+   "aggregate_before": {
+    "dim_hit_rate": 1.0,
+    "consistency_rate": 1.0,
+    "dim_hit": 390,
+    "consistency_pass": 386,
+    "consistency_applicable": 386
+   },
+   "aggregate_after": {
+    "dim_hit_rate": 0.710256,
+    "consistency_rate": 0.707254,
+    "dim_hit": 277,
+    "consistency_pass": 273,
+    "consistency_applicable": 386
+   },
+   "detections": [
+    {
+     "item_id": "flangehousing-2000038-d0__right",
+     "spec_id": "d_notch_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_pocket_x",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "plate-600605-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "flangehousing-2000392-d0__right",
+     "spec_id": "d_notch_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d8",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "knob-3300604-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "graphlink-3100039-d0__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pillowblock-1900094-d1__front",
+     "spec_id": "d_base_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "plate-600267-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "linearblock-2100360-d0__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "plate-700582-d0__front",
+     "spec_id": "d29",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "shaft-801285-d0__detail_A",
+     "spec_id": "d_hole2_x",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "shaft-802398-d0__right",
+     "spec_id": "d_od",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "square_nut-1000027-d1__front",
+     "spec_id": "d10",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "key-1800672-d0__front",
+     "spec_id": "d_L",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "shaft-800114-d1__section_A",
+     "spec_id": "d_key1_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "plate-700392-d0__left",
+     "spec_id": "d18",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "flangehousing-2000487-d0__right",
+     "spec_id": "d_hole_j",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "linearblock-2100109-d1__front",
+     "spec_id": "d_block_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "link-2700168-d0__top",
+     "spec_id": "d_row_pitch",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "square_nut-1000315-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pillowblock-1900180-d0__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "key-1800393-d0__right",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "key-1800704-d0__left",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "key-1800314-d0__right",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "link-2600161-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "linearblock-2100048-d1__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "key-1800330-d0__right",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "knob-3300172-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "knob-3300449-d0__top",
+     "spec_id": "d_bar_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "square_nut-1000478-d0__right",
+     "spec_id": "d11",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "plate-700652-d0__left",
+     "spec_id": "d15",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "linearblock-2100589-d0__front",
+     "spec_id": "d_block_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pillowblock-1900393-d0__front",
+     "spec_id": "d_base_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "link-2500066-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "flangehousing-2000641-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "square_nut-1000147-d1__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "link-2600015-d1__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "square_nut-1000082-d1__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "link-2500005-d1__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "linearblock-2100196-d0__front",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "knob-3300340-d0__top",
+     "spec_id": "d_arm_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "key-1800025-d1__left",
+     "spec_id": "d_b",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "square_nut-1000920-d0__left",
+     "spec_id": "d8",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "key-1800091-d0__front",
+     "spec_id": "d_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "hexnut-1300151-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "lever-2200326-d0__front",
+     "spec_id": "d_hub_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "conrod-2800112-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "square_nut-1000370-d0__top",
+     "spec_id": "d7",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "linearblock-2100548-d0__front",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_fork_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pillowblock-1900324-d0__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pillowblock-1900081-d1__top",
+     "spec_id": "d_hole_dx",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "knob-3300059-d1__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "knob-3300127-d1__top",
+     "spec_id": "d_end_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "flangehousing-2000281-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "flangehousing-2000193-d0__right",
+     "spec_id": "d_flange_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "link-2500149-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "graphlink-3100274-d0__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "graphlink-3000607-d0__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pillowblock-1900210-d0__front",
+     "spec_id": "d_base_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "link-2600165-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "graphlink-3100035-d1__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pillowblock-1900737-d0__front",
+     "spec_id": "d_base_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "lever-2200078-d0__top",
+     "spec_id": "d_reach",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "lever-2300005-d0__top",
+     "spec_id": "d_length",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "conrod-2800732-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "lever-2200250-d0__top",
+     "spec_id": "d_reach",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "hexnut-1300109-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "lever-2200257-d0__top",
+     "spec_id": "d_reach",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_link_l",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "lever-2200128-d0__front",
+     "spec_id": "d_hub_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "hexnut-1300188-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "hexnut-1300163-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "disc-300042-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "graphlink-3100024-d1__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "graphlink-3100026-d1__section_A",
+     "spec_id": "d_web_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "hexnut-1300003-d1__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "hexnut-1300144-d0__right",
+     "spec_id": "d_across_flats",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "locknut-1400211-d0__front",
+     "spec_id": "d_width",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pin-1600386-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "locknut-1400281-d0__front",
+     "spec_id": "d_width",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pin-1600215-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "disc-300008-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "clevis-1700198-d0__top",
+     "spec_id": "d_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "disc-300000-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pin-1600381-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "disc-300080-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "disc-300059-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "disc-300050-d0__right",
+     "spec_id": "d_hole1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pin-1600214-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pin-1600296-d0__left",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d1",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "conrod-2800159-d0__front",
+     "spec_id": "d_plate_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "shaft-800047-d0__detail_A",
+     "spec_id": "d_thread2_len",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "linearblock-2100329-d0__right",
+     "spec_id": "d_groove_gap",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "eyebolt-1500156-d0__top",
+     "spec_id": "d_eye_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "square_nut-1000123-d0__front",
+     "spec_id": "d3",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye0_r",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pin-1600072-d1__front",
+     "spec_id": "d_head_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "pillowblock-1900111-d0__left",
+     "spec_id": "d_base_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "wingnut-1100304-d0__front",
+     "spec_id": "d_hub_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "hexnut-1300032-d1__front",
+     "spec_id": "d_flange_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "clevis-1700024-d0__top",
+     "spec_id": "d_g",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "locknut-1400185-d0__right",
+     "spec_id": "d_slot_w",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "flangehousing-2000330-d0__right",
+     "spec_id": "d_hole_j",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "masterrod-3200095-d0__front",
+     "spec_id": "d_width",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "key-1800544-d0__front",
+     "spec_id": "d_h",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "knob-3300000-d0__top",
+     "spec_id": "d_head_d",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "link-2600045-d0__front",
+     "spec_id": "d_boss0_t",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    },
+    {
+     "item_id": "disc-300089-d0__front",
+     "spec_id": "d_right1_x_depth",
+     "hit_before": true,
+     "hit_after": false,
+     "cons_before": "pass",
+     "cons_after": "no_text"
+    }
+   ],
+   "expected": {
+    "hit": "down",
+    "consistency": "down"
+   },
+   "passed": true,
+   "reasons": []
+  },
+  "scale_change": {
+   "n_items": 120,
+   "annotations_targeted": 386,
+   "aggregate_before": {
+    "dim_hit_rate": 1.0,
+    "consistency_rate": 1.0,
+    "dim_hit": 390,
+    "consistency_pass": 386,
+    "consistency_applicable": 386
+   },
+   "aggregate_after": {
+    "dim_hit_rate": 1.0,
+    "consistency_rate": 0.015544,
+    "dim_hit": 390,
+    "consistency_pass": 6,
+    "consistency_applicable": 386
+   },
+   "detections": [
+    {
+     "item_id": "flangehousing-2000038-d0__right",
+     "spec_id": "d_notch_w",
+     "kind": "linear",
+     "value": 18.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.5006,
+     "measured_after": 37.0013
+    },
+    {
+     "item_id": "flangehousing-2000038-d0__right",
+     "spec_id": "d_flange_d",
+     "kind": "diameter",
+     "value": 124,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 124.0169,
+     "measured_after": 248.0338
+    },
+    {
+     "item_id": "flangehousing-2000038-d0__right",
+     "spec_id": "d_pcd",
+     "kind": "diameter",
+     "value": 84,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 84.0121,
+     "measured_after": 168.0242
+    },
+    {
+     "item_id": "flangehousing-2000038-d0__right",
+     "spec_id": "d_hole_d",
+     "kind": "diameter",
+     "value": 12,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 12.0017,
+     "measured_after": 24.0035
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_pocket_x",
+     "kind": "linear",
+     "value": 21,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 20.9929,
+     "measured_after": 41.9859
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_pocket_l",
+     "kind": "linear",
+     "value": 82,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 81.9737,
+     "measured_after": 163.9475
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 131,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 130.9589,
+     "measured_after": 261.9179
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 23,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 22.9935,
+     "measured_after": 45.9869
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 23,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 22.9935,
+     "measured_after": 45.9869
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 23,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 22.9935,
+     "measured_after": 45.9869
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 27,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 26.9895,
+     "measured_after": 53.979
+    },
+    {
+     "item_id": "conrod-2800076-d1__top",
+     "spec_id": "d_pocket_w",
+     "kind": "linear",
+     "value": 28,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 27.9923,
+     "measured_after": 55.9845
+    },
+    {
+     "item_id": "plate-600605-d0__front",
+     "spec_id": "d3",
+     "kind": "linear",
+     "value": 8,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 7.9985,
+     "measured_after": 15.9969
+    },
+    {
+     "item_id": "flangehousing-2000392-d0__right",
+     "spec_id": "d_notch_w",
+     "kind": "linear",
+     "value": 18.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.501,
+     "measured_after": 37.002
+    },
+    {
+     "item_id": "flangehousing-2000392-d0__right",
+     "spec_id": "d_flange_d",
+     "kind": "diameter",
+     "value": 127,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 127.0208,
+     "measured_after": 254.0417
+    },
+    {
+     "item_id": "flangehousing-2000392-d0__right",
+     "spec_id": "d_pcd",
+     "kind": "diameter",
+     "value": 92,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 92.019,
+     "measured_after": 184.0379
+    },
+    {
+     "item_id": "flangehousing-2000392-d0__right",
+     "spec_id": "d_hole_d",
+     "kind": "diameter",
+     "value": 11,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.0006,
+     "measured_after": 22.0012
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d8",
+     "kind": "linear",
+     "value": 172,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 172.034,
+     "measured_after": 344.068
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d7",
+     "kind": "linear",
+     "value": 111,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 111.0213,
+     "measured_after": 222.0426
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d1",
+     "kind": "linear",
+     "value": 195,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 195.0379,
+     "measured_after": 390.0758
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d9",
+     "kind": "linear",
+     "value": 60,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 60.0119,
+     "measured_after": 120.0237
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d2",
+     "kind": "linear",
+     "value": 120,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 120.0237,
+     "measured_after": 240.0474
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d10",
+     "kind": "linear",
+     "value": 64,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 64.0127,
+     "measured_after": 128.0253
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d6",
+     "kind": "fillet",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 2.9999,
+     "measured_after": 5.9999
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d4",
+     "kind": "diameter",
+     "value": 8,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 8.0016,
+     "measured_after": 16.0032
+    },
+    {
+     "item_id": "plate-600258-d0__top",
+     "spec_id": "d5",
+     "kind": "diameter",
+     "value": 25,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 25.003,
+     "measured_after": 50.0059
+    },
+    {
+     "item_id": "knob-3300604-d0__top",
+     "spec_id": "d_head_d",
+     "kind": "diameter",
+     "value": 29,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 28.9976,
+     "measured_after": 57.9953
+    },
+    {
+     "item_id": "knob-3300604-d0__top",
+     "spec_id": "d_scallop_pcd",
+     "kind": "diameter",
+     "value": 29,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 28.9976,
+     "measured_after": 57.9953
+    },
+    {
+     "item_id": "knob-3300604-d0__top",
+     "spec_id": "d_scallop",
+     "kind": "radius",
+     "value": 1,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.0002,
+     "measured_after": 2.0004
+    },
+    {
+     "item_id": "graphlink-3100039-d0__section_A",
+     "spec_id": "d_web_t",
+     "kind": "linear",
+     "value": 2.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 2.4999,
+     "measured_after": 4.9998
+    },
+    {
+     "item_id": "pillowblock-1900094-d1__front",
+     "spec_id": "d_base_l",
+     "kind": "linear",
+     "value": 218,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 218.0512,
+     "measured_after": 436.1024
+    },
+    {
+     "item_id": "pillowblock-1900094-d1__front",
+     "spec_id": "d_base_t",
+     "kind": "linear",
+     "value": 27,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 27.0096,
+     "measured_after": 54.0191
+    },
+    {
+     "item_id": "pillowblock-1900094-d1__front",
+     "spec_id": "d_center_h",
+     "kind": "linear",
+     "value": 70.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 70.515,
+     "measured_after": 141.03
+    },
+    {
+     "item_id": "pillowblock-1900094-d1__front",
+     "spec_id": "d_body_r",
+     "kind": "radius",
+     "value": 64.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 64.517,
+     "measured_after": 129.034
+    },
+    {
+     "item_id": "plate-600267-d0__front",
+     "spec_id": "d3",
+     "kind": "linear",
+     "value": 8,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 8.0035,
+     "measured_after": 16.007
+    },
+    {
+     "item_id": "plate-600267-d0__front",
+     "spec_id": "d7",
+     "kind": "fillet",
+     "value": 1,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.0402,
+     "measured_after": 2.0805
+    },
+    {
+     "item_id": "linearblock-2100360-d0__top",
+     "spec_id": "d_hole_dx",
+     "kind": "linear",
+     "value": 55,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 55.0094,
+     "measured_after": 110.0188
+    },
+    {
+     "item_id": "linearblock-2100360-d0__top",
+     "spec_id": "d_hole_dy",
+     "kind": "linear",
+     "value": 41,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 41.0082,
+     "measured_after": 82.0164
+    },
+    {
+     "item_id": "linearblock-2100360-d0__top",
+     "spec_id": "d_holes",
+     "kind": "diameter",
+     "value": 6.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.5029,
+     "measured_after": 13.0058
+    },
+    {
+     "item_id": "plate-700582-d0__front",
+     "spec_id": "d29",
+     "kind": "fillet",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.0005,
+     "measured_after": 6.001
+    },
+    {
+     "item_id": "shaft-801285-d0__detail_A",
+     "spec_id": "d_hole2_x",
+     "kind": "linear",
+     "value": 45,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 44.9953,
+     "measured_after": 89.9905
+    },
+    {
+     "item_id": "shaft-801285-d0__detail_A",
+     "spec_id": "d_chamfer2",
+     "kind": "chamfer",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.0026,
+     "measured_after": 6.0052
+    },
+    {
+     "item_id": "shaft-801285-d0__detail_A",
+     "spec_id": "d_hole2_d",
+     "kind": "diameter",
+     "value": 12,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.9954,
+     "measured_after": 23.9909
+    },
+    {
+     "item_id": "shaft-802398-d0__right",
+     "spec_id": "d_od",
+     "kind": "diameter",
+     "value": 120,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 120.0261,
+     "measured_after": 240.0521
+    },
+    {
+     "item_id": "shaft-802398-d0__right",
+     "spec_id": "d_id",
+     "kind": "diameter",
+     "value": 108,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 108.0149,
+     "measured_after": 216.0298
+    },
+    {
+     "item_id": "square_nut-1000027-d1__front",
+     "spec_id": "d10",
+     "kind": "linear",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 2.9984,
+     "measured_after": 5.9968
+    },
+    {
+     "item_id": "square_nut-1000027-d1__front",
+     "spec_id": "d3",
+     "kind": "linear",
+     "value": 4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.9979,
+     "measured_after": 7.9957
+    },
+    {
+     "item_id": "key-1800672-d0__front",
+     "spec_id": "d_L",
+     "kind": "linear",
+     "value": 100,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 100.0073,
+     "measured_after": 200.0146
+    },
+    {
+     "item_id": "shaft-800114-d1__section_A",
+     "spec_id": "d_key1_w",
+     "kind": "linear",
+     "value": 5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.0006,
+     "measured_after": 10.0012
+    },
+    {
+     "item_id": "shaft-800114-d1__section_A",
+     "spec_id": "d_key1_depth",
+     "kind": "linear",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.0007,
+     "measured_after": 6.0013
+    },
+    {
+     "item_id": "plate-700392-d0__left",
+     "spec_id": "d18",
+     "kind": "linear",
+     "value": 8,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 8.0034,
+     "measured_after": 16.0069
+    },
+    {
+     "item_id": "plate-700392-d0__left",
+     "spec_id": "d26",
+     "kind": "linear",
+     "value": 8,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 8.0034,
+     "measured_after": 16.0069
+    },
+    {
+     "item_id": "plate-700392-d0__left",
+     "spec_id": "d19",
+     "kind": "linear",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.0126,
+     "measured_after": 36.0252
+    },
+    {
+     "item_id": "plate-700392-d0__left",
+     "spec_id": "d20",
+     "kind": "fillet",
+     "value": 2,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 2.0009,
+     "measured_after": 4.0017
+    },
+    {
+     "item_id": "plate-700392-d0__left",
+     "spec_id": "d27",
+     "kind": "fillet",
+     "value": 2,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 2.0009,
+     "measured_after": 4.0017
+    },
+    {
+     "item_id": "plate-700392-d0__left",
+     "spec_id": "d29",
+     "kind": "fillet",
+     "value": 1,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.0017,
+     "measured_after": 2.0033
+    },
+    {
+     "item_id": "flangehousing-2000487-d0__right",
+     "spec_id": "d_hole_j",
+     "kind": "linear",
+     "value": 55,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 55.0055,
+     "measured_after": 110.011
+    },
+    {
+     "item_id": "flangehousing-2000487-d0__right",
+     "spec_id": "d_flange_w",
+     "kind": "linear",
+     "value": 35,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 35.0035,
+     "measured_after": 70.007
+    },
+    {
+     "item_id": "flangehousing-2000487-d0__right",
+     "spec_id": "d_lobe_r",
+     "kind": "radius",
+     "value": 11.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.4997,
+     "measured_after": 22.9993
+    },
+    {
+     "item_id": "flangehousing-2000487-d0__right",
+     "spec_id": "d_hole_d",
+     "kind": "diameter",
+     "value": 9,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.0009,
+     "measured_after": 18.0018
+    },
+    {
+     "item_id": "flangehousing-2000487-d0__right",
+     "spec_id": "d_pad_d",
+     "kind": "diameter",
+     "value": 17,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 17.0017,
+     "measured_after": 34.0034
+    },
+    {
+     "item_id": "linearblock-2100109-d1__front",
+     "spec_id": "d_block_w",
+     "kind": "linear",
+     "value": 76,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 75.9728,
+     "measured_after": 151.9456
+    },
+    {
+     "item_id": "linearblock-2100109-d1__front",
+     "spec_id": "d_block_h",
+     "kind": "linear",
+     "value": 47.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 47.4804,
+     "measured_after": 94.9609
+    },
+    {
+     "item_id": "linearblock-2100109-d1__front",
+     "spec_id": "d_plate_t",
+     "kind": "linear",
+     "value": 11.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.4952,
+     "measured_after": 22.9904
+    },
+    {
+     "item_id": "linearblock-2100109-d1__front",
+     "spec_id": "d_body_d",
+     "kind": "diameter",
+     "value": 48,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 47.9871,
+     "measured_after": 95.9743
+    },
+    {
+     "item_id": "link-2700168-d0__top",
+     "spec_id": "d_row_pitch",
+     "kind": "linear",
+     "value": 15,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.0002,
+     "measured_after": 30.0003
+    },
+    {
+     "item_id": "link-2700168-d0__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 127,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 127.0167,
+     "measured_after": 254.0333
+    },
+    {
+     "item_id": "link-2700168-d0__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 20,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 20.0021,
+     "measured_after": 40.0041
+    },
+    {
+     "item_id": "link-2700168-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 19,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 19.005,
+     "measured_after": 38.01
+    },
+    {
+     "item_id": "link-2700168-d0__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 10.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 10.5023,
+     "measured_after": 21.0046
+    },
+    {
+     "item_id": "link-2700168-d0__top",
+     "spec_id": "d_row_d",
+     "kind": "diameter",
+     "value": 5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.0019,
+     "measured_after": 10.0038
+    },
+    {
+     "item_id": "square_nut-1000315-d0__front",
+     "spec_id": "d3",
+     "kind": "linear",
+     "value": 4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 4.0012,
+     "measured_after": 8.0024
+    },
+    {
+     "item_id": "square_nut-1000315-d0__front",
+     "spec_id": "d10",
+     "kind": "linear",
+     "value": 5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.0012,
+     "measured_after": 10.0025
+    },
+    {
+     "item_id": "pillowblock-1900180-d0__top",
+     "spec_id": "d_hole_dx",
+     "kind": "linear",
+     "value": 49,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 49.0089,
+     "measured_after": 98.0179
+    },
+    {
+     "item_id": "pillowblock-1900180-d0__top",
+     "spec_id": "d_base_w",
+     "kind": "linear",
+     "value": 25,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 25.0073,
+     "measured_after": 50.0146
+    },
+    {
+     "item_id": "pillowblock-1900180-d0__top",
+     "spec_id": "d_hole_d",
+     "kind": "diameter",
+     "value": 9,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.0015,
+     "measured_after": 18.003
+    },
+    {
+     "item_id": "key-1800393-d0__right",
+     "spec_id": "d_b",
+     "kind": "linear",
+     "value": 4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.9993,
+     "measured_after": 7.9985
+    },
+    {
+     "item_id": "key-1800704-d0__left",
+     "spec_id": "d_b",
+     "kind": "linear",
+     "value": 22,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 21.9989,
+     "measured_after": 43.9978
+    },
+    {
+     "item_id": "key-1800314-d0__right",
+     "spec_id": "d_b",
+     "kind": "linear",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.001,
+     "measured_after": 6.0021
+    },
+    {
+     "item_id": "link-2600161-d0__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 102,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 101.9868,
+     "measured_after": 203.9736
+    },
+    {
+     "item_id": "link-2600161-d0__top",
+     "spec_id": "d_web_w",
+     "kind": "linear",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 17.9981,
+     "measured_after": 35.9962
+    },
+    {
+     "item_id": "link-2600161-d0__top",
+     "spec_id": "d_boss0_d",
+     "kind": "diameter",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 29.9981,
+     "measured_after": 59.9962
+    },
+    {
+     "item_id": "link-2600161-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 11,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 10.9991,
+     "measured_after": 21.9981
+    },
+    {
+     "item_id": "link-2600161-d0__top",
+     "spec_id": "d_boss1_d",
+     "kind": "diameter",
+     "value": 40,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 39.9925,
+     "measured_after": 79.9849
+    },
+    {
+     "item_id": "link-2600161-d0__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 22,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 21.9981,
+     "measured_after": 43.9962
+    },
+    {
+     "item_id": "linearblock-2100048-d1__top",
+     "spec_id": "d_hole_dx",
+     "kind": "linear",
+     "value": 56,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 56.007,
+     "measured_after": 112.014
+    },
+    {
+     "item_id": "linearblock-2100048-d1__top",
+     "spec_id": "d_hole_dy",
+     "kind": "linear",
+     "value": 56,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 56.0122,
+     "measured_after": 112.0243
+    },
+    {
+     "item_id": "linearblock-2100048-d1__top",
+     "spec_id": "d_holes",
+     "kind": "diameter",
+     "value": 7,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 7.0028,
+     "measured_after": 14.0056
+    },
+    {
+     "item_id": "key-1800330-d0__right",
+     "spec_id": "d_b",
+     "kind": "linear",
+     "value": 4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.9991,
+     "measured_after": 7.9981
+    },
+    {
+     "item_id": "knob-3300172-d0__top",
+     "spec_id": "d_head_d",
+     "kind": "diameter",
+     "value": 35,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 35.0018,
+     "measured_after": 70.0035
+    },
+    {
+     "item_id": "knob-3300172-d0__top",
+     "spec_id": "d_scallop_pcd",
+     "kind": "diameter",
+     "value": 34,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 34.0033,
+     "measured_after": 68.0066
+    },
+    {
+     "item_id": "knob-3300172-d0__top",
+     "spec_id": "d_scallop",
+     "kind": "radius",
+     "value": 7.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 7.5005,
+     "measured_after": 15.001
+    },
+    {
+     "item_id": "knob-3300172-d0__top",
+     "spec_id": "d_lobe_r",
+     "kind": "radius",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.0,
+     "measured_after": 6.0
+    },
+    {
+     "item_id": "knob-3300449-d0__top",
+     "spec_id": "d_bar_w",
+     "kind": "linear",
+     "value": 9.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.4996,
+     "measured_after": 18.9993
+    },
+    {
+     "item_id": "square_nut-1000478-d0__right",
+     "spec_id": "d11",
+     "kind": "chamfer",
+     "value": 0.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 0.5008,
+     "measured_after": 1.0015
+    },
+    {
+     "item_id": "plate-700652-d0__left",
+     "spec_id": "d15",
+     "kind": "linear",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.9923,
+     "measured_after": 19.9846
+    },
+    {
+     "item_id": "plate-700652-d0__left",
+     "spec_id": "d16",
+     "kind": "linear",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.9923,
+     "measured_after": 19.9846
+    },
+    {
+     "item_id": "plate-700652-d0__left",
+     "spec_id": "d14",
+     "kind": "linear",
+     "value": 20,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 19.9872,
+     "measured_after": 39.9744
+    },
+    {
+     "item_id": "linearblock-2100589-d0__front",
+     "spec_id": "d_block_w",
+     "kind": "linear",
+     "value": 47,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 46.9977,
+     "measured_after": 93.9954
+    },
+    {
+     "item_id": "linearblock-2100589-d0__front",
+     "spec_id": "d_center_h",
+     "kind": "linear",
+     "value": 15.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.4994,
+     "measured_after": 30.9988
+    },
+    {
+     "item_id": "linearblock-2100589-d0__front",
+     "spec_id": "d_block_h",
+     "kind": "linear",
+     "value": 33,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 32.9971,
+     "measured_after": 65.9941
+    },
+    {
+     "item_id": "pillowblock-1900393-d0__front",
+     "spec_id": "d_base_l",
+     "kind": "linear",
+     "value": 90,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 89.9843,
+     "measured_after": 179.9685
+    },
+    {
+     "item_id": "pillowblock-1900393-d0__front",
+     "spec_id": "d_base_t",
+     "kind": "linear",
+     "value": 7,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.9976,
+     "measured_after": 13.9951
+    },
+    {
+     "item_id": "pillowblock-1900393-d0__front",
+     "spec_id": "d_center_h",
+     "kind": "linear",
+     "value": 19,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.9966,
+     "measured_after": 37.9933
+    },
+    {
+     "item_id": "pillowblock-1900393-d0__front",
+     "spec_id": "d_top_h",
+     "kind": "linear",
+     "value": 39,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 38.9926,
+     "measured_after": 77.9852
+    },
+    {
+     "item_id": "pillowblock-1900393-d0__front",
+     "spec_id": "d_foot_w",
+     "kind": "linear",
+     "value": 37,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 36.994,
+     "measured_after": 73.988
+    },
+    {
+     "item_id": "link-2500066-d0__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 159,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 159.0268,
+     "measured_after": 318.0536
+    },
+    {
+     "item_id": "link-2500066-d0__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 38,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 38.0066,
+     "measured_after": 76.0132
+    },
+    {
+     "item_id": "link-2500066-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 43,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 43.0091,
+     "measured_after": 86.0181
+    },
+    {
+     "item_id": "link-2500066-d0__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.0018,
+     "measured_after": 36.0036
+    },
+    {
+     "item_id": "link-2500066-d0__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 13,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 13.0044,
+     "measured_after": 26.0088
+    },
+    {
+     "item_id": "flangehousing-2000641-d0__right",
+     "spec_id": "d_flange_d",
+     "kind": "diameter",
+     "value": 114,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 113.9991,
+     "measured_after": 227.9982
+    },
+    {
+     "item_id": "flangehousing-2000641-d0__right",
+     "spec_id": "d_pcd",
+     "kind": "diameter",
+     "value": 80,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 79.9959,
+     "measured_after": 159.9918
+    },
+    {
+     "item_id": "flangehousing-2000641-d0__right",
+     "spec_id": "d_hole_d",
+     "kind": "diameter",
+     "value": 12,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.9955,
+     "measured_after": 23.991
+    },
+    {
+     "item_id": "square_nut-1000147-d1__front",
+     "spec_id": "d3",
+     "kind": "linear",
+     "value": 8,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 8.0009,
+     "measured_after": 16.0018
+    },
+    {
+     "item_id": "square_nut-1000147-d1__front",
+     "spec_id": "d9",
+     "kind": "angle",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "pass",
+     "measured_before": 29.9878,
+     "measured_after": 29.9878
+    },
+    {
+     "item_id": "link-2600015-d1__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 130,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 129.9958,
+     "measured_after": 259.9916
+    },
+    {
+     "item_id": "link-2600015-d1__top",
+     "spec_id": "d_web_w",
+     "kind": "linear",
+     "value": 20,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 19.9994,
+     "measured_after": 39.9987
+    },
+    {
+     "item_id": "link-2600015-d1__top",
+     "spec_id": "d_boss0_d",
+     "kind": "diameter",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 30.0039,
+     "measured_after": 60.0078
+    },
+    {
+     "item_id": "link-2600015-d1__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.0043,
+     "measured_after": 36.0086
+    },
+    {
+     "item_id": "link-2600015-d1__top",
+     "spec_id": "d_boss1_d",
+     "kind": "diameter",
+     "value": 44,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 43.9986,
+     "measured_after": 87.9971
+    },
+    {
+     "item_id": "link-2600015-d1__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 20,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 19.9994,
+     "measured_after": 39.9987
+    },
+    {
+     "item_id": "square_nut-1000082-d1__front",
+     "spec_id": "d3",
+     "kind": "linear",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 2.9994,
+     "measured_after": 5.9988
+    },
+    {
+     "item_id": "link-2500005-d1__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 75,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 75.0196,
+     "measured_after": 150.0392
+    },
+    {
+     "item_id": "link-2500005-d1__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.0055,
+     "measured_after": 36.0111
+    },
+    {
+     "item_id": "link-2500005-d1__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 15,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.0029,
+     "measured_after": 30.0057
+    },
+    {
+     "item_id": "link-2500005-d1__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.0055,
+     "measured_after": 36.0111
+    },
+    {
+     "item_id": "link-2500005-d1__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.0055,
+     "measured_after": 36.0111
+    },
+    {
+     "item_id": "linearblock-2100196-d0__front",
+     "spec_id": "d_slot_w",
+     "kind": "linear",
+     "value": 9,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 8.9984,
+     "measured_after": 17.9968
+    },
+    {
+     "item_id": "linearblock-2100196-d0__front",
+     "spec_id": "d_block_w",
+     "kind": "linear",
+     "value": 43,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 42.9961,
+     "measured_after": 85.9922
+    },
+    {
+     "item_id": "linearblock-2100196-d0__front",
+     "spec_id": "d_center_h",
+     "kind": "linear",
+     "value": 11.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.4991,
+     "measured_after": 22.9982
+    },
+    {
+     "item_id": "linearblock-2100196-d0__front",
+     "spec_id": "d_block_h",
+     "kind": "linear",
+     "value": 24.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 24.4971,
+     "measured_after": 48.9941
+    },
+    {
+     "item_id": "knob-3300340-d0__top",
+     "spec_id": "d_arm_w",
+     "kind": "linear",
+     "value": 8,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 8.0007,
+     "measured_after": 16.0015
+    },
+    {
+     "item_id": "knob-3300340-d0__top",
+     "spec_id": "d_reach",
+     "kind": "linear",
+     "value": 21.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 21.5027,
+     "measured_after": 43.0054
+    },
+    {
+     "item_id": "key-1800025-d1__left",
+     "spec_id": "d_b",
+     "kind": "linear",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.005,
+     "measured_after": 12.01
+    },
+    {
+     "item_id": "square_nut-1000920-d0__left",
+     "spec_id": "d8",
+     "kind": "chamfer",
+     "value": 0.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 0.4999,
+     "measured_after": 0.9999
+    },
+    {
+     "item_id": "key-1800091-d0__front",
+     "spec_id": "d_h",
+     "kind": "linear",
+     "value": 14,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 14.0006,
+     "measured_after": 28.0012
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_slot_w",
+     "kind": "linear",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.9976,
+     "measured_after": 19.9952
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_ridge_w",
+     "kind": "linear",
+     "value": 19,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.9959,
+     "measured_after": 37.9918
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_block_w",
+     "kind": "linear",
+     "value": 41,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 40.9988,
+     "measured_after": 81.9976
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_relief_w",
+     "kind": "linear",
+     "value": 2.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 2.5005,
+     "measured_after": 5.0011
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_relief_h",
+     "kind": "linear",
+     "value": 1.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.5012,
+     "measured_after": 3.0025
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_ridge_h",
+     "kind": "linear",
+     "value": 2.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 2.5005,
+     "measured_after": 5.0011
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_center_h",
+     "kind": "linear",
+     "value": 12,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 12.0008,
+     "measured_after": 24.0015
+    },
+    {
+     "item_id": "linearblock-2100010-d1__front",
+     "spec_id": "d_block_h",
+     "kind": "linear",
+     "value": 26,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 26.0001,
+     "measured_after": 52.0003
+    },
+    {
+     "item_id": "hexnut-1300151-d0__right",
+     "spec_id": "d_across_flats",
+     "kind": "linear",
+     "value": 13,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 13.0004,
+     "measured_after": 26.0009
+    },
+    {
+     "item_id": "lever-2200326-d0__front",
+     "spec_id": "d_hub_h",
+     "kind": "linear",
+     "value": 28,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 28.0019,
+     "measured_after": 56.0038
+    },
+    {
+     "item_id": "conrod-2800112-d0__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 142,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 142.0301,
+     "measured_after": 284.0602
+    },
+    {
+     "item_id": "conrod-2800112-d0__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 26,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 26.0061,
+     "measured_after": 52.0121
+    },
+    {
+     "item_id": "conrod-2800112-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 22,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 22.0055,
+     "measured_after": 44.0109
+    },
+    {
+     "item_id": "conrod-2800112-d0__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 26,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 26.0061,
+     "measured_after": 52.0121
+    },
+    {
+     "item_id": "conrod-2800112-d0__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 28,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 28.0064,
+     "measured_after": 56.0127
+    },
+    {
+     "item_id": "conrod-2800112-d0__top",
+     "spec_id": "d_rib_w",
+     "kind": "linear",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.0009,
+     "measured_after": 12.0018
+    },
+    {
+     "item_id": "square_nut-1000370-d0__top",
+     "spec_id": "d7",
+     "kind": "linear",
+     "value": 15,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 14.9916,
+     "measured_after": 29.9832
+    },
+    {
+     "item_id": "square_nut-1000370-d0__top",
+     "spec_id": "d1",
+     "kind": "linear",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 29.9832,
+     "measured_after": 59.9663
+    },
+    {
+     "item_id": "square_nut-1000370-d0__top",
+     "spec_id": "d9",
+     "kind": "linear",
+     "value": 12,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.9916,
+     "measured_after": 23.9833
+    },
+    {
+     "item_id": "square_nut-1000370-d0__top",
+     "spec_id": "d2",
+     "kind": "linear",
+     "value": 24,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 23.986,
+     "measured_after": 47.972
+    },
+    {
+     "item_id": "square_nut-1000370-d0__top",
+     "spec_id": "d8",
+     "kind": "linear",
+     "value": 12,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.9916,
+     "measured_after": 23.9833
+    },
+    {
+     "item_id": "square_nut-1000370-d0__top",
+     "spec_id": "d5",
+     "kind": "diameter",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 10.0927,
+     "measured_after": 20.1855
+    },
+    {
+     "item_id": "linearblock-2100548-d0__front",
+     "spec_id": "d_slot_w",
+     "kind": "linear",
+     "value": 27,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 26.9933,
+     "measured_after": 53.9865
+    },
+    {
+     "item_id": "linearblock-2100548-d0__front",
+     "spec_id": "d_block_w",
+     "kind": "linear",
+     "value": 75,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 74.9847,
+     "measured_after": 149.9694
+    },
+    {
+     "item_id": "linearblock-2100548-d0__front",
+     "spec_id": "d_center_h",
+     "kind": "linear",
+     "value": 36,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 35.9881,
+     "measured_after": 71.9762
+    },
+    {
+     "item_id": "linearblock-2100548-d0__front",
+     "spec_id": "d_block_h",
+     "kind": "linear",
+     "value": 78,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 77.9801,
+     "measured_after": 155.9601
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_fork_l",
+     "kind": "linear",
+     "value": 39,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 39.0105,
+     "measured_after": 78.0211
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 153,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 153.0383,
+     "measured_after": 306.0765
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 23,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 23.0061,
+     "measured_after": 46.0122
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 23,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 23.0061,
+     "measured_after": 46.0122
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 11,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.0039,
+     "measured_after": 22.0078
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 7,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 7.0061,
+     "measured_after": 14.0122
+    },
+    {
+     "item_id": "conrod-2800669-d0__top",
+     "spec_id": "d_rib_w",
+     "kind": "linear",
+     "value": 5.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.5095,
+     "measured_after": 11.0191
+    },
+    {
+     "item_id": "pillowblock-1900324-d0__top",
+     "spec_id": "d_hole_dx",
+     "kind": "linear",
+     "value": 162,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 161.999,
+     "measured_after": 323.9981
+    },
+    {
+     "item_id": "pillowblock-1900324-d0__top",
+     "spec_id": "d_base_w",
+     "kind": "linear",
+     "value": 52,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 51.9992,
+     "measured_after": 103.9985
+    },
+    {
+     "item_id": "pillowblock-1900324-d0__top",
+     "spec_id": "d_slot_len",
+     "kind": "linear",
+     "value": 29,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 29.0003,
+     "measured_after": 58.0005
+    },
+    {
+     "item_id": "pillowblock-1900324-d0__top",
+     "spec_id": "d_hole_d",
+     "kind": "linear",
+     "value": 20,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 20.0009,
+     "measured_after": 40.0018
+    },
+    {
+     "item_id": "pillowblock-1900081-d1__top",
+     "spec_id": "d_hole_dx",
+     "kind": "linear",
+     "value": 82,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 82.0115,
+     "measured_after": 164.0231
+    },
+    {
+     "item_id": "pillowblock-1900081-d1__top",
+     "spec_id": "d_base_w",
+     "kind": "linear",
+     "value": 31,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 31.006,
+     "measured_after": 62.012
+    },
+    {
+     "item_id": "pillowblock-1900081-d1__top",
+     "spec_id": "d_hole_d",
+     "kind": "diameter",
+     "value": 11,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.0064,
+     "measured_after": 22.0128
+    },
+    {
+     "item_id": "knob-3300059-d1__top",
+     "spec_id": "d_head_d",
+     "kind": "diameter",
+     "value": 25,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 24.9992,
+     "measured_after": 49.9984
+    },
+    {
+     "item_id": "knob-3300059-d1__top",
+     "spec_id": "d_scallop_pcd",
+     "kind": "diameter",
+     "value": 25,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 24.9992,
+     "measured_after": 49.9984
+    },
+    {
+     "item_id": "knob-3300059-d1__top",
+     "spec_id": "d_scallop",
+     "kind": "radius",
+     "value": 3.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.5002,
+     "measured_after": 7.0004
+    },
+    {
+     "item_id": "knob-3300127-d1__top",
+     "spec_id": "d_end_r",
+     "kind": "radius",
+     "value": 5.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.4985,
+     "measured_after": 10.9969
+    },
+    {
+     "item_id": "flangehousing-2000281-d0__right",
+     "spec_id": "d_flange_d",
+     "kind": "diameter",
+     "value": 183,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 182.982,
+     "measured_after": 365.964
+    },
+    {
+     "item_id": "flangehousing-2000281-d0__right",
+     "spec_id": "d_pcd",
+     "kind": "diameter",
+     "value": 140,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 139.9837,
+     "measured_after": 279.9675
+    },
+    {
+     "item_id": "flangehousing-2000281-d0__right",
+     "spec_id": "d_hole_d",
+     "kind": "diameter",
+     "value": 16,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 16.0012,
+     "measured_after": 32.0025
+    },
+    {
+     "item_id": "flangehousing-2000193-d0__right",
+     "spec_id": "d_flange_d",
+     "kind": "diameter",
+     "value": 158,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 157.9946,
+     "measured_after": 315.9891
+    },
+    {
+     "item_id": "flangehousing-2000193-d0__right",
+     "spec_id": "d_pcd",
+     "kind": "diameter",
+     "value": 124,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 123.9961,
+     "measured_after": 247.9923
+    },
+    {
+     "item_id": "flangehousing-2000193-d0__right",
+     "spec_id": "d_hole_d",
+     "kind": "diameter",
+     "value": 14,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 14.0017,
+     "measured_after": 28.0034
+    },
+    {
+     "item_id": "flangehousing-2000193-d0__right",
+     "spec_id": "d_pad_d",
+     "kind": "diameter",
+     "value": 26,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 25.9992,
+     "measured_after": 51.9985
+    },
+    {
+     "item_id": "link-2500149-d0__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 160,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 160.0098,
+     "measured_after": 320.0197
+    },
+    {
+     "item_id": "link-2500149-d0__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 42,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 42.0021,
+     "measured_after": 84.0042
+    },
+    {
+     "item_id": "link-2500149-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 39,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 39.0036,
+     "measured_after": 78.0072
+    },
+    {
+     "item_id": "link-2500149-d0__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 33,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 33.0015,
+     "measured_after": 66.003
+    },
+    {
+     "item_id": "link-2500149-d0__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 30.0029,
+     "measured_after": 60.0059
+    },
+    {
+     "item_id": "graphlink-3100274-d0__section_A",
+     "spec_id": "d_web_t",
+     "kind": "linear",
+     "value": 4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.9976,
+     "measured_after": 7.9952
+    },
+    {
+     "item_id": "graphlink-3000607-d0__section_A",
+     "spec_id": "d_web_t",
+     "kind": "linear",
+     "value": 2,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.9999,
+     "measured_after": 3.9998
+    },
+    {
+     "item_id": "pillowblock-1900210-d0__front",
+     "spec_id": "d_base_l",
+     "kind": "linear",
+     "value": 183,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 183.0316,
+     "measured_after": 366.0632
+    },
+    {
+     "item_id": "pillowblock-1900210-d0__front",
+     "spec_id": "d_base_t",
+     "kind": "linear",
+     "value": 19,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 19.0019,
+     "measured_after": 38.0037
+    },
+    {
+     "item_id": "pillowblock-1900210-d0__front",
+     "spec_id": "d_center_h",
+     "kind": "linear",
+     "value": 53,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 53.008,
+     "measured_after": 106.0161
+    },
+    {
+     "item_id": "pillowblock-1900210-d0__front",
+     "spec_id": "d_body_r",
+     "kind": "radius",
+     "value": 52.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 52.5103,
+     "measured_after": 105.0206
+    },
+    {
+     "item_id": "link-2600165-d0__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 123,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 122.9855,
+     "measured_after": 245.9711
+    },
+    {
+     "item_id": "link-2600165-d0__top",
+     "spec_id": "d_web_w",
+     "kind": "linear",
+     "value": 16,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.9947,
+     "measured_after": 31.9893
+    },
+    {
+     "item_id": "link-2600165-d0__top",
+     "spec_id": "d_boss0_d",
+     "kind": "diameter",
+     "value": 38,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 37.996,
+     "measured_after": 75.982
+    },
+    {
+     "item_id": "link-2600165-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 23,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 22.9967,
+     "measured_after": 45.9933
+    },
+    {
+     "item_id": "link-2600165-d0__top",
+     "spec_id": "d_boss1_d",
+     "kind": "diameter",
+     "value": 50,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 49.9944,
+     "measured_after": 99.9889
+    },
+    {
+     "item_id": "link-2600165-d0__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 20,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 19.9958,
+     "measured_after": 39.9916
+    },
+    {
+     "item_id": "graphlink-3100035-d1__section_A",
+     "spec_id": "d_web_t",
+     "kind": "linear",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.0031,
+     "measured_after": 6.0063
+    },
+    {
+     "item_id": "pillowblock-1900737-d0__front",
+     "spec_id": "d_base_w",
+     "kind": "linear",
+     "value": 56,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 56.0045,
+     "measured_after": 112.009
+    },
+    {
+     "item_id": "pillowblock-1900737-d0__front",
+     "spec_id": "d_base_t",
+     "kind": "linear",
+     "value": 9,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.0022,
+     "measured_after": 18.0044
+    },
+    {
+     "item_id": "pillowblock-1900737-d0__front",
+     "spec_id": "d_center_h",
+     "kind": "linear",
+     "value": 81,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 81.006,
+     "measured_after": 162.012
+    },
+    {
+     "item_id": "pillowblock-1900737-d0__front",
+     "spec_id": "d_body_r",
+     "kind": "radius",
+     "value": 25.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 25.5016,
+     "measured_after": 51.0033
+    },
+    {
+     "item_id": "lever-2200078-d0__top",
+     "spec_id": "d_reach",
+     "kind": "linear",
+     "value": 112,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 111.9925,
+     "measured_after": 223.985
+    },
+    {
+     "item_id": "lever-2200078-d0__top",
+     "spec_id": "d_hub_d",
+     "kind": "diameter",
+     "value": 21,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 20.9979,
+     "measured_after": 41.9959
+    },
+    {
+     "item_id": "lever-2200078-d0__top",
+     "spec_id": "d_ball_d",
+     "kind": "diameter",
+     "value": 24,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 23.9947,
+     "measured_after": 47.9894
+    },
+    {
+     "item_id": "lever-2200078-d0__top",
+     "spec_id": "d_arm_d",
+     "kind": "diameter",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.9995,
+     "measured_after": 19.999
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 141,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 141.0249,
+     "measured_after": 282.0498
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 23,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 23.0036,
+     "measured_after": 46.0073
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 25,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 25.0042,
+     "measured_after": 50.0083
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.0046,
+     "measured_after": 36.0093
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 21,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 21.0031,
+     "measured_after": 42.0063
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_shank_w",
+     "kind": "linear",
+     "value": 28.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 28.5062,
+     "measured_after": 57.0124
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_fil_r",
+     "kind": "radius",
+     "value": 12.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 12.5021,
+     "measured_after": 25.0042
+    },
+    {
+     "item_id": "conrod-2800103-d0__top",
+     "spec_id": "d_rib_w",
+     "kind": "linear",
+     "value": 6.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.5005,
+     "measured_after": 13.0011
+    },
+    {
+     "item_id": "lever-2300005-d0__top",
+     "spec_id": "d_length",
+     "kind": "linear",
+     "value": 94,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 93.971,
+     "measured_after": 187.9421
+    },
+    {
+     "item_id": "lever-2300005-d0__top",
+     "spec_id": "d_hub_d",
+     "kind": "diameter",
+     "value": 34,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 33.9889,
+     "measured_after": 67.9777
+    },
+    {
+     "item_id": "lever-2300005-d0__top",
+     "spec_id": "d_bore_d",
+     "kind": "diameter",
+     "value": 13,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 12.9944,
+     "measured_after": 25.9889
+    },
+    {
+     "item_id": "lever-2300005-d0__top",
+     "spec_id": "d_tip_r",
+     "kind": "radius",
+     "value": 7,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.9989,
+     "measured_after": 13.9978
+    },
+    {
+     "item_id": "lever-2300005-d0__top",
+     "spec_id": "d_arm_d0",
+     "kind": "diameter",
+     "value": 20,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 19.9933,
+     "measured_after": 39.9865
+    },
+    {
+     "item_id": "conrod-2800732-d0__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 63,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 62.9755,
+     "measured_after": 125.9509
+    },
+    {
+     "item_id": "conrod-2800732-d0__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 13,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 12.9954,
+     "measured_after": 25.9907
+    },
+    {
+     "item_id": "conrod-2800732-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 13,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 12.9954,
+     "measured_after": 25.9907
+    },
+    {
+     "item_id": "conrod-2800732-d0__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.9967,
+     "measured_after": 11.9934
+    },
+    {
+     "item_id": "conrod-2800732-d0__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.9967,
+     "measured_after": 11.9934
+    },
+    {
+     "item_id": "lever-2200250-d0__top",
+     "spec_id": "d_reach",
+     "kind": "linear",
+     "value": 136,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 135.9858,
+     "measured_after": 271.9717
+    },
+    {
+     "item_id": "lever-2200250-d0__top",
+     "spec_id": "d_hub_d",
+     "kind": "diameter",
+     "value": 28,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 27.9971,
+     "measured_after": 55.9942
+    },
+    {
+     "item_id": "lever-2200250-d0__top",
+     "spec_id": "d_ball_d",
+     "kind": "diameter",
+     "value": 21,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 21.0032,
+     "measured_after": 42.0063
+    },
+    {
+     "item_id": "lever-2200250-d0__top",
+     "spec_id": "d_arm_d",
+     "kind": "diameter",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.999,
+     "measured_after": 19.9979
+    },
+    {
+     "item_id": "hexnut-1300109-d0__right",
+     "spec_id": "d_across_flats",
+     "kind": "linear",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 30.005,
+     "measured_after": 60.0101
+    },
+    {
+     "item_id": "lever-2200257-d0__top",
+     "spec_id": "d_reach",
+     "kind": "linear",
+     "value": 108,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 107.9986,
+     "measured_after": 215.9973
+    },
+    {
+     "item_id": "lever-2200257-d0__top",
+     "spec_id": "d_hub_d",
+     "kind": "diameter",
+     "value": 26,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 25.9974,
+     "measured_after": 51.9948
+    },
+    {
+     "item_id": "lever-2200257-d0__top",
+     "spec_id": "d_bore_d",
+     "kind": "diameter",
+     "value": 9,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.0003,
+     "measured_after": 18.0007
+    },
+    {
+     "item_id": "lever-2200257-d0__top",
+     "spec_id": "d_ball_d",
+     "kind": "diameter",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.0007,
+     "measured_after": 36.0013
+    },
+    {
+     "item_id": "lever-2200257-d0__top",
+     "spec_id": "d_arm_d",
+     "kind": "diameter",
+     "value": 8,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 8.0021,
+     "measured_after": 16.0042
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_link_l",
+     "kind": "linear",
+     "value": 62,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 61.988,
+     "measured_after": 123.976
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.9981,
+     "measured_after": 19.9962
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 11,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 10.9984,
+     "measured_after": 21.9968
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 6.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.4983,
+     "measured_after": 12.9966
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 4.9991,
+     "measured_after": 9.9981
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_shank_w",
+     "kind": "linear",
+     "value": 11,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 10.9984,
+     "measured_after": 21.9968
+    },
+    {
+     "item_id": "conrod-2800046-d0__top",
+     "spec_id": "d_fil_r",
+     "kind": "radius",
+     "value": 4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.9988,
+     "measured_after": 7.9975
+    },
+    {
+     "item_id": "lever-2200128-d0__front",
+     "spec_id": "d_hub_h",
+     "kind": "linear",
+     "value": 17,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 16.995,
+     "measured_after": 33.99
+    },
+    {
+     "item_id": "hexnut-1300188-d0__right",
+     "spec_id": "d_across_flats",
+     "kind": "linear",
+     "value": 16,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.9987,
+     "measured_after": 31.9975
+    },
+    {
+     "item_id": "hexnut-1300188-d0__right",
+     "spec_id": "d_flange_d",
+     "kind": "diameter",
+     "value": 23,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 22.9982,
+     "measured_after": 45.9964
+    },
+    {
+     "item_id": "hexnut-1300163-d0__right",
+     "spec_id": "d_across_flats",
+     "kind": "linear",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 29.9951,
+     "measured_after": 59.9903
+    },
+    {
+     "item_id": "disc-300042-d0__right",
+     "spec_id": "d_hole1",
+     "kind": "diameter",
+     "value": 9,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.0015,
+     "measured_after": 18.003
+    },
+    {
+     "item_id": "disc-300042-d0__right",
+     "spec_id": "d_bolt1_d",
+     "kind": "diameter",
+     "value": 50,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 49.9959,
+     "measured_after": 99.9919
+    },
+    {
+     "item_id": "disc-300042-d0__right",
+     "spec_id": "d_hole1_angle",
+     "kind": "angle",
+     "value": 45,
+     "cons_before": "pass",
+     "cons_after": "pass",
+     "measured_before": 45.0,
+     "measured_after": 45.0
+    },
+    {
+     "item_id": "graphlink-3100024-d1__section_A",
+     "spec_id": "d_web_t",
+     "kind": "linear",
+     "value": 2,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.9989,
+     "measured_after": 3.9977
+    },
+    {
+     "item_id": "graphlink-3100026-d1__section_A",
+     "spec_id": "d_web_t",
+     "kind": "linear",
+     "value": 6.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.5006,
+     "measured_after": 13.0012
+    },
+    {
+     "item_id": "hexnut-1300003-d1__right",
+     "spec_id": "d_across_flats",
+     "kind": "linear",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.0013,
+     "measured_after": 36.0027
+    },
+    {
+     "item_id": "hexnut-1300003-d1__right",
+     "spec_id": "d_flange_d",
+     "kind": "diameter",
+     "value": 26,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 26.0025,
+     "measured_after": 52.0049
+    },
+    {
+     "item_id": "hexnut-1300144-d0__right",
+     "spec_id": "d_across_flats",
+     "kind": "linear",
+     "value": 24,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 24.0049,
+     "measured_after": 48.0097
+    },
+    {
+     "item_id": "hexnut-1300144-d0__right",
+     "spec_id": "d_flange_d",
+     "kind": "diameter",
+     "value": 34,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 34.007,
+     "measured_after": 68.0141
+    },
+    {
+     "item_id": "locknut-1400211-d0__front",
+     "spec_id": "d_width",
+     "kind": "linear",
+     "value": 4.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 4.4999,
+     "measured_after": 8.9998
+    },
+    {
+     "item_id": "locknut-1400211-d0__front",
+     "spec_id": "d_chamfer",
+     "kind": "chamfer",
+     "value": 1,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.0001,
+     "measured_after": 2.0002
+    },
+    {
+     "item_id": "pin-1600386-d0__left",
+     "spec_id": "d_head_d",
+     "kind": "linear",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 17.9965,
+     "measured_after": 35.9931
+    },
+    {
+     "item_id": "pin-1600386-d0__left",
+     "spec_id": "d_head_af",
+     "kind": "linear",
+     "value": 16.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 16.4972,
+     "measured_after": 32.9945
+    },
+    {
+     "item_id": "locknut-1400281-d0__front",
+     "spec_id": "d_width",
+     "kind": "linear",
+     "value": 15.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.5015,
+     "measured_after": 31.003
+    },
+    {
+     "item_id": "locknut-1400281-d0__front",
+     "spec_id": "d_chamfer",
+     "kind": "chamfer",
+     "value": 2,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.9997,
+     "measured_after": 3.9994
+    },
+    {
+     "item_id": "pin-1600215-d0__left",
+     "spec_id": "d_head_d",
+     "kind": "linear",
+     "value": 38,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 38.0041,
+     "measured_after": 76.0081
+    },
+    {
+     "item_id": "pin-1600215-d0__left",
+     "spec_id": "d_head_af",
+     "kind": "linear",
+     "value": 35,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 34.9995,
+     "measured_after": 69.999
+    },
+    {
+     "item_id": "disc-300008-d0__right",
+     "spec_id": "d_hole1",
+     "kind": "diameter",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.9971,
+     "measured_after": 11.9943
+    },
+    {
+     "item_id": "disc-300008-d0__right",
+     "spec_id": "d_bolt1_d",
+     "kind": "diameter",
+     "value": 60,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 59.9807,
+     "measured_after": 119.9614
+    },
+    {
+     "item_id": "clevis-1700198-d0__top",
+     "spec_id": "d_w",
+     "kind": "linear",
+     "value": 11,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 10.9989,
+     "measured_after": 21.9977
+    },
+    {
+     "item_id": "clevis-1700198-d0__top",
+     "spec_id": "d_g",
+     "kind": "linear",
+     "value": 5.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.4994,
+     "measured_after": 10.9989
+    },
+    {
+     "item_id": "clevis-1700198-d0__top",
+     "spec_id": "d_slot_depth",
+     "kind": "linear",
+     "value": 12.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 12.5003,
+     "measured_after": 25.0006
+    },
+    {
+     "item_id": "disc-300000-d0__right",
+     "spec_id": "d_hole1",
+     "kind": "diameter",
+     "value": 5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.0015,
+     "measured_after": 10.003
+    },
+    {
+     "item_id": "disc-300000-d0__right",
+     "spec_id": "d_bolt1_d",
+     "kind": "diameter",
+     "value": 27,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 27.0016,
+     "measured_after": 54.0032
+    },
+    {
+     "item_id": "pin-1600381-d0__left",
+     "spec_id": "d_head_d",
+     "kind": "linear",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.0012,
+     "measured_after": 12.0024
+    },
+    {
+     "item_id": "pin-1600381-d0__left",
+     "spec_id": "d_head_af",
+     "kind": "linear",
+     "value": 5.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.501,
+     "measured_after": 11.002
+    },
+    {
+     "item_id": "disc-300080-d0__right",
+     "spec_id": "d_hole1",
+     "kind": "diameter",
+     "value": 5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.0019,
+     "measured_after": 10.0038
+    },
+    {
+     "item_id": "disc-300080-d0__right",
+     "spec_id": "d_bolt1_d",
+     "kind": "diameter",
+     "value": 15,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.0002,
+     "measured_after": 30.0005
+    },
+    {
+     "item_id": "disc-300059-d0__right",
+     "spec_id": "d_hole1",
+     "kind": "diameter",
+     "value": 5.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.4995,
+     "measured_after": 10.9989
+    },
+    {
+     "item_id": "disc-300059-d0__right",
+     "spec_id": "d_bolt1_d",
+     "kind": "diameter",
+     "value": 15,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.0004,
+     "measured_after": 30.0007
+    },
+    {
+     "item_id": "disc-300059-d0__right",
+     "spec_id": "d_hole1_angle",
+     "kind": "angle",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "pass",
+     "measured_before": 29.9983,
+     "measured_after": 29.9983
+    },
+    {
+     "item_id": "disc-300050-d0__right",
+     "spec_id": "d_hole1",
+     "kind": "diameter",
+     "value": 8,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 8.0036,
+     "measured_after": 16.0073
+    },
+    {
+     "item_id": "disc-300050-d0__right",
+     "spec_id": "d_bolt1_d",
+     "kind": "diameter",
+     "value": 150,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 150.0229,
+     "measured_after": 300.0457
+    },
+    {
+     "item_id": "pin-1600214-d0__left",
+     "spec_id": "d_head_d",
+     "kind": "linear",
+     "value": 22,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 22.0111,
+     "measured_after": 44.0222
+    },
+    {
+     "item_id": "pin-1600214-d0__left",
+     "spec_id": "d_head_af",
+     "kind": "linear",
+     "value": 16.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 16.5083,
+     "measured_after": 33.0166
+    },
+    {
+     "item_id": "pin-1600296-d0__left",
+     "spec_id": "d_head_d",
+     "kind": "linear",
+     "value": 12,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.9969,
+     "measured_after": 23.9937
+    },
+    {
+     "item_id": "pin-1600296-d0__left",
+     "spec_id": "d_head_af",
+     "kind": "linear",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.9969,
+     "measured_after": 19.9937
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d1",
+     "kind": "linear",
+     "value": 215,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 214.8795,
+     "measured_after": 429.7591
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d22",
+     "kind": "linear",
+     "value": 20,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 19.9889,
+     "measured_after": 39.9779
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d14",
+     "kind": "linear",
+     "value": 26,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 25.985,
+     "measured_after": 51.97
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d15",
+     "kind": "linear",
+     "value": 26,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 25.985,
+     "measured_after": 51.97
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d21",
+     "kind": "linear",
+     "value": 26,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 25.985,
+     "measured_after": 51.97
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d20",
+     "kind": "linear",
+     "value": 32,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 31.9811,
+     "measured_after": 63.9622
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d19",
+     "kind": "linear",
+     "value": 49,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 48.972,
+     "measured_after": 97.944
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d18",
+     "kind": "linear",
+     "value": 61,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 60.9661,
+     "measured_after": 121.9323
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d16",
+     "kind": "linear",
+     "value": 72,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 71.959,
+     "measured_after": 143.9179
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d17",
+     "kind": "linear",
+     "value": 107,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 106.9401,
+     "measured_after": 213.8802
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d13",
+     "kind": "linear",
+     "value": 195,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 194.8906,
+     "measured_after": 389.7812
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d25",
+     "kind": "linear",
+     "value": 98,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 97.946,
+     "measured_after": 195.8919
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d24",
+     "kind": "linear",
+     "value": 5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 4.9987,
+     "measured_after": 9.9974
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d26",
+     "kind": "linear",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.9961,
+     "measured_after": 11.9922
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d28",
+     "kind": "linear",
+     "value": 15,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 14.9922,
+     "measured_after": 29.9844
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d30",
+     "kind": "linear",
+     "value": 25,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 24.9857,
+     "measured_after": 49.9713
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d31",
+     "kind": "linear",
+     "value": 40,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 39.9779,
+     "measured_after": 79.9557
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d29",
+     "kind": "linear",
+     "value": 43,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 42.9759,
+     "measured_after": 85.9518
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d27",
+     "kind": "linear",
+     "value": 108,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 107.9394,
+     "measured_after": 215.8789
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d23",
+     "kind": "linear",
+     "value": 112,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 111.9368,
+     "measured_after": 223.8737
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d2",
+     "kind": "linear",
+     "value": 190,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 189.8939,
+     "measured_after": 379.7877
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d12",
+     "kind": "chamfer",
+     "value": 15,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 14.9912,
+     "measured_after": 29.9824
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d4",
+     "kind": "diameter",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.9961,
+     "measured_after": 11.9922
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d7",
+     "kind": "diameter",
+     "value": 3.4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.3966,
+     "measured_after": 6.7932
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d6",
+     "kind": "diameter",
+     "value": 14,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 13.9909,
+     "measured_after": 27.9818
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d9",
+     "kind": "diameter",
+     "value": 4.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 4.4961,
+     "measured_after": 8.9922
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d5",
+     "kind": "diameter",
+     "value": 16,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.9896,
+     "measured_after": 31.9791
+    },
+    {
+     "item_id": "plate-600810-d0__top",
+     "spec_id": "d32",
+     "kind": "radius",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.9945,
+     "measured_after": 19.9889
+    },
+    {
+     "item_id": "conrod-2800159-d0__front",
+     "spec_id": "d_plate_t",
+     "kind": "linear",
+     "value": 28,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 27.9975,
+     "measured_after": 55.9951
+    },
+    {
+     "item_id": "shaft-800047-d0__detail_A",
+     "spec_id": "d_thread2_len",
+     "kind": "linear",
+     "value": 10.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 10.499,
+     "measured_after": 20.998
+    },
+    {
+     "item_id": "shaft-800047-d0__detail_A",
+     "spec_id": "d_step2_len",
+     "kind": "linear",
+     "value": 13,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 12.999,
+     "measured_after": 25.9981
+    },
+    {
+     "item_id": "shaft-800047-d0__detail_A",
+     "spec_id": "d_step2_d",
+     "kind": "linear",
+     "value": 4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.9995,
+     "measured_after": 7.999
+    },
+    {
+     "item_id": "linearblock-2100329-d0__right",
+     "spec_id": "d_groove_gap",
+     "kind": "linear",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 29.9953,
+     "measured_after": 59.9907
+    },
+    {
+     "item_id": "linearblock-2100329-d0__right",
+     "spec_id": "d_block_l",
+     "kind": "linear",
+     "value": 39,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 38.9973,
+     "measured_after": 77.9947
+    },
+    {
+     "item_id": "linearblock-2100329-d0__right",
+     "spec_id": "d_bore_d",
+     "kind": "linear",
+     "value": 21,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 20.9982,
+     "measured_after": 41.9964
+    },
+    {
+     "item_id": "eyebolt-1500156-d0__top",
+     "spec_id": "d_eye_w",
+     "kind": "linear",
+     "value": 14,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 14.001,
+     "measured_after": 28.0019
+    },
+    {
+     "item_id": "square_nut-1000123-d0__front",
+     "spec_id": "d3",
+     "kind": "linear",
+     "value": 3.2,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.1997,
+     "measured_after": 6.3993
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye0_r",
+     "kind": "radius",
+     "value": 15.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.4988,
+     "measured_after": 30.9976
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_hole0_d",
+     "kind": "diameter",
+     "value": 16,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 15.9999,
+     "measured_after": 31.9997
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye1_r",
+     "kind": "radius",
+     "value": 12,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.9999,
+     "measured_after": 23.9998
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_hole1_d",
+     "kind": "diameter",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.9957,
+     "measured_after": 19.9913
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye2_r",
+     "kind": "radius",
+     "value": 12,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.9999,
+     "measured_after": 23.9998
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_hole2_d",
+     "kind": "diameter",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.9999,
+     "measured_after": 19.9998
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_side2_r",
+     "kind": "radius",
+     "value": 240,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 239.9641,
+     "measured_after": 479.9283
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_blend_r",
+     "kind": "radius",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.0,
+     "measured_after": 11.9999
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye1_dist",
+     "kind": "aligned",
+     "value": 85,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 84.9858,
+     "measured_after": 169.9716
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye2_dist",
+     "kind": "aligned",
+     "value": 60,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 59.991,
+     "measured_after": 119.9821
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye1_angle",
+     "kind": "angle",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "pass",
+     "measured_before": 29.9995,
+     "measured_after": 29.9995
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_eye2_angle",
+     "kind": "angle",
+     "value": 50,
+     "cons_before": "pass",
+     "cons_after": "pass",
+     "measured_before": 49.9992,
+     "measured_after": 49.9992
+    },
+    {
+     "item_id": "graphlink-3000161-d0__top",
+     "spec_id": "d_bar_w",
+     "kind": "linear",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 9.995,
+     "measured_after": 19.9901
+    },
+    {
+     "item_id": "pin-1600072-d1__front",
+     "spec_id": "d_head_h",
+     "kind": "linear",
+     "value": 1,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 0.9996,
+     "measured_after": 1.9992
+    },
+    {
+     "item_id": "pin-1600072-d1__front",
+     "spec_id": "d_L",
+     "kind": "linear",
+     "value": 28,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 27.9811,
+     "measured_after": 55.9622
+    },
+    {
+     "item_id": "pin-1600072-d1__front",
+     "spec_id": "d_head_d",
+     "kind": "linear",
+     "value": 5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 4.9965,
+     "measured_after": 9.9929
+    },
+    {
+     "item_id": "pin-1600072-d1__front",
+     "spec_id": "d_d",
+     "kind": "linear",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 2.9973,
+     "measured_after": 5.9945
+    },
+    {
+     "item_id": "pin-1600072-d1__front",
+     "spec_id": "d_chamfer",
+     "kind": "chamfer",
+     "value": 0.3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 0.2997,
+     "measured_after": 0.5995
+    },
+    {
+     "item_id": "pin-1600072-d1__front",
+     "spec_id": "d_head_r",
+     "kind": "radius",
+     "value": 0.4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 0.4001,
+     "measured_after": 0.8003
+    },
+    {
+     "item_id": "pillowblock-1900111-d0__left",
+     "spec_id": "d_base_w",
+     "kind": "linear",
+     "value": 47,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 47.0038,
+     "measured_after": 94.0076
+    },
+    {
+     "item_id": "pillowblock-1900111-d0__left",
+     "spec_id": "d_relief_d",
+     "kind": "linear",
+     "value": 1,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 0.9999,
+     "measured_after": 1.9999
+    },
+    {
+     "item_id": "pillowblock-1900111-d0__left",
+     "spec_id": "d_seat_d",
+     "kind": "linear",
+     "value": 45,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 45.0039,
+     "measured_after": 90.0079
+    },
+    {
+     "item_id": "pillowblock-1900111-d0__left",
+     "spec_id": "d_body_w",
+     "kind": "linear",
+     "value": 40,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 40.0009,
+     "measured_after": 80.0017
+    },
+    {
+     "item_id": "wingnut-1100304-d0__front",
+     "spec_id": "d_hub_d",
+     "kind": "linear",
+     "value": 10,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 10.0004,
+     "measured_after": 20.0008
+    },
+    {
+     "item_id": "wingnut-1100304-d0__front",
+     "spec_id": "d_span",
+     "kind": "linear",
+     "value": 20.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 20.5007,
+     "measured_after": 41.0014
+    },
+    {
+     "item_id": "wingnut-1100304-d0__front",
+     "spec_id": "d_bar_h",
+     "kind": "linear",
+     "value": 3,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.0001,
+     "measured_after": 6.0002
+    },
+    {
+     "item_id": "wingnut-1100304-d0__front",
+     "spec_id": "d_hub_h",
+     "kind": "linear",
+     "value": 4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 4.0003,
+     "measured_after": 8.0005
+    },
+    {
+     "item_id": "hexnut-1300032-d1__front",
+     "spec_id": "d_flange_t",
+     "kind": "linear",
+     "value": 1.1,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.1,
+     "measured_after": 2.2
+    },
+    {
+     "item_id": "hexnut-1300032-d1__front",
+     "spec_id": "d_height",
+     "kind": "linear",
+     "value": 7.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 7.5012,
+     "measured_after": 15.0024
+    },
+    {
+     "item_id": "hexnut-1300032-d1__front",
+     "spec_id": "d_chamfer_d",
+     "kind": "linear",
+     "value": 12.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 12.5018,
+     "measured_after": 25.0035
+    },
+    {
+     "item_id": "hexnut-1300032-d1__front",
+     "spec_id": "d_flange_d",
+     "kind": "linear",
+     "value": 18,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 18.0029,
+     "measured_after": 36.0057
+    },
+    {
+     "item_id": "hexnut-1300032-d1__front",
+     "spec_id": "d_chamfer_angle",
+     "kind": "angle",
+     "value": 30,
+     "cons_before": "pass",
+     "cons_after": "pass",
+     "measured_before": 29.9978,
+     "measured_after": 29.9978
+    },
+    {
+     "item_id": "clevis-1700024-d0__top",
+     "spec_id": "d_g",
+     "kind": "linear",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.9992,
+     "measured_after": 11.9984
+    },
+    {
+     "item_id": "clevis-1700024-d0__top",
+     "spec_id": "d_slot_depth",
+     "kind": "linear",
+     "value": 14.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 14.499,
+     "measured_after": 28.998
+    },
+    {
+     "item_id": "locknut-1400185-d0__right",
+     "spec_id": "d_slot_w",
+     "kind": "linear",
+     "value": 5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.0014,
+     "measured_after": 10.0028
+    },
+    {
+     "item_id": "locknut-1400185-d0__right",
+     "spec_id": "d_slot_h",
+     "kind": "linear",
+     "value": 2,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.9997,
+     "measured_after": 3.9995
+    },
+    {
+     "item_id": "locknut-1400185-d0__right",
+     "spec_id": "d_outer_d",
+     "kind": "diameter",
+     "value": 46,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 46.0022,
+     "measured_after": 92.0045
+    },
+    {
+     "item_id": "flangehousing-2000330-d0__right",
+     "spec_id": "d_hole_j",
+     "kind": "linear",
+     "value": 33,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 32.9874,
+     "measured_after": 65.9748
+    },
+    {
+     "item_id": "flangehousing-2000330-d0__right",
+     "spec_id": "d_flange_a",
+     "kind": "linear",
+     "value": 55,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 54.9798,
+     "measured_after": 109.9596
+    },
+    {
+     "item_id": "flangehousing-2000330-d0__right",
+     "spec_id": "r_hole_j",
+     "kind": "linear",
+     "value": 33,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 32.9899,
+     "measured_after": 65.9797
+    },
+    {
+     "item_id": "flangehousing-2000330-d0__right",
+     "spec_id": "r_flange_a",
+     "kind": "linear",
+     "value": 55,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 54.9798,
+     "measured_after": 109.9596
+    },
+    {
+     "item_id": "flangehousing-2000330-d0__right",
+     "spec_id": "d_corner_r",
+     "kind": "radius",
+     "value": 4,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.9977,
+     "measured_after": 7.9955
+    },
+    {
+     "item_id": "flangehousing-2000330-d0__right",
+     "spec_id": "d_hole_d",
+     "kind": "diameter",
+     "value": 6.6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 6.598,
+     "measured_after": 13.1959
+    },
+    {
+     "item_id": "masterrod-3200095-d0__front",
+     "spec_id": "d_width",
+     "kind": "linear",
+     "value": 17.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 17.4992,
+     "measured_after": 34.9985
+    },
+    {
+     "item_id": "masterrod-3200095-d0__front",
+     "spec_id": "d_flange_t",
+     "kind": "linear",
+     "value": 3.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 3.4998,
+     "measured_after": 6.9997
+    },
+    {
+     "item_id": "masterrod-3200095-d0__front",
+     "spec_id": "d_barrel_r",
+     "kind": "linear",
+     "value": 20.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 20.5028,
+     "measured_after": 41.0056
+    },
+    {
+     "item_id": "key-1800544-d0__front",
+     "spec_id": "d_h",
+     "kind": "linear",
+     "value": 6,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 5.9992,
+     "measured_after": 11.9985
+    },
+    {
+     "item_id": "knob-3300000-d0__top",
+     "spec_id": "d_head_d",
+     "kind": "diameter",
+     "value": 22,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 21.9985,
+     "measured_after": 43.9969
+    },
+    {
+     "item_id": "knob-3300000-d0__top",
+     "spec_id": "d_valley_d",
+     "kind": "diameter",
+     "value": 12,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 11.9954,
+     "measured_after": 23.9907
+    },
+    {
+     "item_id": "knob-3300000-d0__top",
+     "spec_id": "d_scallop",
+     "kind": "radius",
+     "value": 4.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 4.4993,
+     "measured_after": 8.9986
+    },
+    {
+     "item_id": "knob-3300000-d0__top",
+     "spec_id": "d_lobe_r",
+     "kind": "radius",
+     "value": 1.5,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 1.4998,
+     "measured_after": 2.9995
+    },
+    {
+     "item_id": "link-2600045-d0__front",
+     "spec_id": "d_boss0_t",
+     "kind": "linear",
+     "value": 16,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 16.0029,
+     "measured_after": 32.0059
+    },
+    {
+     "item_id": "link-2600045-d0__front",
+     "spec_id": "d_boss1_t",
+     "kind": "linear",
+     "value": 13,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 13.0016,
+     "measured_after": 26.0033
+    },
+    {
+     "item_id": "disc-300089-d0__front",
+     "spec_id": "d_right1_x_depth",
+     "kind": "linear",
+     "value": 19,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 19.0056,
+     "measured_after": 38.0113
+    },
+    {
+     "item_id": "disc-300089-d0__front",
+     "spec_id": "d_right3_x",
+     "kind": "linear",
+     "value": 8,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 7.9999,
+     "measured_after": 15.9997
+    },
+    {
+     "item_id": "disc-300089-d0__front",
+     "spec_id": "d_right2_x",
+     "kind": "linear",
+     "value": 25,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 25.0045,
+     "measured_after": 50.0089
+    },
+    {
+     "item_id": "disc-300089-d0__front",
+     "spec_id": "d_zone1_d",
+     "kind": "linear",
+     "value": 35,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 35.0054,
+     "measured_after": 70.0107
+    },
+    {
+     "item_id": "disc-300089-d0__front",
+     "spec_id": "d_zone2_d",
+     "kind": "linear",
+     "value": 75,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 75.0134,
+     "measured_after": 150.0267
+    },
+    {
+     "item_id": "disc-300089-d0__front",
+     "spec_id": "d_outer_d",
+     "kind": "linear",
+     "value": 125,
+     "cons_before": "pass",
+     "cons_after": "fail_geom",
+     "measured_before": 125.0223,
+     "measured_after": 250.0445
+    }
+   ],
+   "expected": {
+    "hit": "unchanged",
+    "consistency": "down"
+   },
+   "passed": true,
+   "reasons": [],
+   "by_kind": {
+    "linear": {
+     "applicable": 216,
+     "pass_before": 216,
+     "pass_after": 0
+    },
+    "diameter": {
+     "applicable": 107,
+     "pass_before": 107,
+     "pass_after": 0
+    },
+    "radius": {
+     "applicable": 42,
+     "pass_before": 42,
+     "pass_after": 0
+    },
+    "fillet": {
+     "applicable": 6,
+     "pass_before": 6,
+     "pass_after": 0
+    },
+    "chamfer": {
+     "applicable": 7,
+     "pass_before": 7,
+     "pass_after": 0
+    },
+    "angle": {
+     "applicable": 6,
+     "pass_before": 6,
+     "pass_after": 6
+    },
+    "aligned": {
+     "applicable": 2,
+     "pass_before": 2,
+     "pass_after": 0
+    }
+   }
+  }
+ },
+ "blind_spots": {
+  "f1_high_dims_wrong": {
+   "item_id": "conrod-2800076-d1__top",
+   "construction": "every number in every dimension annotation += max(1, 10%)",
+   "existing": {
+    "line_f1": 1.0,
+    "dim_numeric_recall_h006": 0.0,
+    "dim_token_recall_h006": 0.0,
+    "dim_exact_recall": 0.0
+   },
+   "dim_hit_rate": 0.0,
+   "consistency_rate": 0.0,
+   "n_dims": 8,
+   "consistency_applicable": 8,
+   "consistency_status": {
+    "fail_geom": 8
+   }
+  },
+  "f1_low_dims_right": {
+   "item_id": "shaft-800114-d1__section_A",
+   "construction": "whole view (part geometry + dimension furniture + labels) translated by 2% of viewBox width",
+   "existing": {
+    "line_f1": 0.342468,
+    "dim_numeric_recall_h006": 1.0,
+    "dim_token_recall_h006": 1.0,
+    "dim_exact_recall": 1.0
+   },
+   "dim_hit_rate": 1.0,
+   "consistency_rate": 1.0,
+   "n_dims": 2,
+   "consistency_applicable": 2,
+   "consistency_status": {
+    "pass": 2
+   }
+  }
+ }
+}

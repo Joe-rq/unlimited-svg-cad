@@ -223,8 +223,131 @@ docs/experiments/exp002-dimensioned-svg-smoke/synth_drawing.py --out <dir> --sum
 
 ## 结果
 
-（冻结后回填）
+### 结果（冻结后正式运行）
 
-## 复跑记录
+冻结脚本 `scripts/h009_dim_metrics.py`（SHA-256 见 `freeze-receipt.json`）；输出：
+`ruler_selftest.json`、`scores.json`、`exp002_check.json`。
 
-（冻结后回填）
+#### 尺子自检（`ruler_selftest.json`）
+
+- 真值扮演被评对象（全部 123 件）：尺寸命中 **393/393 = 1.0**；label **59/59 = 1.0**；
+  一致性可评 **389/389 全过**（4 条 N/A：3 条无数字 token 文本 + 1 条折断跨距）；所有类型逐项满分。
+  逐类型：linear 217/217、diameter 108/108、chamfer 8/8、radius 42/42（N/A 3）、fillet 6/6、angle 6/6、aligned 2/2。
+- 扰动（L1+L2；单标注类每件 1 条，比例尺整件全部 386 条可评标注）：
+
+| 扰动 | 作用标注 | 命中率 前→后 | 一致性 前→后 | 方向 |
+|---|---|---|---|---|
+| change_digit | 113 | 1.000 → 0.710256 | 1.000 → 0.707254 | 命中↓ 且 一致性↓（113/113） |
+| move_text | 113 | 1.000 → 0.710256 | 1.000 → 1.000 | 命中↓（113/113），一致性不变 |
+| swap_prefix | 66 | 1.000 → 0.830769 | 1.000 → 1.000 | 命中↓（66/66），一致性不变 |
+| delete_dimension | 113 | 1.000 → 0.710256 | 1.000 → 0.707254 | 命中↓ 且 一致性↓（113/113） |
+| scale_change ×2 | 386 条可评 | 1.000 → 1.000 | 1.000 → 0.015544 | 命中不变；非 angle 全掉，angle 6/6 保持（`by_kind`、386 条 `detections`） |
+
+- 盲区构造例（line F1 = `eval_render.score_one` 512/2/200；文字召回 = h006 / #32 口径）：
+
+| 构造例 | line F1 | 尺寸数字召回（宽松） | 整串精确（尺寸） | 尺寸命中率 | 一致性 |
+|---|---|---|---|---|---|
+| F1 高但尺寸错（`conrod-2800076-d1__top`，全部尺寸数字改动） | **1.000** | 0.000 | 0.000 | **0.000** | **0.000** |
+| F1 低但尺寸全对（`shaft-800114-d1__section_A`，整视图几何+家具+文字平移 2% 视口宽） | **0.342468** | 1.000 | 1.000 | **1.000** | **1.000** |
+
+- exp002 合成图（`exp002_check.json`）：10 件 **73/73** 一致性通过（linear 60 / diameter 13；每件 JSON/SVG 原始字节 SHA-256 入库）。
+
+#### 基线读数（`scores.json`；与 #32 冻结读数按 item_id 并列，原口径未改）
+
+输入：`_tmp/20261219-issue32/modelscope/usvg-h009-results.zip`（SHA-256 `00935cd9…a10214`）解压的
+`out/gen`（120 件 L1/L2 生成输出）；baseline 读数取自 `exp003-dimensioned-baseline/scores.json`
+（SHA-256 `69320c1a…f7709e`）。凭据绑定：脚本校验 exp003 scores 原始字节哈希与 manifest 中的
+`baseline_scores_sha256` / `source_zip_sha256`，并逐件校验 **120/120** 输出 SVG 哈希通过（`baseline_binding`）；
+换输出目录、改任一 SVG 或改 scores 文件会被拒绝，需 `--baseline-scores ""` 独立评分。
+
+| 层 | n 件 | 尺寸标注 | 命中率 | 一致性（可评） | 一致性率 | line F1（全样本） | 尺寸数字召回（宽松，n） | 整串精确（尺寸） |
+|---|---|---|---|---|---|---|---|---|
+| L1 | 100 | 293 | **291/293 = 0.993174** | **189/290 = 0.651724** | 0.651724 | 0.863329 | 0.97561（82） | 0.978947 |
+| L2 | 20 | 97 | **96/97 = 0.989691** | **56/96 = 0.583333** | 0.583333 | 0.907642 | 0.997356（18） | 0.996101 |
+
+按类型（L1 / L2）：
+
+| kind | 命中 L1 | 命中 L2 | 一致性 L1（通过/可评） | 一致性 L2（通过/可评） |
+|---|---|---|---|---|
+| linear | 149/150 | 66/67 | 92/149 | 37/67 |
+| aligned | — | 2/2 | — | 2/2 |
+| diameter | 95/95 | 12/12 | 68/95 | 9/12 |
+| radius | 34/34 | 11/11 | 19/32 | 4/10 |
+| fillet | 6/6 | — | 5/6 | — |
+| angle | 3/3 | 3/3 | 1/3 | 2/3 |
+| chamfer | 4/5 | 2/2 | 4/5 | 2/2 |
+| label（诊断，不进主分母） | 54/55 | 4/4 | — | — |
+
+- 一致性状态（L1 / L2）：pass 189/56 · fail_geom 70/27 · no_geom 29/12 · no_text 2/1 · na 3/1。
+  L1 的 no_text 2 来自那件 XML 不合法输出 `locknut-1400281-d0__front`（#32 已记不可渲染）。
+- 命中率：L1 仅 2 条未命中——同一件 `locknut-1400281-d0__front`（XML 坏）的 linear 与 chamfer；
+  L2 仅 1 条未命中——`plate-600810-d0__top` 的 linear `107`（输出漏写）。
+- 读法：文字几乎全对（命中率 > 0.98）；按冻结口径量被评零件几何后，**数值与画出的零件几何对不上的标注
+  约占三到四成**（L1 通过率 0.652、L2 0.583），集中在 linear（92/149、37/67）、diameter（68/95、9/12）、
+  radius（19/32、4/10）与 angle（1/3、2/3）；部分生成图的零件轮廓组为空或与标注尺寸/延伸线不附着
+  （如 `outline` 组为空、延伸线未连到孔中心线），只量尺寸家具会假通过。这是 #32 的宽松数字召回 0.976
+  与整串精确 0.979 未揭示的第三层。
+- 边界：与 #32 同（L1 仅 17 族、非盲、单次贪心采样）；本指标为确定性矢量尺子，不评价标注方案优劣；
+  `note` 在本子集不在视图目标里，无读数；`label` 只作诊断层。
+
+### 复跑记录
+
+完整依赖（每条命令都用 `uv run --no-project`，不依赖 `.venv`）：
+`--with numpy --with scipy`（评分/拟合/匹配）、`--with pyarrow`（读 DraftForge meta 分片）、
+`--with pillow --with cairosvg`（仅 K3 构造例的 line F1 / 文字召回，经 frozen `eval_render.py`；
+cairosvg 另需系统 cairo/pango 与字体，macOS 上设 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`）。
+
+数据准备（一次性；与 exp003 相同，产物不入库）：
+```bash
+uv run --no-project --with pyarrow python -I scripts/h009_fetch_draftforge.py \
+    --out data/draftforge --manifest research/h009-dimensioned-svg/draftforge-test-manifest.json
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with pyarrow --with "tokenizers<1" \
+    python -I scripts/h009_make_subset.py --data data/draftforge \
+    --manifest research/h009-dimensioned-svg/draftforge-test-manifest.json \
+    --tokenizer _tmp/20261219-exp002/usvg-tokenizer/tokenizer.json \
+    --out data/draftforge-subset --summary docs/experiments/exp003-dimensioned-baseline/subset.json
+```
+（`data/draftforge-subset/items.jsonl` 必须匹配 SHA-256 `f620834a…fce14`，脚本启动时会校验。）
+
+单测：
+```bash
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy \
+    python scripts/test_h009_dim_metrics.py
+```
+
+三条正式命令（按顺序；均可用冻结脚本重跑，读写本目录内产物）：
+```bash
+# 1) K1–K3 尺子自检
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project \
+    --with numpy --with scipy --with pyarrow --with pillow --with cairosvg \
+    python -I scripts/h009_dim_metrics.py --selftest \
+    --subset data/draftforge-subset --data data/draftforge \
+    --out docs/experiments/exp004-dimension-metrics/ruler_selftest.json
+
+# 2) K4 exp002 合成图（默认读入库 JSON fixtures + SVG JSON bundle，缺 .svg 自动从 bundle 取并校验哈希）
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project \
+    --with numpy --with scipy --with pyarrow --with pillow --with cairosvg \
+    python -I scripts/h009_dim_metrics.py --exp002 \
+    --out docs/experiments/exp004-dimension-metrics/exp002_check.json
+
+# 3) 基线并列评分（取回 #32 冻结输出 zip 并校验哈希）
+shasum -a 256 _tmp/20261219-issue32/modelscope/usvg-h009-results.zip
+# 应为 00935cd97d92fb13ff651c4808ba326b731cde19d8eee0b20cad9a5a83a10214
+rm -rf _tmp/h009-exp003-out && mkdir -p _tmp/h009-exp003-out
+unzip -q _tmp/20261219-issue32/modelscope/usvg-h009-results.zip -d _tmp/h009-exp003-out
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project \
+    --with numpy --with scipy --with pyarrow --with pillow --with cairosvg \
+    python -I scripts/h009_dim_metrics.py --subset data/draftforge-subset --data data/draftforge \
+    --gen-dir _tmp/h009-exp003-out/out/gen --layers L1,L2 \
+    --baseline-scores docs/experiments/exp003-dimensioned-baseline/scores.json \
+    --baseline-outputs docs/experiments/exp004-dimension-metrics/baseline-outputs.json \
+    --out docs/experiments/exp004-dimension-metrics/scores.json
+```
+K4 输入说明：`fixtures/exp002_synth/*.json` 为入库真值元数据；同名 `.svg` 因 `.gitignore` 忽略不入库，
+内容与 SHA-256 打包在 `fixtures/exp002_synth_svgs.json`（`--exp002` 默认读取该 bundle）；生成器重生成命令：
+`uv run --no-project --python 3.12 --with cadquery --with ezdxf python
+docs/experiments/exp002-dimensioned-svg-smoke/synth_drawing.py --out <dir> --summary <json>`。
+复跑核对：`scores.json` 的 `baseline_binding.n_outputs_verified=120` 且 manifest 凭据匹配；
+`exp002_check.json` 为 10 件 73/73、每件原始字节 JSON/SVG SHA-256 与 fixtures 一致；
+`ruler_selftest.json` 的 `truth_self_check` 为 393/393、389/389 且 5 项 `perturbations[*].passed=true`。
+干净检出验证：`git archive 043de0d | tar -x -C <tmp>` 后直接跑 `--exp002` 得到 73/73（不依赖 ignored `_tmp` SVG）。
