@@ -107,3 +107,24 @@
 - pr-ready 三视角（sibling / concurrency / boundary，`review/prready-34-response.md`）：P1×2、P2×12、P3×21 全部处置——补 `<symbol>/<marker>/<clipPath>` 等定义容器保留（`KEEP_TAGS` 对齐 `DEF_CONTAINER_TAGS`）、掩码前置条件（viewBox/绝对尺寸、PNG 短边、内容在 viewBox 内）写入文档+反例单测、外命名空间忽略、`data-kind` 限非空 `<g>` 且优先级写清、`ink_threshold∈[1,255]`/`tol` 校验、ET 全局命名空间表隔离、`MAX_LAYER_DEPTH=400` 深嵌套兜底、`MAX_SIZE=4096`/`MAX_PIXELS=25M`、原子写与 CLI `--eval-size`/`--out` 摘要。pr-ready 后单测 29 + 18。
 - 双谱系第 1 轮（codex gpt-6.2-sol + opencode stepfun-step-plan/step-5，`review/issue34-round1-response.md`）：P0×3 / P1×3 / P2×8（含重叠）全修——`_process` 改按绘制图元自身层取舍并合并被丢子节点 tail、本地命名空间序列化替代全局 ET 表、`<use>` 引用目标复制进 `<defs>`、`width/height` 视口与 viewBox 宽高比不同构时显式 `ValueError`、深度契约统一（含 full 与 KEEP 子树）、`tol ∈ [0, 0.05×size]`、畸形 SVG API 包装 `ValueError`；单测 35 + 21。
 - 双谱系第 2 轮（`review/issue34-round2-response.md`，预算用满）：codex + StepFun 共报 P0×0 / P1×4 / P2×8 / P3×1（含重叠），全修——视口尺寸按 CSS 绝对单位+指数记法换算像素后比较宽高比；引用闭包按原始文档确定性补全（复制子树、唯一 `__usvgref_N` 重映射、引用与副本内引用一并重写，祖先/后代共享副本，修部分保留目标漏线、重复 id、PYTHONHASHSEED 抖动）；深度检查前置到源树（含 tspan/外命名空间/`select_layer("full")`）；`png_to_mask` 不再校验无关 tol；`xmlns=""` 无命名空间元素在序列化中保持无命名空间（SVG 元素改 `svg:` 前缀）；README §3.2 引用说明同步。单测 40 + 23；干净 archive 复跑全过。
+
+## #35 训练探针（2026-12-20）
+
+### Deviations（#35）
+
+| # | 偏离 | 原文 / 原计划 | 实际 | 为什么 | 谁定的 |
+|---|---|---|---|---|---|
+| D34 | 评审预算 | triage N5：双谱系评审 ≤2 轮，只修 P0/P1 | 第 1、2 轮后仍有 P0/P1（第 2 轮抓到报告行索引 P0 等），Sato 2026-12-20 批准做第 3 轮窄复审（只核对第 2 轮修复）；第 3 轮后剩余 2 条 P2 登记不改（不做第 4 轮） | 全局硬上限 3 轮；第 3 轮找到的空字段/收据校验 P1 全修；2 条 P2 涉及已冻结在运行中包上的 `h009_probe_infer.py`（attempts 落盘时机、单件预算耗尽中止整臂） | Sato 2026-12-20 |
+| D35 | 长度冒烟 bundle 与最终脚本的差异 | — | 冒烟 bundle 打包时的 `h009_probe_common.py` 缺后来加的通用 `verify_bundle_files()`（冒烟路径不调用它）；其余 8 个脚本 SHA 与 HEAD 相同；**不重跑冒烟**（重跑=新读数） | 冒烟已给出 3072/4096 读数与 8192 OOM，规则已选 4096；差异不影响冒烟路径 | AI 登记（prereg limitations + freeze manifest 收据绑定） |
+| D36 | base 复测 v2 取代首跑 | — | 首跑（包 `bc2d779e…`，旧 `h009_probe_infer.py`）120/120 ok 且与 #32 输出逐字节一致；第 2 轮评审指出旧入口缺 attempts 上限与入口/SHA 绑定，用最终版入口重建 `base-retest-v2` 包（zip `efe71381…`）在同一实例重跑 → 120/120 ok、wall 2,111.4 s、sidecar 全部 attempts=1、env `entry_sha256=a5c013ee…`/`bundle_manifest_sha256=35119b9d…`；正式复测臂用 v2，旧运行留档 `_tmp/20261220-issue35/modelscope/base-retest/` | 让正式复测的入口脚本身份可被报告端逐项核对 | AI 登记 |
+| D37 | ModelScope 环境修补 | — | ① `venv-usvg` 无 peft → `pip install peft==0.17.1`（系统 peft 0.20.0 因 transformer_engine 损坏而 import 失败）；② 系统 `apex` 包损坏使 `from transformers import Trainer` 在 `from apex import amp` 处报错 → 在 `venv-usvg/lib/python3.12/site-packages/apex/` 放最小 stub（空 `__init__.py` + 空 `amp.py`）遮蔽系统包；不改冻结脚本、不改 bundle | 冻结的 `h009_train_probe.py` 不能改字节；bf16 训练不启用 apex | AI 登记（记录于 exp006 README 复跑记录） |
+| D38 | 推理入口 2 条 P2 未修 | — | ① attempts 在单次尝试结束时才落盘（崩溃重启可多跑一次）；② 已用满预算的件若 SVG 损坏会中止当次运行而非跳过该件。报告端仍强制 attempts ∈ 1..2；base-retest-v2 侧车全部 attempts=1（无重试）；LoRA/Voron 运行计划不重试 | `h009_probe_infer.py` 字节已冻结在运行中的 base-retest-v2 包上（env `entry_sha256` 绑定），轮内不改 | StepFun 第 2/3 轮提出，AI 登记，Sato 在 receipt 放行裁决 |
+
+### 过程中的事实（#35）
+
+- 长度冒烟（魔搭免费 A10 24GB，`length_smoke.json`）：3072 ok（12.682 / 14.760 GiB，2.093 s）· 4096 ok（14.476 / 17.234 GiB，2.557 s）· 8192 OOM（要 3.94 GiB、总 22.30 GiB、序列 8,169）；按冻结规则选 **4096**（budget 3,035）。
+- train 子集（`train-subset.json`）：候选 2,500 图 / 5,505 视图 / 合格 4,489（全量 37 train × 20 test part_id 扫描：16,625 vs 1,851，交集 0）；select 1,000 视图（20 族，tokens 中位 2,066、最大 3,035；标注 4,392 条；items SHA `0722b672…`、train.jsonl SHA `6605ce53…`）；两次独立重派生逐字节一致；pass-2 全套字段（身份/统计/input+target SHA）一致。
+- 冻结链：prereg `e962990`（SHA `a2eba0cc…`，human=6 由 Sato 答复、ai=7）→ Sato 签 receipt `87b41e0` → freeze manifest `a32dba3`（`scripts/h009_probe_freeze.py` fail-closed：clean tree、prereg commit 只含 prereg 且内容一致、check_prereg 通过、receipt 与 6 份评审内容写入 commit、三档冒烟、config 默认值、实体 zip 内部清单校验）。
+- 双谱系评审三轮：第 1 轮（GPT 6 P0/6 P1；StepFun 3 P0/8 P1）→ 第 2 轮（GPT 1 P0/6 P1；StepFun 0 P0/4 P1）→ 第 3 轮窄复审（GPT 0 新 P0/P1、3 P2；StepFun 0 新 P0、2 新 P1、1 P2）；全部 P0/P1 修复；响应在 `review/issue35-round{1,2,3}-response.md`。
+- base-retest-v2：120/120 `ok`，SVG 120/120 与 #32 冻结输出逐字节一致；冻结 `h009_score.py` 读数与 exp003 逐位一致（L1 0.863329 / B 0.97561；L2 0.907642 / 0.997356）。
+- 训练 preflight：首次在 `from transformers import Trainer` 失败（系统 apex 坏）→ D37 stub 后 2 步预检成功（`train_runtime 38.7 s`、2 步 loss 2.0708、adapter 落盘；preflight 不作注册评测）。
