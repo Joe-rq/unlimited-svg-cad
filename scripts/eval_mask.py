@@ -36,7 +36,9 @@ import io
 import json
 import math
 import os
+import re
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from PIL import Image
@@ -161,9 +163,67 @@ def png_to_mask(png, size=SIZE, ink_threshold=INK_THRESHOLD):
         raise ValueError(f"cannot render PNG to mask: {exc}") from exc
 
 
+def _check_svg_viewport(svg_text):
+    """Reject viewport/viewBox aspect combinations that are not isomorphic.
+
+    eval_render renders the SVG into a square canvas by fitting its viewBox.
+    A native PNG fits the viewBox into the root viewport first, then
+    png_to_mask fits the whole viewport into a square. The two agree when the
+    viewport aspect equals the viewBox aspect, or when the viewport is square;
+    any other combination (e.g. width=1200 height=600 viewBox="0 0 600 600")
+    letterboxes differently and must be rejected rather than scored.
+    """
+    try:
+        root = ET.fromstring(svg_text)
+    except ET.ParseError:
+        return  # the renderer will report the malformed SVG
+    viewbox = root.get("viewBox")
+    if not viewbox:
+        return
+    nums = re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", viewbox)
+    if len(nums) != 4:
+        return
+    vbw, vbh = float(nums[2]), float(nums[3])
+    if vbw <= 0 or vbh <= 0:
+        return
+
+    def dim(attr):
+        raw = root.get(attr)
+        if not raw:
+            return None
+        match = re.match(r"^\s*([0-9]*\.?[0-9]+)\s*([a-zA-Z%]*)\s*$", raw)
+        if not match:
+            return None
+        return float(match.group(1)), match.group(2).lower()
+
+    width, height = dim("width"), dim("height")
+    if not width or not height or width[1] == "%" or height[1] == "%":
+        return
+    if width[1] != height[1] or width[0] <= 0 or height[0] <= 0:
+        return
+    r_vp = width[0] / height[0]
+    r_vb = vbw / vbh
+    if abs(r_vp - 1.0) <= 0.01:
+        return
+    if abs(r_vp - r_vb) <= 0.01 * max(r_vp, r_vb):
+        return
+    raise ValueError(
+        f"SVG viewport aspect {r_vp:.4g} differs from viewBox aspect "
+        f"{r_vb:.4g}; eval_render maps the viewBox to a square while a "
+        f"native PNG maps the viewport, so the masks are not isomorphic")
+
+
+def _render_svg_mask(svg_text, size, ink_threshold):
+    _check_svg_viewport(svg_text)
+    try:
+        return eval_render.svg_to_mask(svg_text, size, ink_threshold)
+    except Exception as exc:
+        raise ValueError(f"cannot render SVG: {exc}") from exc
+
+
 def _masks(svg_text, png, size, ink_threshold, tol=TOL):
     _validate_render_args(size, ink_threshold, tol)
-    return (eval_render.svg_to_mask(svg_text, size, ink_threshold),
+    return (_render_svg_mask(svg_text, size, ink_threshold),
             png_to_mask(png, size, ink_threshold))
 
 
@@ -174,6 +234,9 @@ def svg_png_line_f1(svg_text, png, size=SIZE, tol=TOL,
     Preconditions for the ``>= 0.95`` same-image property (see README §5):
     * the SVG has a viewBox, or absolute pixel width/height (not missing /
       percentage width, which cairosvg resolves against the 512 viewport);
+    * the viewport aspect (width/height) equals the viewBox aspect or is
+      square -- otherwise cairosvg's square render and a native PNG letterbox
+      differently and ValueError is raised;
     * the PNG is a native-aspect render of the same frame with enough
       resolution (short side >= ~300 px recommended; thin lines vanish below
       ~100 px at 512 px evaluation);

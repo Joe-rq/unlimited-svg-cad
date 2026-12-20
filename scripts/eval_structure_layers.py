@@ -51,10 +51,11 @@ Usage:
   python scripts/eval_structure_layers.py --data confirm36.jsonl --mode full --out report.json
 """
 import argparse
+import copy
 import json
 import os
+import re
 import sys
-import threading
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
@@ -126,9 +127,6 @@ def _norm_token(tok):
     return tok.strip().lower().replace("_", "-")
 
 
-_NS_LOCK = threading.Lock()
-
-
 class _TooDeep(Exception):
     pass
 
@@ -152,10 +150,13 @@ def _own_layer(el, tag):
 
 
 def _process(el, inherited, wanted, depth=0):
-    """Return (filtered node or None, leaf layer counts over the source tree).
+    """Return (filtered node or None, drawn-element counts over the source tree).
 
-    wanted=None counts only (no tree is built); otherwise elements whose
-    effective layer is in wanted are kept (empty containers are pruned).
+    wanted=None counts only (no tree is built). A drawing element (anything
+    outside CONTAINER_TAGS, e.g. path/line/use/text) is counted once and kept
+    iff its own effective layer is wanted, independent of any non-rendered
+    children (title/desc/foreign metadata). A structural container (g/svg/a/
+    switch) is kept only if it has kept children (empty containers pruned).
     Raises _TooDeep past MAX_LAYER_DEPTH.
     """
     if depth > MAX_LAYER_DEPTH:
@@ -168,13 +169,20 @@ def _process(el, inherited, wanted, depth=0):
         return (el if wanted is not None else None), Counter()
     layer = _own_layer(el, tag) or inherited
     children = list(el)
-    if not children:
-        if tag in CONTAINER_TAGS:
-            return None, Counter()
+    if tag not in CONTAINER_TAGS:
         counts = Counter({layer or UNCLASSIFIED: 1})
-        if wanted is not None and layer in wanted:
+        if wanted is None or layer not in wanted:
+            return None, counts
+        if not children:
             return el, counts
-        return None, counts
+        new = ET.Element(el.tag, dict(el.attrib))
+        new.text = el.text
+        new.tail = el.tail
+        for child in children:
+            kept, _ = _process(child, layer, wanted, depth + 1)
+            if kept is not None:
+                new.append(kept)
+        return new, counts
     counts = Counter()
     kept_children = []
     for child in children:
@@ -182,44 +190,102 @@ def _process(el, inherited, wanted, depth=0):
         counts.update(sub)
         if kept is not None:
             kept_children.append(kept)
-    if wanted is not None and kept_children:
-        new = ET.Element(el.tag, dict(el.attrib))
-        new.text = el.text
-        new.tail = el.tail
-        for child in kept_children:
-            new.append(child)
-        return new, counts
-    return None, counts
+    if wanted is None or not kept_children:
+        return None, counts
+    new = ET.Element(el.tag, dict(el.attrib))
+    new.text = el.text
+    new.tail = el.tail
+    for child in kept_children:
+        new.append(child)
+    return new, counts
 
 
 def _normalize_counts(counts):
     return {name: int(counts[name]) for name in LAYER_NAMES}
 
 
-def _serialize(root):
-    """Serialize without leaking namespace-prefix state into the process.
+def _split_qname(name):
+    if isinstance(name, str) and name.startswith("{"):
+        uri, local = name[1:].split("}", 1)
+        return uri, local
+    return None, name
 
-    xml.etree.ElementTree keeps a process-global URI->prefix map. We isolate
-    the prefixes (default SVG + xlink + the built-in xml prefix) so the
-    output text and its sha256 do not depend on what other callers registered,
-    then restore the previous map.
+
+def _serialize(root):
+    """Serialize with a LOCAL namespace prefix map (no global ET state).
+
+    ElementTree keeps a process-global URI->prefix map and its default-
+    namespace mode also strips prefixes from namespaced attributes, which can
+    change or corrupt attribute semantics (e.g. s:display vs display). Here we
+    assign prefixes locally, rewrite tags/attributes as plain QNames, declare
+    the namespaces on the root and let ET only escape text/attributes.
     """
-    with _NS_LOCK:
-        ns_map = getattr(ET, "_namespace_map", None)
-        if ns_map is None:
-            ET.register_namespace("", SVG_NS)
-            ET.register_namespace("xlink", XLINK_NS)
-            return ET.tostring(root, encoding="unicode")
-        saved = dict(ns_map)
-        try:
-            ns_map.clear()
-            ns_map[XML_NS] = "xml"
-            ET.register_namespace("", SVG_NS)
-            ET.register_namespace("xlink", XLINK_NS)
-            return ET.tostring(root, encoding="unicode")
-        finally:
-            ns_map.clear()
-            ns_map.update(saved)
+    used_uris = []
+    seen = set()
+    svg_attr = False
+
+    def note(uri):
+        if uri is None or uri == XML_NS:
+            return
+        if uri not in seen:
+            seen.add(uri)
+            used_uris.append(uri)
+
+    for el in root.iter():
+        uri, _ = _split_qname(el.tag)
+        note(uri)
+        for key in el.attrib:
+            auri, _ = _split_qname(key)
+            if auri == SVG_NS:
+                svg_attr = True
+            note(auri)
+
+    mapping = {}
+    decls = []
+    if SVG_NS in seen:
+        if svg_attr:  # namespaced attributes must not collapse into no-namespace
+            mapping[SVG_NS] = "svg"
+            decls.append(("svg", SVG_NS))
+        else:
+            mapping[SVG_NS] = ""
+            decls.append(("", SVG_NS))
+    for prefix, uri in (("xlink", XLINK_NS),):
+        if uri in seen:
+            mapping[uri] = prefix
+            decls.append((prefix, uri))
+    foreign = 0
+    for uri in used_uris:
+        if uri in mapping:
+            continue
+        prefix = f"ns{foreign}"
+        foreign += 1
+        mapping[uri] = prefix
+        decls.append((prefix, uri))
+
+    def qname(name):
+        uri, local = _split_qname(name)
+        if uri is None:
+            return local
+        if uri == XML_NS:
+            return f"xml:{local}"
+        prefix = mapping[uri]
+        return f"{prefix}:{local}" if prefix else local
+
+    def convert(el, is_root):
+        attrib = {}
+        if is_root:
+            for prefix, uri in decls:
+                attrib["xmlns" if not prefix else f"xmlns:{prefix}"] = uri
+        for key, value in el.attrib.items():
+            attrib[qname(key)] = value
+        new = ET.Element(qname(el.tag), attrib)
+        new.text = el.text
+        new.tail = el.tail
+        for child in el:
+            new.append(convert(child, False))
+        return new
+
+    return ET.tostring(convert(root, True), encoding="unicode")
 
 
 def _layer_block(mode, source_text, selected_text, counts, filtered):
@@ -248,7 +314,68 @@ def _filter_document(svg_text, mode):
     new_root, counts = _process(root, None, MODE_LAYERS[mode])
     if new_root is None:
         new_root = ET.Element(root.tag, dict(root.attrib))
+    _attach_referenced_targets(root, new_root)
     return _serialize(new_root), _normalize_counts(counts)
+
+
+_URL_REF_RE = re.compile(r"url\(\s*['\"]?#([^)'\"\s]+)")
+
+
+def _referenced_ids(element):
+    refs = set()
+    for el in element.iter():
+        for key, value in el.attrib.items():
+            if not isinstance(value, str):
+                continue
+            local = key.rsplit("}", 1)[-1].lower()
+            if local == "href":
+                stripped = value.strip()
+                if stripped.startswith("#"):
+                    refs.add(stripped[1:])
+            else:
+                refs.update(_URL_REF_RE.findall(value))
+    return refs
+
+
+def _attach_referenced_targets(original_root, filtered_root):
+    """Put copies of referenced targets missing from the filtered tree in <defs>.
+
+    A kept <use>/marker/clip-path may point at an id that lives in a layer
+    excluded from the filtered SVG. The target is placed inside a non-rendered
+    <defs> so the evaluator can resolve the reference without evaluating the
+    target as standalone geometry.
+    """
+    present = {el.get("id") for el in filtered_root.iter() if el.get("id")}
+    targets = {}
+    for el in original_root.iter():
+        eid = el.get("id")
+        if eid and eid not in targets:
+            targets[eid] = el
+    missing = []
+    queue = list(_referenced_ids(filtered_root))
+    while queue:
+        rid = queue.pop()
+        if rid in present or rid not in targets:
+            continue
+        target = targets[rid]
+        missing.append(target)
+        present.add(rid)
+        queue.extend(_referenced_ids(target))
+    if not missing:
+        return
+    root_tag = filtered_root.tag
+    ns = root_tag.split("}", 1)[0] + "}" if isinstance(root_tag, str) \
+        and root_tag.startswith("{") else ""
+    defs = None
+    for child in filtered_root:
+        if _svg_tag(child) == "defs":
+            defs = child
+            break
+    if defs is None:
+        defs = ET.Element(ns + "defs")
+        filtered_root.append(defs)
+    for target in missing:
+        defs.append(copy.deepcopy(target))
 
 
 def select_layer(svg_text, mode="full"):

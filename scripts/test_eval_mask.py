@@ -208,6 +208,30 @@ class SameImagePairTest(unittest.TestCase):
         self.assertLessEqual(abs(y1 - 310), 2)
         self.assertGreater(x1 - x0, 440)
 
+    def test_viewport_viewbox_aspect_mismatch_is_rejected(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="1200" '
+               'height="600" viewBox="0 0 600 600">'
+               '<rect x="40" y="40" width="520" height="520" fill="none" '
+               'stroke="black" stroke-width="5"/></svg>')
+        png = self.svg2png(svg, 1200, 600)
+        with self.assertRaises(ValueError):
+            em.svg_png_line_f1(svg, png)
+
+    def test_square_viewport_matches_native_png(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="512" '
+               'height="512" viewBox="0 0 600 600">'
+               '<rect x="40" y="40" width="520" height="520" fill="none" '
+               'stroke="black" stroke-width="5"/></svg>')
+        png = self.svg2png(svg, 512, 512)
+        self.assertGreaterEqual(em.svg_png_line_f1(svg, png), 0.95)
+
+    def test_malformed_svg_api_raises_value_error(self):
+        png = self.svg2png(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+            '<path d="M1 1 L9 9" stroke="black"/></svg>', 100, 100)
+        with self.assertRaises(ValueError):
+            em.svg_png_line_f1("<svg>", png)
+
     def test_no_viewbox_no_absolute_size_is_a_known_limit(self):
         """Documented precondition: without viewBox / absolute width-height the
         SVG side resolves 100% against the 512 viewport and does not match a
