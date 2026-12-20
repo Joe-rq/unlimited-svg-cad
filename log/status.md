@@ -1,6 +1,6 @@
 # 当前状态
 
-最近更新：2026-12-20（#34 工具定标完成：exp005 分层入口 + 掩码口径；PR #38 合并 `b2c7ca4`；#33 已合并 PR #37 `820c98a`）
+最近更新：2026-12-20（顶层 README 改成外部读者首页：工作台定位、魔搭演示、`real-v0-buildplate` 原图/生成 SVG 对照；研究表补 h009 uncertain 一行，原有数字未改。此前：#34 工具定标完成，PR #38 合并 `b2c7ca4`；#33 已合并 PR #37 `820c98a`）
 
 只放当前状态：每轮工作结束覆盖更新，不追加历史，全文不超过 200 行。历史看 git log，工程接续看 `state/board.md`。
 
@@ -37,7 +37,7 @@
 
 ## 作品与在线演示（2026-12-17）
 
-- 作品包：`showcase/README.md`（6 案例 + 许可 + 人工复核清单 + 截图）；技术报告：`papers/usvg-tech-report/report.md`（账本 76 条）。
+- 作品包：`showcase/README.md`（6 案例 + 许可 + 人工复核清单 + 截图）；技术报告：`papers/usvg-tech-report/report.md`（账本 76 条）。首页对照图：`showcase/screenshots/compare-real-v0-buildplate.png`（`real-v0-buildplate` 原图与 h006 生成 SVG 的白底裁边，不是新推理）。
 - 魔搭创空间公开演示：<https://www.modelscope.cn/studios/joeqrq/usvg-cad-workbench>（公开，固定样例，Voron GPL-3.0 + 合成测试板；人工复核清单待 Sato）。
 
 ## 阻塞与下一步
@@ -45,7 +45,7 @@
 - **#34 工具定标：已完成并合并**（2026-12-20，PR #38 合并 `b2c7ca4`，issue #34 已评论并关闭）：exp005 分层入口 + 掩码口径；exp002 回归 234/70/15 逐件一致；同图 SVG/PNG 对 F1 全 ≥0.95；既有 68+35+20 + 新增 40+23 全过；冻结文件零改动。
 - **#33 尺寸级指标：已完成并合并**（2026-12-20，PR #37 合并 `820c98a`，issue #33 已评论并关闭）：exp004 冻结 + K1–K4 全过；基线 L1 一致性 0.651724、L2 0.583333（命中 0.993174 / 0.989691），与 #32 line F1 / 召回并列。
 - **#32 h009 基线：已完成**（2026-12-20，PR #36 待 Sato 合并，issue #32 已评论并关闭）：魔搭免费 24GB GPU 全量 120/120 `ok`，读数见 exp003 结论；**按冻结规则判 uncertain** → #33 读数已补齐，可合读 A/B/#33 再定方向；#34（工具定标）与 #35（训练探针，等 #32 读数 → 已出）按序。GPU 实例已关闭（免费额度剩余约 27h+）。
-- **已拍板（2026-12-19，Sato，6/6 全选 A）**：转向 DraftForge，先跑有界基线（#32），读数决定「图 → 矢量」基准立不立项；训练探针做、排在基线之后（#35）；只取测试分片；方向文件已改（`.42cog/intent.md` 6 处、`brief.md` 5 处，仍是「LoRA 训练」旧口径的项目名 / meta / cog / README / 技术报告未动）；不走 Onshape（#27 扩量暂缓）；认可更正记录。详见 `docs/research/003_dimensioned-drawing-dataset/decision.md`。基线出数前不取训练分片、不开训练。
+- **已拍板（2026-12-19，Sato，6/6 全选 A）**：转向 DraftForge，先跑有界基线（#32），读数决定「图 → 矢量」基准立不立项；训练探针做、排在基线之后（#35）；只取测试分片；方向文件已改（`.42cog/intent.md` 6 处、`brief.md` 5 处；项目名 / meta / cog / 技术报告仍是旧口径。顶层 README 首页已按工作台改给外部读者，研究表补了 h009 一行）；不走 Onshape（#27 扩量暂缓）；认可更正记录。详见 `docs/research/003_dimensioned-drawing-dataset/decision.md`。基线出数前不取训练分片、不开训练。
 - **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑；#25 固定测试集计时已用魔搭免费 GPU（HF 兼容入口）完成（36/36 可渲染、mean F1 0.972918、severe 0、e2e P50/P95 41.73/120.17 s，`runs/h007/bench_confirm_modelscope.json`），vLLM 部署路径计时仍待额度恢复。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。
 - **#29 DXF 导出（2026-12-17，未提交）**：`scripts/svg_to_dxf.py` + `scripts/verify_dxf_export.py` + 20 项测试 + `runs/h008/dxf_acceptance.json`/`dxf_samples`；h007 接入 `POST /api/result/{cid}/dxf` 与界面按钮（未通过显示风险并保留 SVG）。#29 保持 OPEN 待 CAD 软件人工抽查；#25 魔搭补测包已打包待 Sato 起实例。
 - **产品线 P0 已收口（2026-12-17）**：#26 结构评估（`scripts/eval_structure.py` + 35 测试 + 扰动回放）、#28 原型（`scripts/h007_app.py`、`web/h007/` + 20 测试 + 验收 + 界面回归）、#29 DXF（`scripts/svg_to_dxf.py` + 回读验证 + 20 测试 + 样例）、#25 推理服务（封装+离线回放+魔搭 HF 口径计时 36/36、F1 0.972918、severe 0）均已关闭；人工抽检与 vLLM 路径计时登记为限制。

@@ -1,7 +1,29 @@
 # Unlimited-SVG 工程图矢量化工作台
 
-> 基于百度 **`baidu/Unlimited-SVG`**（MIT）的机械 CAD 工程图矢量化工作台：上传工程图 →
-> 自适应选优推理 → 叠加核对与结构问题定位 → 下载可编辑 SVG / DXF。
+机械工程图进去，可编辑的 SVG / DXF 出来。基于百度 **`baidu/Unlimited-SVG`**（MIT）的机械 CAD 工程图矢量化工作台：
+
+**上传工程图 → 自适应选优推理 → 叠加核对、定位结构问题 → 下载 SVG / DXF。**
+
+当前这条能力来自推理时选优，加上结构检查和导出。普通 LoRA 与 RFT 都未过质量门槛，见文末。
+
+**在线演示（魔搭创空间，公开）**：<https://www.modelscope.cn/studios/joeqrq/usvg-cad-workbench>
+
+打开后点左侧「示例案例」即可。公开版播放**固定样例**（仓内已有的真实模型输出），只用 Voron GPL-3.0 图纸和自制合成测试板。本地运行见下方「快速开始」。
+
+<p align="center">
+  <img src="showcase/screenshots/compare-real-v0-buildplate.png" alt="原图与生成 SVG 并排：Voron 0.2 热床板" width="920">
+</p>
+
+同一张公开案例 `real-v0-buildplate`（Voron 0.2 热床板）。左是原图，右是 h006 OOD、vLLM 贪心已经落在仓里的 `generated.svg`，白底栅格并按墨迹裁边，只为方便阅读。案例库记线条 F1 **0.888**、文字 token recall **1.00**、结构问题 **21** 条（重复 4 / 断点 4 / 错接 13）、DXF 回读最大偏差 **0.0075 px**。尺寸文字还在，延伸线与箭头和原图有可见差别。更复杂的公开图 `real-trident-buildplate-250` F1 **0.931**（52 条文字）；较难案例 `real-v0-mid-panel` F1 **0.705** 留在案例库里。来源与 GPL-3.0 见 [`showcase/LICENSES.md`](showcase/LICENSES.md)。
+
+<p align="center">
+  <a href="https://www.modelscope.cn/studios/joeqrq/usvg-cad-workbench">
+    <img src="showcase/screenshots/studio-live-v0-buildplate.png" alt="魔搭创空间实机：同一张热床板，生成 SVG 上标出结构问题" width="920">
+  </a>
+</p>
+
+魔搭创空间实机截图，仍是这张热床板。红圈是结构检查标出的问题，点击可定位；可以下载原始 SVG，并在检查后导出 DXF。点图打开演示。
+
 > **作品入口**：[`showcase/README.md`](showcase/README.md) ｜ **技术报告**：[`papers/usvg-tech-report/report.md`](papers/usvg-tech-report/report.md)
 
 ## 能做什么
@@ -25,11 +47,6 @@
 案例库与截图：[`showcase/`](showcase/README.md)（6 个案例，含真实模型输出、结构报告、
 DXF 与回读报告）。公开演示只使用可公开素材（Voron GPL-3.0 图纸 + 自制合成测试板），
 许可见 [`showcase/LICENSES.md`](showcase/LICENSES.md)。
-
-## 在线演示
-
-魔搭创空间（公开，固定样例演示）：<https://www.modelscope.cn/studios/joeqrq/usvg-cad-workbench>
-（本地运行见下；公开版只含 Voron GPL-3.0 图纸 + 自制合成测试板）
 
 ## 快速开始
 
@@ -62,6 +79,7 @@ USVG_INFER_MODE=vllm USVG_VLLM_URL=http://127.0.0.1:10000/v1 .venv/bin/python sc
 | h004 自适应 Best-of-N 早停 | **supported** | F1 0.99691、严重退化 0/36、成本比 0.028（降本 97.2%）——当前主线 |
 | h006 矢量评估 + 真实图 OOD | 评估准备 | F1 看不见重复线；20 张真实图 20/20 可渲染、F1 0.8848、文字 100% 保留 |
 | h005 RFT 自蒸馏 | **quality_failure** | F1 0.855→0.857（Gate 0.910）、可渲染 33/36、严重退化 5/36；后置审计发现源级去重未执行（18/687），已登记 |
+| h009 DraftForge 单视图基线 | **uncertain** | L1 n=100：line F1 0.863329、尺寸数字召回 0.97561（n=82）、可渲染 0.99；A 落在 0.85 与 0.916 之间。冻结判决仍是不确定（[`exp003`](docs/experiments/exp003-dimensioned-baseline/README.md)）；尺寸—几何一致性见 [`exp004`](docs/experiments/exp004-dimension-metrics/README.md) |
 
 > 详细文档在 `research/hNNN-*/`（预注册、结论、评审、偏差记录）；状态见 `state/board.md`
 > 与 `log/status.md`；数字与证据账本见 `papers/usvg-tech-report/ledger.json`。
