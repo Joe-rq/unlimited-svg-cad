@@ -97,8 +97,12 @@ LEN_ABS_CANVAS_PX = 1.0                               # ... with a floor of 1 ca
 ANGLE_REL_TOL = 0.02
 ANGLE_ABS_DEG = 0.5
 VALUE_MATCH_REL = 1e-4
+VALUE_MATCH_ABS = 1e-6
 TEXT_CHAR_W = 0.58
 TEXT_CENTER_Y = 0.35
+LINEAR_FEATURE_RADIUS_MM = 6.0
+EXP002_LINEAR_RADIUS_MM = 50.0
+FURNITURE_RE = re.compile(r"(?:dimension|arrow|leader|extension|label|callout|indicator)", re.I)
 CANVAS = float(SIZE)
 FROZEN_RULES = {
     "dimension_kinds": list(DIMENSION_KINDS),
@@ -109,13 +113,22 @@ FROZEN_RULES = {
     "angle_tolerance": f"max({ANGLE_REL_TOL:.0%} x annotated value, {ANGLE_ABS_DEG:g} deg)",
     "text_estimate": {"char_width_em": TEXT_CHAR_W, "centre_above_baseline_em": TEXT_CENTER_Y},
     "value_match_rel": VALUE_MATCH_REL,
+    "value_match_abs": VALUE_MATCH_ABS,
+    "value_match_rule": "abs(n - value) <= max(value_match_abs, value_match_rel x abs(value))",
     "consistency_na": ["label (non-dimension)", "note (not drawn in view crop)",
-                       "3 texts without the declared number (see consistency_na_ids)",
+                       "3 texts without any numeric token (see consistency_na_ids)",
                        "1 linear spanning a drawing break"],
+    "linear_measurement": "part-geometry feature span: anchors from extension-line feet / marker / "
+                          "reference arrows, then a <=6 mm perpendicular ray / nearest part-geometry point "
+                          "(furniture-only cannot pass); exp002 K4 uses a 50 mm search radius",
+    "paint_visibility": "display:none and opacity<=0 block subtree; visibility/fill/stroke inherited; "
+                        "painted iff fill or stroke != none; <style> CSS stylesheets not evaluated",
+    "nonuniform_transform": "circle/arc/curve candidates only under similarity transforms",
 }
 BLIND_SPOT_F1_HIGH_ITEM = "conrod-2800076-d1__top"
 BLIND_SPOT_F1_LOW_ITEM = "shaft-800114-d1__section_A"
 GEOMETRY_SHIFT_FRAC = 0.20
+BLIND_SHIFT_ALL_FRAC = 0.02
 BLIND_F1_HIGH_MIN = 0.90
 BLIND_F1_LOW_MAX = 0.75
 EXP002_DIMS = 73
@@ -362,7 +375,6 @@ def parse_path(d):
                         apts = [(ccx + r * math.cos(th1 + sweep * i / n),
                                  ccy + r * math.sin(th1 + sweep * i / n)) for i in range(n + 1)]
                         arcs.append((ccx, ccy, r, apts))
-                segs.append(((cx, cy), (nx, ny)))
                 if subpaths:
                     subpaths[-1].append((nx, ny))
                 cx, cy = nx, ny
@@ -479,22 +491,134 @@ def canvas_root(vb):
     return (s, 0, 0, s, ox, oy)
 
 
+def _viewport_length(raw, default):
+    """Root width/height in user units: plain numbers or px; otherwise the SVG viewport default."""
+    if raw is None:
+        return float(default)
+    m = re.fullmatch(r"\s*([+-]?(?:\d+\.?\d*|\.\d+))(?:px)?\s*", raw)
+    if not m:
+        return float(default)
+    v = _flt(m.group(1))
+    return v if math.isfinite(v) and v > 0 else float(default)
+
+
 def svg_viewbox(root_or_svg):
-    """Parse viewBox from an Element or SVG text -> [minx, miny, w, h]."""
+    """Parse viewBox from an Element or SVG text -> [minx, miny, w, h] (spaces and/or commas).
+
+    Without a viewBox the viewport is the root width/height (px), else SVG's 300x150 default."""
     root = ET.fromstring(root_or_svg) if isinstance(root_or_svg, str) else root_or_svg
-    parts = (root.get("viewBox") or "0 0 1024 1024").split()
-    if len(parts) != 4:
-        raise SvgParseError(f"bad viewBox: {root.get('viewBox')!r}")
+    raw = root.get("viewBox")
+    if raw is None:
+        w = _viewport_length(root.get("width"), 300.0)
+        h = _viewport_length(root.get("height"), 150.0)
+        return [0.0, 0.0, w, h]
+    parts = re.findall(NUM, raw)
+    if len(parts) != 4 or re.sub(NUM, "", raw).replace(",", "").strip():
+        raise SvgParseError(f"bad viewBox: {raw!r}")
     return [_flt(x) for x in parts]
 
 
-def parse_svg_geometry(svg_text, skip_dim=False):
-    """All geometry primitives of an SVG in 512-canvas coordinates."""
+def _style_props(el):
+    d = {}
+    style = el.get("style")
+    if style:
+        for part in style.split(";"):
+            if ":" in part:
+                k, v = part.split(":", 1)
+                d[k.strip().lower()] = v.strip()
+    return d
+
+
+def _el_prop(el, name, style):
+    if name in style:
+        return style[name]
+    return el.get(name)
+
+
+def _paint_states(root):
+    """Simplified paint state per element: display:none / opacity<=0 block the subtree;
+    visibility, fill and stroke are inherited and can be overridden by descendants.
+    CSS <style> stylesheets are not evaluated (documented limitation)."""
+    states = {}
+
+    def walk(el, state):
+        style = _style_props(el)
+        blocked = state["blocked"]
+        vis = state["visibility"]
+        fill = state["fill"]
+        stroke = state["stroke"]
+        disp = _el_prop(el, "display", style)
+        if disp is not None and disp.strip().lower() == "none":
+            blocked = True
+        op = _el_prop(el, "opacity", style)
+        if op is not None:
+            try:
+                if float(op) <= 0:
+                    blocked = True
+            except ValueError:
+                pass
+        v = _el_prop(el, "visibility", style)
+        if v is not None:
+            vis = v.strip().lower()
+        f = _el_prop(el, "fill", style)
+        if f is not None:
+            fill = f.strip().lower()
+        stk = _el_prop(el, "stroke", style)
+        if stk is not None:
+            stroke = stk.strip().lower()
+        st = {"blocked": blocked, "visibility": vis, "fill": fill, "stroke": stroke}
+        states[el] = st
+        for ch in el:
+            walk(ch, st)
+
+    walk(root, {"blocked": False, "visibility": "visible", "fill": "black", "stroke": "none"})
+    return states
+
+
+def _is_painted(st):
+    if st["blocked"] or st["visibility"] in ("hidden", "collapse"):
+        return False
+    return st["fill"] not in ("none", "transparent") or st["stroke"] not in ("none", "transparent")
+
+
+def _element_hidden(el):
+    style = (el.get("style") or "").lower()
+    style_hidden = bool(re.search(r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|"
+                                  r"opacity\s*:\s*0(?:\.0+)?)\s*(?:;|$)", style))
+    return style_hidden or el.get("display") == "none" or el.get("visibility") == "hidden" \
+        or el.get("opacity") in ("0", "0.0")
+
+
+def _is_similarity(m):
+    """Linear part of a transform matrix is rotation/reflection/uniform-scale (a circle stays a circle)."""
+    a, b, c, d, _, _ = m
+    s1, s2 = math.hypot(a, b), math.hypot(c, d)
+    if s1 < 1e-12 or s2 < 1e-12:
+        return False
+    return abs(s1 - s2) <= 1e-6 * max(s1, s2) and abs(a * c + b * d) <= 1e-6 * s1 * s2
+
+
+def _check_svg_root(root):
+    tag = root.tag.split("}")[-1]
+    if tag != "svg":
+        raise SvgParseError(f"root element is <{tag}>, expected <svg>")
+    par = root.get("preserveAspectRatio")
+    if par is not None and " ".join(par.split()) not in ("xMidYMid", "xMidYMid meet", ""):
+        raise SvgParseError(f"unsupported preserveAspectRatio: {par!r}")
+
+
+def parse_svg_geometry(svg_text, skip_dim=False, skip_furniture=False, skip_nonpart=False):
+    """All geometry primitives of an SVG in 512-canvas coordinates.
+
+    skip_furniture also drops groups whose id/class looks like dimension furniture
+    (dimension*, arrow*, leader*, extension*, label*, callout*, indicator*; class=dims)."""
     root = ET.fromstring(svg_text)
+    _check_svg_root(root)
     vb = svg_viewbox(root)
     rm = canvas_root(vb)
     out = {"segments": [], "circles": [], "arcs": [], "curves": [], "subpaths": [],
            "root": root, "vb": vb, "rm": rm}
+    states = _paint_states(root)
     id_map = {el.get("id"): el for el in root.iter() if el.get("id")}
     XLINK = "{http://www.w3.org/1999/xlink}href"
 
@@ -505,26 +629,41 @@ def parse_svg_geometry(svg_text, skip_dim=False):
                 or budget["points"] > MAX_POINTS:
             raise SvgParseError("geometry budget exceeded")
 
-    def walk(el, m, skip, depth=0, use_depth=0):
+    def walk(el, m, skip, depth=0, use_depth=0, from_use=False):
         tag = el.tag.split("}")[-1]
         if depth > MAX_DEPTH:
             raise SvgParseError("SVG nesting too deep")
         budget["nodes"] += 1
         _check_budget()
-        if tag in NO_DRAW_TAGS:
+        st = states.get(el, {"blocked": False, "visibility": "visible",
+                             "fill": "black", "stroke": "none"})
+        if st["blocked"]:
             return
-        sk = skip or (skip_dim and (el.get("data-kind") is not None or
-                                    (tag == "g" and el.get("class") == "dims")))
+        painted = _is_painted(st)
+        if tag in NO_DRAW_TAGS and not (from_use and tag == "symbol"):
+            return
+        furn = skip_furniture and tag == "g" and (
+            el.get("class") == "dims" or bool(FURNITURE_RE.search(el.get("id") or "")) or
+            bool(FURNITURE_RE.search(el.get("class") or "")))
+        if skip_nonpart and tag == "g" and (
+                (el.get("id") or "").lower() in ("frame", "title", "title-block", "titleblock", "border") or
+                (el.get("class") or "").lower() in ("frame", "title", "title-block", "titleblock", "border")):
+            furn = True
+        sk = skip or furn or (skip_dim and (el.get("data-kind") is not None or
+                                            (tag == "g" and el.get("class") == "dims")))
         mm = mul_mat(m, parse_tr(el.get("transform")))
         sc = math.hypot(mm[0], mm[1])
+        uniform = _is_similarity(mm)
         if tag == "use" and not sk:
             href = el.get("href") or el.get(XLINK) or ""
-            if href.startswith("#") and href[1:] in id_map and use_depth < MAX_USE_DEPTH:
+            if href.startswith("#") and href[1:] in id_map:
+                if use_depth >= MAX_USE_DEPTH:
+                    raise SvgParseError("use chain too deep (cycle?)")
                 tx, ty = _flt(el.get("x"), 0.0), _flt(el.get("y"), 0.0)
                 m_use = mul_mat(m, mul_mat(parse_tr(el.get("transform")), (1, 0, 0, 1, tx, ty)))
-                walk(id_map[href[1:]], m_use, sk, depth + 1, use_depth + 1)
+                walk(id_map[href[1:]], m_use, sk, depth + 1, use_depth + 1, from_use=True)
             return
-        if not sk:
+        if not sk and painted:
             if tag == "line":
                 p1 = ap(mm, _flt(el.get("x1")), _flt(el.get("y1")))
                 p2 = ap(mm, _flt(el.get("x2")), _flt(el.get("y2")))
@@ -545,20 +684,23 @@ def parse_svg_geometry(svg_text, skip_dim=False):
                 for (cx, cy, r, apts) in pp["arcs"]:
                     c = ap(mm, cx, cy)
                     budget["points"] += len(apts)
-                    out["arcs"].append((c[0], c[1], r * sc, [ap(mm, *p) for p in apts]))
+                    if uniform:
+                        out["arcs"].append((c[0], c[1], r * sc, [ap(mm, *p) for p in apts]))
                 for (cx, cy, r, pts) in pp["curves"]:
                     c = ap(mm, cx, cy)
                     budget["points"] += len(pts)
-                    out["curves"].append((c[0], c[1], r * sc, [ap(mm, *p) for p in pts]))
+                    if uniform:
+                        out["curves"].append((c[0], c[1], r * sc, [ap(mm, *p) for p in pts]))
                 for sp in pp["samples"]:
                     budget["points"] += len(sp)
                     out["subpaths"].append([ap(mm, *p) for p in sp])
             elif tag == "circle":
-                c = ap(mm, _flt(el.get("cx")), _flt(el.get("cy")))
-                out["circles"].append((c[0], c[1], _flt(el.get("r")) * sc))
+                if uniform:
+                    c = ap(mm, _flt(el.get("cx")), _flt(el.get("cy")))
+                    out["circles"].append((c[0], c[1], _flt(el.get("r")) * sc))
             elif tag == "ellipse":
                 rx, ry = _flt(el.get("rx")), _flt(el.get("ry"))
-                if abs(rx - ry) <= 0.02 * max(rx, ry, 1e-9):
+                if uniform and abs(rx - ry) <= 0.02 * max(rx, ry, 1e-9):
                     c = ap(mm, _flt(el.get("cx")), _flt(el.get("cy")))
                     out["circles"].append((c[0], c[1], (rx + ry) / 2 * sc))
             _check_budget()
@@ -637,8 +779,37 @@ def text_numbers(text):
     return [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", _norm_numeric(text))]
 
 
+UNIT_WORDS = {
+    "mm": "MM", "cm": "CM", "m": "M", "um": "UM", "µm": "UM", "μm": "UM",
+    "in": "IN", "inch": "IN", "deg": "DEG",
+}
+
+
+def _consume_unit(s, i, units):
+    """Consume a degree sign or a known unit word after a numeric token."""
+    n = len(s)
+    if i < n and s[i] == "°":
+        units.append("DEG")
+        return i + 1
+    m = re.match(r"\s*([A-Za-zµμ]+)", s[i:])
+    if m:
+        raw = m.group(1)
+        if raw in UNIT_WORDS:
+            units.append(UNIT_WORDS[raw])
+            return i + m.end()
+        if raw.lower() in UNIT_WORDS:
+            units.append(UNIT_WORDS[raw.lower()])
+            return i + m.end()
+    return i
+
+
 def canon_fields(text):
-    """Text -> the four compared fields (numbers, prefixes, units, tolerances)."""
+    """Text -> the four compared fields (numbers, prefixes, units, tolerances).
+
+    Units are normalized against a small vocabulary (mm/cm/m/um/in/inch/deg/°); unknown
+    qualifier words (THRU/FULL/TYP...) are ignored.  Count prefixes such as 2× / 2X are
+    kept as unit-like tokens so 2×R2 == 2X R2 but != R2.  Standalone prefixes (R FULL)
+    are preserved.  Numbers are not rounded."""
     s = _norm_numeric(text).replace("–", "-").replace("—", "-").replace("−", "-")
     s = s.replace("⌀", "Ø")
     s = " ".join(s.split())
@@ -663,27 +834,34 @@ def canon_fields(text):
             tols.append(m.group(0))
             i = m.end()
             continue
+        # count prefix: 2X / 2× followed by a prefix/letter (but 1.0X45° is two numbers)
+        m = re.match(r"(\d+(?:\.\d+)?)\s*X\s*(?=[A-ZØ⌀])", s[i:])
+        if m:
+            num = float(m.group(1))
+            units.append(f"COUNT:{num:g}X")
+            i += m.end()
+            continue
         m = PREFIX_RE.match(s, i)
         if m:
             pfx = m.group(1)
             j = m.end()
-            m2 = re.match(r"\d+(?:\.\d+)?", s[j:])
+            k = j
+            while k < n and s[k].isspace():
+                k += 1
+            m2 = re.match(r"[-+]?\d+(?:\.\d+)?", s[k:])
             if m2:
                 nums.append(float(m2.group(0)))
                 prefs.append(pfx)
-                i = j + m2.end()
-                if i < n and s[i] == "°":
-                    units.append("DEG")
-                    i += 1
+                i = _consume_unit(s, k + m2.end(), units)
                 continue
-        m = re.match(r"-?\d+(?:\.\d+)?", s[i:])
+            prefs.append(pfx)
+            i = j
+            continue
+        m = re.match(r"[-+]?\d+(?:\.\d+)?", s[i:])
         if m:
             nums.append(float(m.group(0)))
             prefs.append(None)
-            i += m.end()
-            if i < n and s[i] == "°":
-                units.append("DEG")
-                i += 1
+            i = _consume_unit(s, i + m.end(), units)
             continue
         m = re.match(r"[A-Z]+(?:'[A-Z]+)?", s[i:])
         if m:
@@ -693,7 +871,14 @@ def canon_fields(text):
             i += m.end()
             continue
         i += 1
-    return (tuple(round(x, 6) for x in nums), tuple(prefs), tuple(units), tuple(tols))
+    return (tuple(nums), tuple(prefs), tuple(units), tuple(tols))
+
+
+def label_key(text):
+    """Normalized full-text key for pure-text labels (A-A / SECTION A-A / SCALE 2:1)."""
+    s = _norm_numeric(text).replace("–", "-").replace("—", "-").replace("−", "-").replace("⌀", "Ø")
+    s = re.sub(r"\s*([:\-/])\s*", r"\1", s)
+    return " ".join(s.split())
 
 
 def text_visual_center(text, x, y, fs, anchor, tr):
@@ -709,8 +894,8 @@ def _text_line(el, rm, fs, anchor):
     txt = "".join(el.itertext())
     x, y = _flt(el.get("x")), _flt(el.get("y"))
     c = ap(rm, *text_visual_center(txt, x, y, fs, anchor, el.get("transform")))
-    return {"text": txt, "canon": canon_fields(txt), "cx": c[0], "cy": c[1],
-            "fs_canvas": fs * rm[0], "el": el}
+    return {"text": txt, "canon": canon_fields(txt), "label_key": label_key(txt),
+            "cx": c[0], "cy": c[1], "fs_canvas": fs * rm[0], "el": el}
 
 
 def _el_font_size(raw, default):
@@ -724,25 +909,24 @@ def _el_font_size(raw, default):
 def parse_texts(root, rm):
     """All visible <text> elements in document order with inherited font-size / text-anchor."""
     out = []
+    states = _paint_states(root)
 
-    def walk(el, inh, parent, depth=0, hidden=False):
+    def walk(el, inh, parent, depth=0):
         tag = el.tag.split("}")[-1]
         if depth > MAX_DEPTH:
             raise SvgParseError("SVG nesting too deep")
         if tag in NO_DRAW_TAGS:
             return
-        style = (el.get("style") or "").lower()
-        style_hidden = bool(re.search(r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|"
-                                      r"opacity\s*:\s*0(?:\.0+)?)\s*(?:;|$)", style))
-        hidden = hidden or style_hidden or el.get("display") == "none" \
-            or el.get("visibility") == "hidden" or el.get("opacity") in ("0", "0.0")
+        st = states.get(el)
+        if st is not None and st["blocked"]:
+            return
         inh2 = dict(inh)
         for k in ("font-size", "text-anchor"):
             if el.get(k) is not None:
                 inh2[k] = el.get(k)
         if tag == "text":
             txt = "".join(el.itertext())
-            if not hidden and txt.strip():
+            if st is not None and _is_painted(st) and txt.strip():
                 if len(out) >= MAX_TEXTS:
                     raise SvgParseError("text budget exceeded")
                 fs = _el_font_size(inh2.get("font-size"), 16)
@@ -750,10 +934,19 @@ def parse_texts(root, rm):
                 line["parent"] = parent
                 out.append(line)
         for ch in el:
-            walk(ch, inh2, el if tag == "text" else parent, depth + 1, hidden)
+            walk(ch, inh2, el if tag == "text" else parent, depth + 1)
 
     walk(root, {}, None)
     return out
+
+
+def _inherited_text_attr(el, get_parent, name):
+    cur = el
+    while cur is not None:
+        if cur.get(name) is not None:
+            return cur.get(name)
+        cur = get_parent(cur)
+    return None
 
 
 def reference_annotations(target_svg):
@@ -761,6 +954,8 @@ def reference_annotations(target_svg):
     root = ET.fromstring(target_svg)
     vb = svg_viewbox(root)
     rm = canvas_root(vb)
+    states = _paint_states(root)
+    parent_of = {ch: par for par in root.iter() for ch in par}
     out = []
     views = [g for g in root.iter(NS + "g") if (g.get("id") or "").startswith("view-")]
     container = views[0] if views else root
@@ -770,35 +965,46 @@ def reference_annotations(target_svg):
             continue
         lines = []
         for t in g.iter(NS + "text"):
+            st = states.get(t)
+            if st is not None and not _is_painted(st):
+                continue
             if "".join(t.itertext()).strip():
-                lines.append(_text_line(t, rm, _el_font_size(t.get("font-size"), 16),
-                                        t.get("text-anchor", "start")))
+                fs_raw = _inherited_text_attr(t, parent_of.get, "font-size")
+                anchor = _inherited_text_attr(t, parent_of.get, "text-anchor") or "start"
+                lines.append(_text_line(t, rm, _el_font_size(fs_raw, 16), anchor))
         out.append({"kind": kind, "id": g.get("id"), "lines": lines, "el": g})
     return out, rm, vb
 
 
-def match_texts(ref_lines, eval_texts):
-    """One-to-one matching of reference text lines to evaluated <text> elements.
-
-    Edge: equal canonical fields and visual-centre distance <= max(2 x font size, 8 canvas px).
-    Returns {ref_line_index: eval_text_index}."""
-    if not ref_lines or not eval_texts:
-        return {}
+def _linear_sum_assignment(cost):
     try:
         from scipy.optimize import linear_sum_assignment
     except Exception as exc:                              # pragma: no cover
-        raise SystemExit(f"scipy is required for exact one-to-one text matching: {exc}")
+        raise SystemExit(f"scipy is required for exact one-to-one matching: {exc}")
+    return linear_sum_assignment(cost)
+
+
+def match_texts(ref_lines, eval_texts, mode="fields"):
+    """One-to-one matching of reference text lines to evaluated <text> elements.
+
+    Edge: equal key (four fields for dimensions, normalized full text for labels) and
+    visual-centre distance <= max(2 x font size, 8 canvas px).
+    Returns {ref_line_index: eval_text_index}."""
+    if not ref_lines or not eval_texts:
+        return {}
     big = 1e6
     cost = [[big] * len(eval_texts) for _ in ref_lines]
     for i, rl in enumerate(ref_lines):
         tol = pos_tol(rl["fs_canvas"])
         for j, gt in enumerate(eval_texts):
-            if gt["canon"] != rl["canon"]:
+            same = (gt.get("label_key") == rl.get("label_key")) if mode == "label" \
+                else (gt["canon"] == rl["canon"])
+            if not same:
                 continue
             d = math.hypot(gt["cx"] - rl["cx"], gt["cy"] - rl["cy"])
             if d <= tol:
                 cost[i][j] = d
-    rows, cols = linear_sum_assignment(cost)
+    rows, cols = _linear_sum_assignment(cost)
     return {int(i): int(j) for i, j in zip(rows, cols) if cost[i][j] < big}
 
 
@@ -854,6 +1060,48 @@ def arrow_tips(group, rm):
     return tips
 
 
+def _target_linear_signs(grp, rm, p1, p2, mm):
+    """Per-endpoint interior signs along n = perpendicular to u, from the target extension lines."""
+    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+    L = math.hypot(dx, dy)
+    if L < 1e-6:
+        return None
+    ux, uy = dx / L, dy / L
+    nx, ny = -uy, ux
+    exts = []
+    for path in grp.iter(NS + "path"):
+        if (path.get("class") or "") != "ext":
+            continue
+        for q1, q2 in parse_path(path.get("d") or "")["segs"]:
+            c1, c2 = ap(rm, *q1), ap(rm, *q2)
+            vx, vy = c2[0] - c1[0], c2[1] - c1[1]
+            sl = math.hypot(vx, vy)
+            if sl < 1e-6 or abs(vx * ux + vy * uy) / sl > math.sin(math.radians(8)):
+                continue
+            exts.append((c1, c2))
+    signs = []
+    for ref in (p1, p2):
+        best = None
+        for c1, c2 in exts:
+            t1 = (c1[0] - ref[0]) * ux + (c1[1] - ref[1]) * uy
+            t2 = (c2[0] - ref[0]) * ux + (c2[1] - ref[1]) * uy
+            err = max(abs(t1), abs(t2)) * mm
+            if err > 2.0:
+                continue
+            o1 = (c1[0] - ref[0]) * nx + (c1[1] - ref[1]) * ny
+            o2 = (c2[0] - ref[0]) * nx + (c2[1] - ref[1]) * ny
+            if abs(o1) >= abs(o2):
+                cand = (err, 1 if o1 >= 0 else -1)
+            else:
+                cand = (err, 1 if o2 >= 0 else -1)
+            if best is None or cand[0] < best[0]:
+                best = cand
+        if best is None:
+            return None
+        signs.append(best[1])
+    return tuple(signs)
+
+
 def feature_cands(T, mm, tip=None, tips=None, poly_cands=None):
     """Geometry circle/arc/curve candidates in target geometry with boundary distance (mm)."""
     probes = tips if tips is not None else [tip]
@@ -892,12 +1140,15 @@ def build_specs(item, meta, target_svg):
         val = a.get("value")
         grp = ann["el"]
         tips = arrow_tips(grp, rm)
-        gtxt = " ".join(ln["text"] for ln in ann["lines"])
-        gnums = text_numbers(gtxt)
+        gnums = [n for ln in ann["lines"] for n in ln["canon"][0]]
         has_num = isinstance(val, (int, float)) and not isinstance(val, bool) and \
             any(value_matches(n, val) for n in gnums)
-        # zero-line annotations are NOT N/A (missing text -> fail), only drawn text without numbers is
-        dim_na = (not has_num) and bool(ann["lines"])
+        if kind in DIMENSION_KINDS and ann["lines"] and gnums and not has_num:
+            raise ValueError(f"{item['item_id']}/{gid}: reference text numbers {gnums} "
+                             f"do not match meta value {val!r}")
+        # zero-line annotations are NOT N/A (missing text -> fail); drawn text with NO
+        # numeric token at all is N/A; a present number that disagrees is a reference error.
+        dim_na = (not gnums) and bool(ann["lines"])
         spec = {"kind": kind, "id": gid, "value": val, "mm": mm, "lines": ann["lines"],
                 "consistency_na": (kind not in DIMENSION_KINDS) or dim_na,
                 "value_line": None, "value_index": None}
@@ -924,6 +1175,9 @@ def build_specs(item, meta, target_svg):
 
         if kind in ("linear", "aligned") and len(tips) == 2:
             spec["p1"], spec["p2"] = tips
+            signs = _target_linear_signs(grp, rm, tips[0], tips[1], mm)
+            if signs is not None:
+                spec["ref_ext_signs"] = signs
             brk = (meta.get("drawing") or {}).get("break")
             if brk:
                 pts_px = []
@@ -967,9 +1221,21 @@ def build_specs(item, meta, target_svg):
             if cands:
                 nearc = [c for c in cands if c[0] <= max(1.0, 0.1 * float(val))]
                 mult = 2 if kind == "diameter" else 1
-                match = [c for c in nearc if abs(mult * c[3] * mm - float(val)) <= max(0.05 * float(val), 1.0)]
-                pick = min(match, key=lambda c: c[0]) if match else \
-                    (min(nearc, key=lambda c: c[0]) if nearc else min(cands, key=lambda c: c[0]))
+                def dim_match(c):
+                    return abs(mult * c[3] * mm - float(val)) <= max(0.05 * float(val), 1.0)
+                anchor = min(cands, key=lambda c: c[0])
+                concentric = [c for c in cands
+                              if math.hypot(c[1] - anchor[1], c[2] - anchor[2]) * mm <= 1.0
+                              and dim_match(c)]
+                match = [c for c in nearc if dim_match(c)]
+                if concentric:
+                    pick = min(concentric, key=lambda c: c[0])
+                elif match:
+                    pick = min(match, key=lambda c: c[0])
+                elif nearc:
+                    pick = min(nearc, key=lambda c: c[0])
+                else:
+                    pick = anchor
                 spec["ref_center"] = (pick[1], pick[2])
                 spec["ref_radius"] = pick[3]
         elif kind == "angle":
@@ -1005,108 +1271,7 @@ def pos_tol(fs_canvas):
 
 
 def value_matches(n, value):
-    return abs(n - float(value)) <= max(1e-6, VALUE_MATCH_REL * abs(float(value)))
-
-
-def measure_linear(spec, geom, mm):
-    """Measured span (mm) between extension lines / arrow markers / collinear dim line."""
-    if "p1" not in spec or "p2" not in spec:
-        return None, "no_ref"
-    p1, p2 = spec["p1"], spec["p2"]
-    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
-    L = math.hypot(dx, dy)
-    if L < 1e-6:
-        return None, "degenerate"
-    ux, uy = dx / L, dy / L
-    # 1) extension lines: segments perpendicular to u crossing the reference dimension line
-    perp = []
-    for s in geom["segments"]:
-        q1, q2 = s["p1"], s["p2"]
-        vx, vy = q2[0] - q1[0], q2[1] - q1[1]
-        sl = math.hypot(vx, vy)
-        if sl < 1e-6:
-            continue
-        if abs((vx * ux + vy * uy) / sl) > math.sin(math.radians(8)):
-            continue
-        o1 = (q1[0] - p1[0]) * (-uy) + (q1[1] - p1[1]) * ux
-        o2 = (q2[0] - p1[0]) * (-uy) + (q2[1] - p1[1]) * ux
-        if min(o1, o2) > 3 / mm or max(o1, o2) < -3 / mm:
-            continue
-        if (o1 <= 0 <= o2) or (o2 <= 0 <= o1):
-            if abs(o2 - o1) > 1e-12:
-                f = -o1 / (o2 - o1)
-                qx, qy = q1[0] + f * (q2[0] - q1[0]), q1[1] + f * (q2[1] - q1[1])
-            else:
-                qx, qy = 0.5 * (q1[0] + q2[0]), 0.5 * (q1[1] + q2[1])
-        else:
-            qx, qy = (q1 if abs(o1) < abs(o2) else q2)
-        perp.append(((qx - p1[0]) * ux + (qy - p1[1]) * uy, sl))
-    best = None
-    for i, (t0, _) in enumerate(perp):
-        for j, (t1, _) in enumerate(perp):
-            if i == j or t1 <= t0 or (t1 - t0) < 0.15 * L:
-                continue
-            score = abs(t0) * mm + abs(t1 - L) * mm
-            if best is None or score < best[0]:
-                best = (score, t0, t1)
-    if best and best[0] <= max(0.25 * L * mm, 8.0):
-        return (best[2] - best[1]) * mm, "ext"
-    # 2) arrow-marker endpoints near p1 / p2
-    marked = []
-    for s in geom["segments"]:
-        el = s["el"]
-        if el.get("marker-start"):
-            marked.append(s["p1"])
-        if el.get("marker-end"):
-            marked.append(s["p2"])
-    best = None
-    for m1 in marked:
-        for m2 in marked:
-            if m1 == m2:
-                continue
-            t0 = (m1[0] - p1[0]) * ux + (m1[1] - p1[1]) * uy
-            t1 = (m2[0] - p1[0]) * ux + (m2[1] - p1[1]) * uy
-            if t1 <= t0 or (t1 - t0) < 0.15 * L:
-                continue
-            score = abs(t0) * mm + abs(t1 - L) * mm
-            if best is None or score < best[0]:
-                best = (score, t0, t1)
-    if best and best[0] <= max(0.25 * L * mm, 8.0):
-        return (best[2] - best[1]) * mm, "marker"
-    # 3) collinear dimension-line cluster
-    cands = []
-    for s in geom["segments"]:
-        q1, q2 = s["p1"], s["p2"]
-        vx, vy = q2[0] - q1[0], q2[1] - q1[1]
-        sl = math.hypot(vx, vy)
-        if sl < 1e-6:
-            continue
-        if abs((vx * ux + vy * uy) / sl) < math.cos(math.radians(5)):
-            continue
-        off = (((q1[0] - p1[0]) * (-uy) + (q1[1] - p1[1]) * ux) +
-               ((q2[0] - p1[0]) * (-uy) + (q2[1] - p1[1]) * ux)) / 2
-        if abs(off) * mm > 6.0:
-            continue
-        t1 = (q1[0] - p1[0]) * ux + (q1[1] - p1[1]) * uy
-        t2 = (q2[0] - p1[0]) * ux + (q2[1] - p1[1]) * uy
-        cands.append((off, min(t1, t2), max(t1, t2)))
-    cands.sort(key=lambda z: z[0])
-    clusters = []
-    for c in cands:
-        if clusters and abs(c[0] - clusters[-1][-1][0]) * mm <= 0.8:
-            clusters[-1].append(c)
-        else:
-            clusters.append([c])
-    best = None
-    for cl in clusters:
-        lo = min(c[1] for c in cl)
-        hi = max(c[2] for c in cl)
-        score = abs(lo) * mm + abs(hi - L) * mm
-        if best is None or score < best[0]:
-            best = (score, lo, hi)
-    if best and best[0] <= max(0.25 * L * mm, 8.0):
-        return (best[2] - best[1]) * mm, "collinear"
-    return None, "none"
+    return abs(n - float(value)) <= max(VALUE_MATCH_ABS, VALUE_MATCH_REL * abs(float(value)))
 
 
 def measure_circle_feature(spec, geom, mm, kind, cands=None):
@@ -1134,9 +1299,10 @@ def measure_circle_feature(spec, geom, mm, kind, cands=None):
     scored.sort(key=lambda z: z[0])
     best = scored[0]
     if kind == "diameter":
-        bx, by = best[3], best[4]
+        bx, by, br = best[3], best[4], best[5]
         fam = [2 * r * mm for (cx, cy, r) in cands
-               if math.hypot(cx - bx, cy - by) * mm <= 1.0]
+               if math.hypot(cx - bx, cy - by) * mm <= 1.0 and
+               abs(r * mm - br) <= max(0.02 * br, 0.5)]
         return fam, f"dr={best[2]:.2f}"
     return best[5], f"dr={best[2]:.2f}"
 
@@ -1214,52 +1380,305 @@ def measure_angle(spec, geom, mm):
 
 
 # =====================================================================  annotation scoring
-def annotated_value(spec, eval_texts, blocked=None):
-    """Numeric value written at this annotation's place in the evaluated SVG, or (None, reason).
-
-    First an evaluated text with the exact reference fields (nearest position) — so a moved
-    text keeps its value; else the nearest evaluated text within the position tolerance — so
-    a changed digit / prefix is still read."""
-    if spec["value_line"] is None:
-        return None, "no_ref_value"
-    rl = spec["lines"][spec["value_line"]]
-    idx = spec["value_index"]
-    blocked = blocked or set()
-    same = [gt for idx, gt in enumerate(eval_texts)
-            if idx not in blocked and gt["canon"] == rl["canon"]]
-    if same:
-        gt = min(same, key=lambda g: math.hypot(g["cx"] - rl["cx"], g["cy"] - rl["cy"]))
-    else:
-        tol = pos_tol(rl["fs_canvas"])
-        near = []
-        for ei, gt in enumerate(eval_texts):
-            if ei in blocked:
+def _find_ext_pair(spec, geom, mm):
+    """The two extension-line segments nearest the reference dimension endpoints."""
+    if "p1" not in spec or "p2" not in spec:
+        return None
+    p1, p2 = spec["p1"], spec["p2"]
+    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+    L = math.hypot(dx, dy)
+    if L < 1e-6:
+        return None
+    ux, uy = dx / L, dy / L
+    perp = []
+    for seg in geom["segments"]:
+        q1, q2 = seg["p1"], seg["p2"]
+        vx, vy = q2[0] - q1[0], q2[1] - q1[1]
+        sl = math.hypot(vx, vy)
+        if sl < 1e-6:
+            continue
+        if abs((vx * ux + vy * uy) / sl) > math.sin(math.radians(8)):
+            continue
+        o1 = (q1[0] - p1[0]) * (-uy) + (q1[1] - p1[1]) * ux
+        o2 = (q2[0] - p1[0]) * (-uy) + (q2[1] - p1[1]) * ux
+        if min(o1, o2) > 3 / mm or max(o1, o2) < -3 / mm:
+            continue
+        if (o1 <= 0 <= o2) or (o2 <= 0 <= o1):
+            if abs(o2 - o1) > 1e-12:
+                f = -o1 / (o2 - o1)
+                qx, qy = q1[0] + f * (q2[0] - q1[0]), q1[1] + f * (q2[1] - q1[1])
+            else:
+                qx, qy = 0.5 * (q1[0] + q2[0]), 0.5 * (q1[1] + q2[1])
+        else:
+            qx, qy = (q1 if abs(o1) < abs(o2) else q2)
+        t = (qx - p1[0]) * ux + (qy - p1[1]) * uy
+        perp.append((t, sl, q1, q2))
+    best = None
+    for i, (t0, _, a1, a2) in enumerate(perp):
+        for j, (t1, _, b1, b2) in enumerate(perp):
+            if i == j or t1 <= t0 or (t1 - t0) < 0.15 * L:
                 continue
-            d = math.hypot(gt["cx"] - rl["cx"], gt["cy"] - rl["cy"])
-            if d <= tol:
-                near.append((d, gt))
-        if not near:
-            return None, "no_text"
-        near.sort(key=lambda z: z[0])
-        gt = near[0][1]
-    nums = gt["canon"][0]
-    if not nums:
-        return None, "no_value"
-    if idx is None:
-        return None, "no_value"
-    return (nums[idx] if idx < len(nums) else nums[-1]), "ok"
+            score = abs(t0) * mm + abs(t1 - L) * mm
+            if best is None or score < best[0]:
+                best = (score, (a1, a2), (b1, b2))
+    if best and best[0] <= max(0.25 * L * mm, 8.0):
+        return best[1], best[2]
+    return None
 
 
-def score_consistency_one(spec, eval_geom, eval_texts, mm, cands=None, blocked=None):
-    """-> (status, measured, value). status in pass/fail_value/fail_geom/no_text/no_value/no_geom/na."""
+def _ray_intersections(geom, origin, direction, radius):
+    """First intersections of a ray (both directions handled by caller) with geometry primitives."""
+    ox, oy = origin
+    dx, dy = direction
+    hits = []
+    for seg in geom["segments"]:
+        p1, p2 = seg["p1"], seg["p2"]
+        vx, vy = p2[0] - p1[0], p2[1] - p1[1]
+        den = dx * vy - dy * vx
+        if abs(den) < 1e-9:
+            if abs((p1[0] - ox) * dy - (p1[1] - oy) * dx) > 1e-6:
+                continue
+            s1 = (p1[0] - ox) * dx + (p1[1] - oy) * dy
+            s2 = (p2[0] - ox) * dx + (p2[1] - oy) * dy
+            lo, hi = min(s1, s2), max(s1, s2)
+            if hi >= 0 and lo <= radius:
+                s = max(0.0, lo)
+                hits.append((s, (ox + s * dx, oy + s * dy)))
+            continue
+        s = ((p1[0] - ox) * vy - (p1[1] - oy) * vx) / den
+        tt = ((p1[0] - ox) * dy - (p1[1] - oy) * dx) / den
+        if 0 <= s <= radius and -1e-9 <= tt <= 1 + 1e-9:
+            hits.append((s, (ox + s * dx, oy + s * dy)))
+    for (cx, cy, r) in geom["circles"]:
+        fx, fy = ox - cx, oy - cy
+        b = 2 * (fx * dx + fy * dy)
+        c = fx * fx + fy * fy - r * r
+        disc = b * b - 4 * c
+        if disc < 0:
+            if -disc > 1e-6 * max(1.0, r * r):
+                continue
+            disc = 0.0
+        for s in ((-b - math.sqrt(disc)) / 2, (-b + math.sqrt(disc)) / 2):
+            if 0 <= s <= radius:
+                hits.append((s, (ox + s * dx, oy + s * dy)))
+    for (cx, cy, r, pts) in list(geom["arcs"]) + list(geom["curves"]):
+        for i in range(len(pts) - 1):
+            p1, p2 = pts[i], pts[i + 1]
+            vx, vy = p2[0] - p1[0], p2[1] - p1[1]
+            den = dx * vy - dy * vx
+            if abs(den) < 1e-9:
+                continue
+            s = ((p1[0] - ox) * vy - (p1[1] - oy) * vx) / den
+            tt = ((p1[0] - ox) * dy - (p1[1] - oy) * dx) / den
+            if 0 <= s <= radius and -1e-9 <= tt <= 1 + 1e-9:
+                hits.append((s, (ox + s * dx, oy + s * dy)))
+    hits.sort(key=lambda z: z[0])
+    return hits
+
+
+def _nearest_geom_point(geom, p, radius):
+    best = None
+    for seg in geom["segments"]:
+        q1, q2 = seg["p1"], seg["p2"]
+        vx, vy = q2[0] - q1[0], q2[1] - q1[1]
+        L2 = vx * vx + vy * vy
+        if L2 == 0:
+            continue
+        tt = max(0.0, min(1.0, ((p[0] - q1[0]) * vx + (p[1] - q1[1]) * vy) / L2))
+        q = (q1[0] + tt * vx, q1[1] + tt * vy)
+        d = math.hypot(p[0] - q[0], p[1] - q[1])
+        if d <= radius and (best is None or d < best[0]):
+            best = (d, q)
+    for (cx, cy, r) in geom["circles"]:
+        ang = math.atan2(p[1] - cy, p[0] - cx)
+        q = (cx + r * math.cos(ang), cy + r * math.sin(ang))
+        d = abs(math.hypot(p[0] - cx, p[1] - cy) - r)
+        if d <= radius and (best is None or d < best[0]):
+            best = (d, q)
+    for (cx, cy, r, pts) in list(geom["arcs"]) + list(geom["curves"]):
+        for i in range(len(pts) - 1):
+            q1, q2 = pts[i], pts[i + 1]
+            vx, vy = q2[0] - q1[0], q2[1] - q1[1]
+            L2 = vx * vx + vy * vy
+            if L2 == 0:
+                continue
+            tt = max(0.0, min(1.0, ((p[0] - q1[0]) * vx + (p[1] - q1[1]) * vy) / L2))
+            q = (q1[0] + tt * vx, q1[1] + tt * vy)
+            d = math.hypot(p[0] - q[0], p[1] - q[1])
+            if d <= radius and (best is None or d < best[0]):
+                best = (d, q)
+    return best
+
+
+def _linear_anchors(spec, full_geom, p1, p2, mm, part_geom=None):
+    """Extension-line feet (preferred) or arrow-marker endpoints near the reference endpoints.
+
+    Foot = the endpoint on the interior side of the dimension line (per-endpoint sign from
+    the target extension lines; fallback: endpoint farther from the reference line; if the
+    part geometry centroid gives a side, prefer that)."""
+    pair = _find_ext_pair(spec, full_geom, mm)
+    if pair:
+        ux, uy = (p2[0] - p1[0]), (p2[1] - p1[1])
+        L = math.hypot(ux, uy)
+        nx, ny = -uy / L, ux / L
+        signs = list(spec.get("ref_ext_signs") or ())
+        use_geom_side = len(signs) != 2 and part_geom is not None
+        anchors = []
+        for idx, (q1, q2) in enumerate(pair):
+            ref = p1 if idx == 0 else p2
+            if len(signs) == 2:
+                dot1 = ((q1[0] - ref[0]) * nx + (q1[1] - ref[1]) * ny) * signs[idx]
+                dot2 = ((q2[0] - ref[0]) * nx + (q2[1] - ref[1]) * ny) * signs[idx]
+                anchors.append(q1 if dot1 >= dot2 else q2)
+            elif use_geom_side:
+                n1 = _nearest_geom_point(part_geom, q1, 1e9)
+                n2 = _nearest_geom_point(part_geom, q2, 1e9)
+                d1 = n1[0] if n1 is not None else 1e18
+                d2 = n2[0] if n2 is not None else 1e18
+                anchors.append(q1 if d1 <= d2 else q2)
+            else:
+                o1 = (q1[0] - ref[0]) * nx + (q1[1] - ref[1]) * ny
+                o2 = (q2[0] - ref[0]) * nx + (q2[1] - ref[1]) * ny
+                anchors.append(q1 if abs(o1) >= abs(o2) else q2)
+        return anchors, "ext"
+    marked = []
+    for s in full_geom["segments"]:
+        el = s["el"]
+        if el.tag.split("}")[-1] != "line":
+            continue
+        for attr, pt in (("marker-start", s["p1"]), ("marker-end", s["p2"])):
+            val = (el.get(attr) or "").strip()
+            if val.startswith("url("):
+                marked.append(pt)
+    if marked:
+        def nearest_marker(ref):
+            if not marked:
+                return None
+            pt = min(marked, key=lambda q: math.hypot(q[0] - ref[0], q[1] - ref[1]))
+            return pt if math.hypot(pt[0] - ref[0], pt[1] - ref[1]) * mm <= 12.0 else None
+        a1, a2 = nearest_marker(p1), nearest_marker(p2)
+        if a1 is not None and a2 is not None and a1 != a2:
+            return [a1, a2], "marker"
+    return [p1, p2], "ref"
+
+
+def measure_linear_geometry(spec, part_geom, full_geom, mm, allow_ext=True,
+                            radius_mm=LINEAR_FEATURE_RADIUS_MM):
+    """Measured span (mm) from the evaluated PART GEOMETRY (not dimension furniture).
+
+    Anchors come from the evaluated extension-line feet (or marker endpoints / reference
+    arrows); from each anchor a short ray along the extension direction finds the part
+    feature (fallback: nearest part-geometry point within the radius).  Requires a real
+    part-geometry feature near both anchors, so a drawing whose outline is missing or moved
+    cannot pass on furniture alone."""
+    if "p1" not in spec or "p2" not in spec:
+        return None, "no_ref"
+    p1, p2 = spec["p1"], spec["p2"]
+    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+    L = math.hypot(dx, dy)
+    if L < 1e-6:
+        return None, "degenerate"
+    ux, uy = dx / L, dy / L
+    nx, ny = -uy, ux
+    radius = radius_mm / mm
+    if part_geom is None:
+        return None, "no_part_geom"
+    if allow_ext:
+        anchors, how = _linear_anchors(spec, full_geom, p1, p2, mm, part_geom=part_geom)
+    else:
+        anchors, how = [p1, p2], "ref"
+    ts = []
+    for anchor in anchors:
+        pt = None
+        if how == "ext":
+            for sgn in (1.0, -1.0):
+                hits = _ray_intersections(part_geom, anchor, (nx * sgn, ny * sgn), radius)
+                if hits:
+                    pt = hits[0][1]
+                    break
+        if pt is None:
+            near = _nearest_geom_point(part_geom, anchor, radius)
+            if near is not None:
+                pt = near[1]
+        if pt is None:
+            return None, f"no_part_feature({how})"
+        ts.append((pt[0] - p1[0]) * ux + (pt[1] - p1[1]) * uy)
+    return abs(ts[1] - ts[0]) * mm, f"geometry:{how}"
+
+
+def assign_values(specs, eval_texts, hit_owner):
+    """Global one-to-one numeric value lookup for applicable dimension annotations.
+
+    Pass 1 matches same-field evaluated texts (unbounded distance, so a moved text keeps its
+    value), excluding texts owned by hit matching of another annotation.  Pass 2 falls back
+    to the nearest remaining text within position tolerance (so a changed digit/prefix is
+    still read), also one-to-one.  A missing declared numeric slot is `no_value` (never borrow
+    the last number)."""
+    big = 1e9
+    out, assigned = {}, {}
+    active = [s for s in specs if s["kind"] in DIMENSION_KINDS and not s.get("consistency_na")]
+    for s in active:
+        if s["value_line"] is None:
+            out[s["id"]] = (None, "no_value")
+    active = [s for s in active if s["value_line"] is not None]
+    if active and eval_texts:
+        cost = [[big] * len(eval_texts) for _ in active]
+        for i, sp in enumerate(active):
+            rl = sp["lines"][sp["value_line"]]
+            for j, gt in enumerate(eval_texts):
+                if gt["canon"] != rl["canon"]:
+                    continue
+                owner = hit_owner.get(j)
+                if owner is not None and owner != sp["id"]:
+                    continue
+                cost[i][j] = math.hypot(gt["cx"] - rl["cx"], gt["cy"] - rl["cy"])
+        rows, cols = _linear_sum_assignment(cost)
+        for i, j in zip(rows, cols):
+            if cost[i][j] < big:
+                assigned[active[i]["id"]] = int(j)
+    used = set(assigned.values())
+    remaining = [sp for sp in active if sp["id"] not in assigned]
+    avail = [j for j in range(len(eval_texts))
+             if j not in used and j not in hit_owner] if remaining else []
+    if remaining and avail:
+        cost = [[big] * len(avail) for _ in remaining]
+        for i, sp in enumerate(remaining):
+            rl = sp["lines"][sp["value_line"]]
+            tol = pos_tol(rl["fs_canvas"])
+            for k, j in enumerate(avail):
+                d = math.hypot(eval_texts[j]["cx"] - rl["cx"], eval_texts[j]["cy"] - rl["cy"])
+                if d <= tol:
+                    cost[i][k] = d
+        rows, cols = _linear_sum_assignment(cost)
+        for i, k in zip(rows, cols):
+            if cost[i][k] < big:
+                assigned[remaining[i]["id"]] = int(avail[k])
+    for sp in active:
+        if sp["id"] not in assigned:
+            out[sp["id"]] = (None, "no_text")
+            continue
+        nums = eval_texts[assigned[sp["id"]]]["canon"][0]
+        idx = sp["value_index"]
+        if not nums or idx is None or idx >= len(nums):
+            out[sp["id"]] = (None, "no_value")
+        else:
+            out[sp["id"]] = (nums[idx], "ok")
+    return out
+
+
+def score_consistency_one(spec, eval_geom, mm, cands=None, value=None, part_geom=None):
+    """-> (status, measured, value). status in pass/fail_geom/no_text/no_value/no_geom/na."""
     if spec.get("consistency_na"):
         return "na", None, None
-    gv, why = annotated_value(spec, eval_texts, blocked=blocked)
+    gv, why = value if value is not None else (None, "no_value")
     if gv is None:
         return ("no_text" if why == "no_text" else "no_value"), None, None
     kind = spec["kind"]
-    if kind in ("linear", "aligned") or (kind == "diameter" and spec.get("mode") == "span"):
-        measured, _ = measure_linear(spec, eval_geom, mm)
+    if kind in ("linear", "aligned"):
+        measured, _ = measure_linear_geometry(spec, part_geom, eval_geom, mm)
+        ok = measured is not None and abs(measured - gv) <= len_tol(gv, mm)
+    elif kind == "diameter" and spec.get("mode") == "span":
+        measured, _ = measure_linear_geometry(spec, part_geom, eval_geom, mm, allow_ext=False)
         ok = measured is not None and abs(measured - gv) <= len_tol(gv, mm)
     elif kind == "diameter":
         fam, _ = measure_circle_feature(spec, eval_geom, mm, "diameter", cands=cands)
@@ -1293,9 +1712,13 @@ def score_item_dimensions(it, meta, target_svg, eval_svg, scale_mult=1.0, specs=
     eval_geom = None
     parse_error = False
     circle_cands = []
+    part_geom = None
     try:
         eval_geom = parse_svg_geometry(eval_svg)
         eval_texts = parse_texts(eval_geom["root"], eval_geom["rm"])
+        if any(s["kind"] in ("linear", "aligned") or
+               (s["kind"] == "diameter" and s.get("mode") == "span") for s in specs):
+            part_geom = parse_svg_geometry(eval_svg, skip_furniture=True)
         if any(s["kind"] in ("diameter", "radius", "fillet") for s in specs):
             circle_cands = all_circle_cands(eval_geom, mm)
     except (ET.ParseError, SvgParseError, RecursionError, OverflowError):
@@ -1309,10 +1732,14 @@ def score_item_dimensions(it, meta, target_svg, eval_svg, scale_mult=1.0, specs=
         hits = {s["id"]: False for s in dim_refs}
         label_hits = {s["id"]: False for s in label_refs}
     else:
-        for refs, dest in ((dim_refs, hits), (label_refs, label_hits)):
+        for refs, dest, mode in ((dim_refs, hits, "fields"), (label_refs, label_hits, "label")):
             flat = [(s["id"], li, ln) for s in refs for li, ln in enumerate(s["lines"])]
-            mapping = match_texts([x[2] for x in flat], eval_texts)
-            blocked_by.update({eidx: flat[ridx][0] for ridx, eidx in mapping.items()})
+            mapping = match_texts([x[2] for x in flat], eval_texts, mode=mode)
+            for ridx, eidx in mapping.items():
+                owner = flat[ridx][0]
+                if mode == "label" and eidx in blocked_by:
+                    continue                              # dimension ownership has precedence
+                blocked_by[eidx] = owner
             hit_lines = {flat[i][:2] for i in mapping}
             for s in refs:
                 dest[s["id"]] = bool(s["lines"]) and all(
@@ -1320,15 +1747,18 @@ def score_item_dimensions(it, meta, target_svg, eval_svg, scale_mult=1.0, specs=
 
     # consistency
     cons = {}
-    for s in specs:
-        if s["kind"] not in DIMENSION_KINDS:
-            continue
-        if parse_error:
-            cons[s["id"]] = ("na" if s.get("consistency_na") else "no_text", None, None)
-            continue
-        blocked = {idx for idx, owner in blocked_by.items() if owner != s["id"]}
-        cons[s["id"]] = score_consistency_one(s, eval_geom, eval_texts, mm,
-                                              cands=circle_cands, blocked=blocked)
+    if parse_error:
+        for s in specs:
+            if s["kind"] in DIMENSION_KINDS:
+                cons[s["id"]] = ("na" if s.get("consistency_na") else "no_text", None, None)
+    else:
+        values = assign_values(specs, eval_texts, blocked_by)
+        for s in specs:
+            if s["kind"] not in DIMENSION_KINDS:
+                continue
+            cons[s["id"]] = score_consistency_one(s, eval_geom, mm,
+                                                  cands=circle_cands, value=values.get(s["id"]),
+                                                  part_geom=part_geom)
 
     # per-kind counters (the serialized nested dicts are the single source of truth)
     hit_by_kind, cons_by_kind = {}, {}
@@ -1447,6 +1877,8 @@ def _bump_numbers(text, match_value=None):
     delta = lambda v: v + max(1.0, 0.1 * abs(v))
     if match_value is not None:
         for a, b, val in spans:
+            if re.match(r"\s*X\s*(?=[A-ZØ⌀])", norm[b:]):
+                continue                                  # 8X is a count prefix, not the value
             if value_matches(val, match_value):
                 return norm[:a] + _format_like(norm[a:b], delta(val)) + norm[b:]
         return None
@@ -1536,6 +1968,22 @@ def perturb_geometry_only(target_svg, frac=GEOMETRY_SHIFT_FRAC):
     return ET.tostring(root, encoding="unicode")
 
 
+def perturb_shift_view(target_svg, frac=BLIND_SHIFT_ALL_FRAC):
+    """Translate the whole view (part geometry + dimension furniture + labels) by frac x view width."""
+    root = ET.fromstring(target_svg)
+    vb = svg_viewbox(root)
+    moved = ET.Element(NS + "g", {"transform": f"translate({frac * vb[2]:.4f} 0)"})
+    view = next((g for g in root.iter(NS + "g") if g.get("class") == "view"), None)
+    container = view if view is not None else root
+    for child in list(container):
+        if child.tag.split("}")[-1] == "style":
+            continue
+        container.remove(child)
+        moved.append(child)
+    container.append(moved)
+    return ET.tostring(root, encoding="unicode")
+
+
 def perturb_all_dimension_numbers(target_svg):
     """Apply the change_digit bump to every number inside every dimension annotation."""
     root = ET.fromstring(target_svg)
@@ -1590,6 +2038,17 @@ def read_target(subset_dir, it):
     if ms.sha256_bytes(raw) != it["target_sha256"]:
         raise SystemExit(f"{p}: target sha256 differs from items.jsonl")
     return raw.decode("utf-8")
+
+
+def verify_baseline_output(item_id, raw_bytes, manifest):
+    """Bind a scored SVG byte-for-byte to the #32 baseline output manifest."""
+    expected = (manifest.get("svg_sha256") or {}).get(item_id)
+    if expected is None:
+        raise SystemExit(f"{item_id}: not in the #32 baseline output manifest")
+    actual = ms.sha256_bytes(raw_bytes) if raw_bytes is not None else None
+    if actual != expected:
+        raise SystemExit(f"{item_id}: output SVG differs from the #32 baseline manifest "
+                         f"(pass --baseline-scores '' to score this directory independently)")
 
 
 def _write_json_atomic(path, report):
@@ -1657,23 +2116,42 @@ def mode_score(args, items, metas):
             baseline = json.loads(bp.read_text(encoding="utf-8"))
         else:
             raise SystemExit(f"--baseline-scores not found: {bp}")
-    base_rows, base_layers = {}, set()
+    base_rows, base_layers, baseline_manifest = {}, set(), None
     if baseline:
+        if baseline.get("schema") != "h009-scores-v1" or \
+                (baseline.get("subset") or {}).get("items_sha256") != FROZEN_ITEMS_SHA256:
+            raise SystemExit("baseline scores are not the frozen #32 scores.json "
+                             "(schema/subset hash mismatch)")
+        mp = Path(args.baseline_outputs)
+        if not mp.is_file():
+            raise SystemExit(f"baseline output manifest not found: {mp} "
+                             f"(pass --baseline-scores '' to score independently)")
+        baseline_manifest = json.loads(mp.read_text(encoding="utf-8"))
+        if baseline_manifest.get("schema") != "h009-dim-baseline-outputs-v1":
+            raise SystemExit(f"bad baseline output manifest schema in {mp}")
         base_layers = set(baseline.get("layers", {}))
         for r in baseline.get("rows", []):
             base_rows[r["item_id"]] = r
-    rows = []
+    rows, n_verified = [], 0
     for it in items:
         if it["layer"] not in want:
             continue
         target_svg = read_target(args.subset, it)
         out_path = gen_dir / f"{it['item_id']}.svg"
+        raw = None
         try:
-            ev = out_path.read_text(encoding="utf-8")
+            raw = out_path.read_bytes()
         except FileNotFoundError:
-            ev = ""
-        except (OSError, UnicodeDecodeError) as exc:
+            raw = None
+        except OSError as exc:
             raise SystemExit(f"cannot read output {out_path}: {exc}")
+        if baseline is not None and it["layer"] in base_layers:
+            verify_baseline_output(it["item_id"], raw, baseline_manifest)
+            n_verified += 1
+        try:
+            ev = "" if raw is None else raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise SystemExit(f"output is not valid UTF-8: {out_path}: {exc}")
         r = score_item_dimensions(it, metas[it["drawing_id"]], target_svg, ev)
         row = {"item_id": it["item_id"], "layer": it["layer"], "family": it["family"],
                "view": it["view"], "projection": it["projection"], "view_kind": it["view_kind"]}
@@ -1707,6 +2185,14 @@ def mode_score(args, items, metas):
         "gen_dir": _display_path(gen_dir),
         "frozen_rules": FROZEN_RULES,
         "baseline_scores": _display_path(args.baseline_scores) if baseline is not None else None,
+        "baseline_binding": {
+            "baseline_scores": _display_path(args.baseline_scores),
+            "baseline_scores_sha256": sha256_file(args.baseline_scores) if baseline is not None else None,
+            "output_manifest": _display_path(args.baseline_outputs) if baseline is not None else None,
+            "output_manifest_sha256": sha256_file(args.baseline_outputs) if baseline is not None else None,
+            "source_zip_sha256": (baseline_manifest or {}).get("source_zip_sha256"),
+            "n_outputs_verified": n_verified,
+        } if baseline is not None else None,
         "layers": layers,
         "rows": rows,
     }
@@ -1757,7 +2243,7 @@ def mode_selftest(args, items, metas):
     base_agg = aggregate_rows([truth_by_id[it["item_id"]] for it in test_items])
     table = {}
 
-    def before_after(kind, det, agg, expect_hit, expect_cons):
+    def before_after(kind, det, agg, expect_hit, expect_cons, expect_cons_after=None):
         ok, reasons = True, []
         if expect_hit == "down":
             if det is not None:
@@ -1777,7 +2263,8 @@ def mode_selftest(args, items, metas):
                        if not (d["cons_before"] == "pass" and d["cons_after"] != "pass")]
                 if bad:
                     ok = False
-                    reasons.append(f"consistency not dropped for {len(bad)}")
+                    reasons.append(f"consistency not dropped for {len(bad)}: "
+                                   f"{[(d['item_id'], d['spec_id'], d['cons_after']) for d in bad[:3]]}")
             if not (agg["consistency_rate"] is not None and base_agg["consistency_rate"] is not None
                     and agg["consistency_rate"] < base_agg["consistency_rate"]):
                 ok = False
@@ -1785,6 +2272,15 @@ def mode_selftest(args, items, metas):
         elif agg["consistency_rate"] != base_agg["consistency_rate"]:
             ok = False
             reasons.append("consistency rate changed unexpectedly")
+        if det is not None and expect_cons_after is not None:
+            bad_st = [d for d in det if d["cons_after"] != expect_cons_after]
+            if bad_st:
+                ok = False
+                reasons.append(f"consistency status != {expect_cons_after} for {len(bad_st)}: "
+                               f"{[(d['item_id'], d['spec_id'], d['cons_after']) for d in bad_st[:3]]}")
+        if det is not None and not det:
+            ok = False
+            reasons.append("no annotations were perturbed")
         return {
             "n_items": len(test_items), "annotations_targeted": len(det) if det is not None else None,
             "aggregate_before": {k: base_agg[k] for k in
@@ -1804,17 +2300,17 @@ def mode_selftest(args, items, metas):
 
     single_defs = [
         ("change_digit", lambda x: x["value_line"] is not None,
-         lambda svg, s: perturb_change_digit(svg, s), "down", "down"),
+         lambda svg, s: perturb_change_digit(svg, s), "down", "down", "fail_geom"),
         ("move_text", lambda x: True,
-         lambda svg, s: perturb_move_text(svg, s), "down", "unchanged"),
+         lambda svg, s: perturb_move_text(svg, s), "down", "unchanged", "pass"),
         ("swap_prefix",
          lambda x: x["value_line"] is not None and
          any(p in ("Ø", "R") for p in x["lines"][x["value_line"]]["canon"][1]),
-         lambda svg, s: perturb_swap_prefix(svg, s), "down", "unchanged"),
+         lambda svg, s: perturb_swap_prefix(svg, s), "down", "unchanged", "pass"),
         ("delete_dimension", lambda x: True,
-         lambda svg, s: perturb_delete_dimension(svg, s), "down", "down"),
+         lambda svg, s: perturb_delete_dimension(svg, s), "down", "down", "no_text"),
     ]
-    for kind, pred, fn, exp_hit, exp_cons in single_defs:
+    for kind, pred, fn, exp_hit, exp_cons, exp_after in single_defs:
         perturbed, det = {}, []
         for it in test_items:
             iid = it["item_id"]
@@ -1823,7 +2319,7 @@ def mode_selftest(args, items, metas):
                 continue
             ps = fn(svg_by_id[iid], s)
             if ps is None:
-                continue
+                raise SystemExit(f"{kind}: perturbation could not be applied to {iid}/{s['id']}")
             r = score_item_dimensions(it, metas[it["drawing_id"]], svg_by_id[iid], ps,
                                       specs=specs_by_id[iid])
             perturbed[iid] = r
@@ -1834,14 +2330,57 @@ def mode_selftest(args, items, metas):
                         "cons_before": b["cons"].get(s["id"], ("na",))[0],
                         "cons_after": r["cons"].get(s["id"], ("na",))[0]})
         rows = [perturbed.get(it["item_id"], truth_by_id[it["item_id"]]) for it in test_items]
-        table[kind] = before_after(kind, det, aggregate_rows(rows), exp_hit, exp_cons)
+        table[kind] = before_after(kind, det, aggregate_rows(rows), exp_hit, exp_cons, exp_after)
 
-    # scale_change x2 on the whole item: hit unchanged, consistency drops
+    # scale_change x2 on the whole item: hit unchanged, consistency drops (length/radius
+    # kinds drop; the 6 angle annotations are scale-invariant and must stay pass)
+    base_rows = [truth_by_id[it["item_id"]] for it in test_items]
     rows = [score_item_dimensions(it, metas[it["drawing_id"]], svg_by_id[it["item_id"]],
                                   svg_by_id[it["item_id"]], scale_mult=2.0,
                                   specs=specs_by_id[it["item_id"]]) for it in test_items]
-    table["scale_change"] = before_after("scale_change", None, aggregate_rows(rows),
-                                         "unchanged", "down")
+    scale_entry = before_after("scale_change", None, aggregate_rows(rows), "unchanged", "down")
+    by_kind = {}
+    det = []
+    for it, b, r in zip(test_items, base_rows, rows):
+        iid = it["item_id"]
+        if b["dim_hit"] != r["dim_hit"] or b["label_hit"] != r["label_hit"]:
+            scale_entry["passed"] = False
+            scale_entry["reasons"].append("scale_change altered hit count")
+        for s in b["specs"]:
+            if s["kind"] not in DIMENSION_KINDS or s.get("consistency_na"):
+                continue
+            cb = b["cons"].get(s["id"], ("na", None, None))
+            ca = r["cons"].get(s["id"], ("na", None, None))
+            det.append({"item_id": iid, "spec_id": s["id"], "kind": s["kind"], "value": s["value"],
+                        "cons_before": cb[0], "cons_after": ca[0],
+                        "measured_before": None if cb[1] is None else round(cb[1], 4),
+                        "measured_after": None if ca[1] is None else round(ca[1], 4)})
+        for k, v in b["consistency_by_kind"].items():
+            w = r["consistency_by_kind"].get(k, {})
+            dst = by_kind.setdefault(k, {"applicable": 0, "pass_before": 0, "pass_after": 0})
+            dst["applicable"] += v["applicable"]
+            dst["pass_before"] += v["pass"]
+            dst["pass_after"] += w.get("pass", 0)
+    bad_before = [d for d in det if d["cons_before"] != "pass"]
+    bad_len = [d for d in det if d["kind"] != "angle" and d["cons_after"] == "pass"]
+    bad_angle = [d for d in det if d["kind"] == "angle" and d["cons_after"] != "pass"]
+    if bad_before:
+        scale_entry["passed"] = False
+        scale_entry["reasons"].append(f"{len(bad_before)} annotations not pass before scale")
+    if bad_len:
+        scale_entry["passed"] = False
+        scale_entry["reasons"].append(f"{len(bad_len)} non-angle annotations still pass after scale: "
+                                      f"{[(d['item_id'], d['spec_id'], d['kind'], d['measured_before'], d['measured_after']) for d in bad_len[:5]]}")
+    if bad_angle:
+        scale_entry["passed"] = False
+        scale_entry["reasons"].append(f"{len(bad_angle)} angle annotations changed after scale")
+    if not det:
+        scale_entry["passed"] = False
+        scale_entry["reasons"].append("no annotations were perturbed")
+    scale_entry["annotations_targeted"] = len(det)
+    scale_entry["detections"] = det
+    scale_entry["by_kind"] = by_kind
+    table["scale_change"] = scale_entry
     _gate_perturbations(table)
 
     # 3) constructed blind-spot examples (fixed L1 items, fixed shifts)
@@ -1864,9 +2403,9 @@ def mode_selftest(args, items, metas):
     ex2 = _find_item(test_items, BLIND_SPOT_F1_LOW_ITEM)
     e2 = example_entry(
         ex2,
-        f"part-geometry layer translated by {GEOMETRY_SHIFT_FRAC:.0%} of viewBox width; "
-        f"dimension furniture untouched",
-        perturb_geometry_only(svg_by_id[ex2["item_id"]], frac=GEOMETRY_SHIFT_FRAC))
+        f"whole view (part geometry + dimension furniture + labels) translated by "
+        f"{BLIND_SHIFT_ALL_FRAC:.0%} of viewBox width",
+        perturb_shift_view(svg_by_id[ex2["item_id"]], frac=BLIND_SHIFT_ALL_FRAC))
     examples = {"f1_high_dims_wrong": e1, "f1_low_dims_right": e2}
     f1_1, f1_2 = e1["existing"]["line_f1"], e2["existing"]["line_f1"]
     if not (f1_1 is not None and f1_1 >= BLIND_F1_HIGH_MIN and
@@ -1896,6 +2435,7 @@ def _find_item(items, item_id):
 def score_exp002_drawing(meta, svg):
     """Consistency check on one exp002 synthetic drawing (JSON annotations + layered SVG)."""
     geom = parse_svg_geometry(svg)
+    part_geom = parse_svg_geometry(svg, skip_furniture=True, skip_nonpart=True)
     rm = geom["rm"]
     scale = meta.get("scale")
     if not isinstance(scale, (int, float)) or isinstance(scale, bool) or not math.isfinite(scale) \
@@ -1912,7 +2452,8 @@ def score_exp002_drawing(meta, svg):
             p1, p2 = ap(rm, *dim["p1"]), ap(rm, *dim["p2"])
             spec = {"kind": "linear", "id": dim["id"], "value": dim["value_mm"],
                     "p1": p1, "p2": p2, "mm": mm}
-            m, _ = measure_linear(spec, geom, mm)
+            m, _ = measure_linear_geometry(spec, part_geom, geom, mm,
+                                           radius_mm=EXP002_LINEAR_RADIUS_MM)
             good = m is not None and abs(m - dim["value_mm"]) <= len_tol(dim["value_mm"], mm)
             by_type["linear"] += 1
         elif dim["type"] == "diameter":
@@ -1929,6 +2470,10 @@ def score_exp002_drawing(meta, svg):
             fam, _ = measure_circle_feature(spec, geom, mm, "diameter", cands=cands)
             good = fam is not None and any(abs(x - dim["value_mm"]) <= len_tol(dim["value_mm"], mm)
                                            for x in fam)
+            # JSON consistency: the declared leader tip must touch the declared circle
+            tip_err = abs(math.hypot(tip[0] - rc[0], tip[1] - rc[1]) - rad) * mm
+            if dim.get("p1") is not None and tip_err > max(0.05 * dim["value_mm"], 1.0):
+                good = False
             by_type["diameter"] += 1
         else:
             good = False
@@ -1956,7 +2501,9 @@ def mode_exp002(args):
         ok += part_ok
         total += part_n
         by_type.update(part_types)
-        rows.append({"part": meta.get("part"), "n_dims": part_n, "pass": part_ok})
+        rows.append({"part": meta.get("part"), "n_dims": part_n, "pass": part_ok,
+                     "json_sha256": ms.sha256_bytes(jp.read_bytes()),
+                     "svg_sha256": ms.sha256_bytes(svg.encode("utf-8"))})
     if total != EXP002_DIMS or len(rows) != EXP002_PARTS or dict(by_type) != EXP002_BY_TYPE:
         raise SystemExit(f"exp002 composition differs from the frozen 10 parts / 73 dims "
                          f"(linear 60, diameter 13): parts={len(rows)} total={total} "
@@ -1977,7 +2524,11 @@ def main():
     ap.add_argument("--gen-dir", default=None)
     ap.add_argument("--layers", default="L1,L2")
     ap.add_argument("--baseline-scores",
-                    default=str(ROOT / "docs/experiments/exp003-dimensioned-baseline/scores.json"))
+                    default=str(ROOT / "docs/experiments/exp003-dimensioned-baseline/scores.json"),
+                    help="exp003 scores.json to join line F1 / recalls by item_id; pass '' to disable")
+    ap.add_argument("--baseline-outputs",
+                    default=str(ROOT / "docs/experiments/exp004-dimension-metrics/baseline-outputs.json"),
+                    help="manifest of #32 baseline output SVG hashes (required when joining)")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--exp002", action="store_true")
     ap.add_argument("--synth-dir", default=str(ROOT / "_tmp/20261219-exp002/synth"))

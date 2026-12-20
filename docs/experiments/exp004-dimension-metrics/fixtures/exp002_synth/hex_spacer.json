@@ -1,0 +1,319 @@
+{
+ "schema": "exp002-synth-v1",
+ "part": "hex_spacer",
+ "units": "mm",
+ "scale": 2,
+ "scale_label": "SCALE 2:1",
+ "projection": "first-angle",
+ "sheet": "A3",
+ "views": [
+  {
+   "id": "front",
+   "bbox_sheet_mm": [
+    202.5,
+    45.0,
+    242.5,
+    95.0
+   ],
+   "bbox_model_mm": [
+    -10.0,
+    0.0,
+    10.0,
+    25.0
+   ]
+  },
+  {
+   "id": "top",
+   "bbox_sheet_mm": [
+    202.5,
+    177.6795,
+    242.5,
+    212.3205
+   ],
+   "bbox_model_mm": [
+    -10.0,
+    -8.6603,
+    10.0,
+    8.6603
+   ]
+  },
+  {
+   "id": "right",
+   "bbox_sheet_mm": [
+    70.1795,
+    45.0,
+    104.8205,
+    95.0
+   ],
+   "bbox_model_mm": [
+    -8.6603,
+    0.0,
+    8.6603,
+    25.0
+   ]
+  }
+ ],
+ "dimensions": [
+  {
+   "id": "front_w",
+   "type": "linear",
+   "axis": "x",
+   "value_mm": 20.0,
+   "text": "20",
+   "p1": [
+    202.5,
+    105.0
+   ],
+   "p2": [
+    242.5,
+    105.0
+   ],
+   "view": "front",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "x"
+   }
+  },
+  {
+   "id": "front_h",
+   "type": "linear",
+   "axis": "y",
+   "value_mm": 25.0,
+   "text": "25",
+   "p1": [
+    192.5,
+    45.0
+   ],
+   "p2": [
+    192.5,
+    95.0
+   ],
+   "view": "front",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "y"
+   }
+  },
+  {
+   "id": "top_w",
+   "type": "linear",
+   "axis": "x",
+   "value_mm": 20.0,
+   "text": "20",
+   "p1": [
+    202.5,
+    222.32050807568876
+   ],
+   "p2": [
+    242.5,
+    222.32050807568876
+   ],
+   "view": "top",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "x"
+   }
+  },
+  {
+   "id": "top_h",
+   "type": "linear",
+   "axis": "y",
+   "value_mm": 17.3205,
+   "text": "17.321",
+   "p1": [
+    192.5,
+    177.6794919243112
+   ],
+   "p2": [
+    192.5,
+    212.32050807568876
+   ],
+   "view": "top",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "y"
+   }
+  },
+  {
+   "id": "top_d8",
+   "type": "diameter",
+   "value_mm": 8.0,
+   "text": "Ø8",
+   "p1": [
+    228.15685424949237,
+    189.3431457505076
+   ],
+   "p2": null,
+   "view": "top",
+   "linked": {
+    "kind": "circle",
+    "center_model_mm": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "right_w",
+   "type": "linear",
+   "axis": "x",
+   "value_mm": 17.3205,
+   "text": "17.321",
+   "p1": [
+    70.17949192431122,
+    105.0
+   ],
+   "p2": [
+    104.82050807568878,
+    105.0
+   ],
+   "view": "right",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "x"
+   }
+  },
+  {
+   "id": "right_h",
+   "type": "linear",
+   "axis": "y",
+   "value_mm": 25.0,
+   "text": "25",
+   "p1": [
+    60.17949192431122,
+    45.0
+   ],
+   "p2": [
+    60.17949192431122,
+    95.0
+   ],
+   "view": "right",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "y"
+   }
+  }
+ ],
+ "texts": [
+  {
+   "content": "20",
+   "x": 222.5,
+   "y": 104.2,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "25",
+   "x": 191.7,
+   "y": 70.0,
+   "height_mm": 3.5,
+   "rot_deg": -90
+  },
+  {
+   "content": "20",
+   "x": 222.5,
+   "y": 221.5205,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "17.321",
+   "x": 191.7,
+   "y": 195.0,
+   "height_mm": 3.5,
+   "rot_deg": -90
+  },
+  {
+   "content": "Ø8",
+   "x": 239.9066,
+   "y": 185.3934,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "17.321",
+   "x": 87.5,
+   "y": 104.2,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "25",
+   "x": 59.3795,
+   "y": 70.0,
+   "height_mm": 3.5,
+   "rot_deg": -90
+  },
+  {
+   "content": "HEX SPACER",
+   "x": 284.0,
+   "y": 249.0,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "SCALE 2:1",
+   "x": 284.0,
+   "y": 262.0,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "UNITS mm",
+   "x": 284.0,
+   "y": 271.0,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "FIRST ANGLE",
+   "x": 284.0,
+   "y": 280.0,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "A3",
+   "x": 284.0,
+   "y": 289.0,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "NOTES:",
+   "x": 290,
+   "y": 30,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "1. ALL DIMENSIONS IN mm",
+   "x": 290,
+   "y": 36,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "2. TOLERANCE ±0.1",
+   "x": 290,
+   "y": 42,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  }
+ ],
+ "counts": {
+  "views": 3,
+  "dimensions": 7,
+  "texts": 15,
+  "primitives": {
+   "line": 35,
+   "circle": 1
+  },
+  "hidden_primitives": 12
+ },
+ "seconds": 0.043,
+ "svg_chars": 4923,
+ "svg_path_elements": 36,
+ "svg_line_elements": 23,
+ "svg_text_elements": 15
+}

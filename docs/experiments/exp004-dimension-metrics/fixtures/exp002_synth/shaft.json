@@ -1,0 +1,345 @@
+{
+ "schema": "exp002-synth-v1",
+ "part": "shaft",
+ "units": "mm",
+ "scale": 1,
+ "scale_label": "SCALE 1:1",
+ "projection": "first-angle",
+ "sheet": "A3",
+ "views": [
+  {
+   "id": "front",
+   "bbox_sheet_mm": [
+    182.5,
+    60.0,
+    262.5,
+    80.0
+   ],
+   "bbox_model_mm": [
+    0.0,
+    -10.0,
+    80.0,
+    10.0
+   ]
+  },
+  {
+   "id": "top",
+   "bbox_sheet_mm": [
+    182.5,
+    185.0,
+    262.5,
+    205.0
+   ],
+   "bbox_model_mm": [
+    0.0,
+    -10.0,
+    80.0,
+    10.0
+   ]
+  },
+  {
+   "id": "right",
+   "bbox_sheet_mm": [
+    77.5,
+    60.0,
+    97.5,
+    80.0
+   ],
+   "bbox_model_mm": [
+    -10.0,
+    -10.0,
+    10.0,
+    10.0
+   ]
+  }
+ ],
+ "dimensions": [
+  {
+   "id": "front_w",
+   "type": "linear",
+   "axis": "x",
+   "value_mm": 80.0,
+   "text": "80",
+   "p1": [
+    182.5,
+    90.0
+   ],
+   "p2": [
+    262.5,
+    90.0
+   ],
+   "view": "front",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "x"
+   }
+  },
+  {
+   "id": "front_h",
+   "type": "linear",
+   "axis": "y",
+   "value_mm": 20.0,
+   "text": "20",
+   "p1": [
+    172.5,
+    60.0
+   ],
+   "p2": [
+    172.5,
+    80.0
+   ],
+   "view": "front",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "y"
+   }
+  },
+  {
+   "id": "top_w",
+   "type": "linear",
+   "axis": "x",
+   "value_mm": 80.0,
+   "text": "80",
+   "p1": [
+    182.5,
+    215.0
+   ],
+   "p2": [
+    262.5,
+    215.0
+   ],
+   "view": "top",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "x"
+   }
+  },
+  {
+   "id": "top_h",
+   "type": "linear",
+   "axis": "y",
+   "value_mm": 20.0,
+   "text": "20",
+   "p1": [
+    172.5,
+    185.0
+   ],
+   "p2": [
+    172.5,
+    205.0
+   ],
+   "view": "top",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "y"
+   }
+  },
+  {
+   "id": "right_w",
+   "type": "linear",
+   "axis": "x",
+   "value_mm": 20.0,
+   "text": "20",
+   "p1": [
+    77.5,
+    90.0
+   ],
+   "p2": [
+    97.5,
+    90.0
+   ],
+   "view": "right",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "x"
+   }
+  },
+  {
+   "id": "right_h",
+   "type": "linear",
+   "axis": "y",
+   "value_mm": 20.0,
+   "text": "20",
+   "p1": [
+    67.5,
+    60.0
+   ],
+   "p2": [
+    67.5,
+    80.0
+   ],
+   "view": "right",
+   "linked": {
+    "kind": "bbox-extent",
+    "axis": "y"
+   }
+  },
+  {
+   "id": "right_d10",
+   "type": "diameter",
+   "value_mm": 10.0,
+   "text": "Ø10",
+   "p1": [
+    91.03553390593274,
+    66.46446609406726
+   ],
+   "p2": null,
+   "view": "right",
+   "linked": {
+    "kind": "circle",
+    "center_model_mm": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "right_d14",
+   "type": "diameter",
+   "value_mm": 14.0,
+   "text": "Ø14",
+   "p1": [
+    82.55025253169417,
+    65.05025253169417
+   ],
+   "p2": null,
+   "view": "right",
+   "linked": {
+    "kind": "circle",
+    "center_model_mm": [
+     0.0,
+     0.0
+    ]
+   }
+  }
+ ],
+ "texts": [
+  {
+   "content": "80",
+   "x": 222.5,
+   "y": 89.2,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "20",
+   "x": 171.7,
+   "y": 70.0,
+   "height_mm": 3.5,
+   "rot_deg": -90
+  },
+  {
+   "content": "80",
+   "x": 222.5,
+   "y": 214.2,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "20",
+   "x": 171.7,
+   "y": 195.0,
+   "height_mm": 3.5,
+   "rot_deg": -90
+  },
+  {
+   "content": "20",
+   "x": 87.5,
+   "y": 89.2,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "20",
+   "x": 66.7,
+   "y": 70.0,
+   "height_mm": 3.5,
+   "rot_deg": -90
+  },
+  {
+   "content": "Ø10",
+   "x": 102.7853,
+   "y": 62.5147,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "Ø14",
+   "x": 70.8005,
+   "y": 61.1005,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "SHAFT",
+   "x": 284.0,
+   "y": 249.0,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "SCALE 1:1",
+   "x": 284.0,
+   "y": 262.0,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "UNITS mm",
+   "x": 284.0,
+   "y": 271.0,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "FIRST ANGLE",
+   "x": 284.0,
+   "y": 280.0,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "A3",
+   "x": 284.0,
+   "y": 289.0,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "NOTES:",
+   "x": 290,
+   "y": 30,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "1. ALL DIMENSIONS IN mm",
+   "x": 290,
+   "y": 36,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  },
+  {
+   "content": "2. TOLERANCE ±0.1",
+   "x": 290,
+   "y": 42,
+   "height_mm": 3.5,
+   "rot_deg": 0
+  }
+ ],
+ "counts": {
+  "views": 3,
+  "dimensions": 8,
+  "texts": 16,
+  "primitives": {
+   "line": 36,
+   "circle": 3
+  },
+  "hidden_primitives": 16
+ },
+ "seconds": 0.075,
+ "svg_chars": 5191,
+ "svg_path_elements": 39,
+ "svg_line_elements": 29,
+ "svg_text_elements": 16
+}
