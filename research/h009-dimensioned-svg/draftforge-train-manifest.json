@@ -1,0 +1,1069 @@
+{
+ "schema": "h009-draftforge-train-manifest-v1",
+ "dataset": "dattasid/draftforge-cad-engineering-drawings",
+ "tag": "v2.0",
+ "commit": "c9bd71eaf44075f8a589f38297d5b4312cd9dafa",
+ "tag_target_commit_per_refs_api": "3bd33b9146f7e784f68197bdb2c3c10d20596e04",
+ "license": "CC-BY-4.0",
+ "fetched_at": "2026-12-20T10:43:39+00:00",
+ "url_template": "https://huggingface.co/datasets/dattasid/draftforge-cad-engineering-drawings/resolve/c9bd71eaf44075f8a589f38297d5b4312cd9dafa/{path}",
+ "families": {
+  "clevis": {
+   "files": [
+    {
+     "path": "data/clevis/train-00000-of-00001.parquet",
+     "local_path": "v2.0/clevis/train-00000-of-00001.parquet",
+     "bytes": 59038662,
+     "sha256": "ef88ece892988f6309319f2c2e7353d29da79512571ec568b2c80c165906f4e3",
+     "rows": 536,
+     "part_ids": 457,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 536,
+   "bytes": 59038662
+  },
+  "conrod": {
+   "files": [
+    {
+     "path": "data/conrod/train-00000-of-00001.parquet",
+     "local_path": "v2.0/conrod/train-00000-of-00001.parquet",
+     "bytes": 88492040,
+     "sha256": "1e4295cb06d6311d1e524fe2dd5a4a6c90a188adbcef84738f90ddafde722c8a",
+     "rows": 820,
+     "part_ids": 704,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 820,
+   "bytes": 88492040
+  },
+  "disc": {
+   "files": [
+    {
+     "path": "data/disc/train-00000-of-00001.parquet",
+     "local_path": "v2.0/disc/train-00000-of-00001.parquet",
+     "bytes": 15159444,
+     "sha256": "3b4e26927ac47f8ffe7cef4ecbeab56d09bb29ff2f2930d4f57d1a9a2e8fce16",
+     "rows": 90,
+     "part_ids": 90,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 90,
+   "bytes": 15159444
+  },
+  "eyebolt": {
+   "files": [
+    {
+     "path": "data/eyebolt/train-00000-of-00001.parquet",
+     "local_path": "v2.0/eyebolt/train-00000-of-00001.parquet",
+     "bytes": 19282488,
+     "sha256": "7eae59e091fa9b864495a89b7a683c0a56b83b3db4e4c90dcfd2080cc93f59a5",
+     "rows": 207,
+     "part_ids": 178,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 207,
+   "bytes": 19282488
+  },
+  "flangehousing": {
+   "files": [
+    {
+     "path": "data/flangehousing/train-00000-lead.parquet",
+     "local_path": "v2.0/flangehousing/train-00000-lead.parquet",
+     "bytes": 296722,
+     "sha256": "b6a66b2b2011f0bed1e2e2f7ea40e3ae2d8ad713ea8959abd4cc8da6230bfb28",
+     "rows": 1,
+     "part_ids": 1,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/flangehousing/train-00001-of-00002.parquet",
+     "local_path": "v2.0/flangehousing/train-00001-of-00002.parquet",
+     "bytes": 124227861,
+     "sha256": "7c75960c5873db3c973fba19c06338d737f926777c79cd79445d9181c575219e",
+     "rows": 731,
+     "part_ids": 631,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 732,
+   "bytes": 124524583
+  },
+  "graphlink": {
+   "files": [
+    {
+     "path": "data/graphlink/train-00000-lead.parquet",
+     "local_path": "v2.0/graphlink/train-00000-lead.parquet",
+     "bytes": 314818,
+     "sha256": "dc8b56d173d4fed4c4515b2d4af23904d0b97136871747d115caee43759aab71",
+     "rows": 1,
+     "part_ids": 1,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/graphlink/train-00001-of-00003.parquet",
+     "local_path": "v2.0/graphlink/train-00001-of-00003.parquet",
+     "bytes": 142284443,
+     "sha256": "ec0f23fb2bd7142a499a18b57d6ed130b1fb5339b08806ad32d25fc014931ded",
+     "rows": 1000,
+     "part_ids": 834,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/graphlink/train-00002-of-00003.parquet",
+     "local_path": "v2.0/graphlink/train-00002-of-00003.parquet",
+     "bytes": 44914403,
+     "sha256": "04bfc5b2bd3db12248b9f367c5d825530f9a0fb3f46b3043da9edfe5fb4a770e",
+     "rows": 235,
+     "part_ids": 235,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 1236,
+   "bytes": 187513664
+  },
+  "hexnut": {
+   "files": [
+    {
+     "path": "data/hexnut/train-00000-lead.parquet",
+     "local_path": "v2.0/hexnut/train-00000-lead.parquet",
+     "bytes": 315986,
+     "sha256": "5a84184d4a20d8a946af1fd80314b1b66b1589563e6017a2963c87e1961dcf1d",
+     "rows": 1,
+     "part_ids": 1,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/hexnut/train-00001-of-00002.parquet",
+     "local_path": "v2.0/hexnut/train-00001-of-00002.parquet",
+     "bytes": 125459509,
+     "sha256": "54a3e56af1dcddcae83aa13b8b247125bf6b31bcc14d1a3692557ee29ea97e29",
+     "rows": 927,
+     "part_ids": 797,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 928,
+   "bytes": 125775495
+  },
+  "key": {
+   "files": [
+    {
+     "path": "data/key/train-00000-of-00001.parquet",
+     "local_path": "v2.0/key/train-00000-of-00001.parquet",
+     "bytes": 52943428,
+     "sha256": "eda00ebe1218a029f98eb0e0bdc555aca0a7f0cf33d24236261b9a0c91384066",
+     "rows": 849,
+     "part_ids": 727,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 849,
+   "bytes": 52943428
+  },
+  "knob": {
+   "files": [
+    {
+     "path": "data/knob/train-00000-lead.parquet",
+     "local_path": "v2.0/knob/train-00000-lead.parquet",
+     "bytes": 387658,
+     "sha256": "0a807f9565a37252fc9c636ff7facf7cdb7b6f745866b16b0c771cca1b96bbbb",
+     "rows": 1,
+     "part_ids": 1,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/knob/train-00001-of-00002.parquet",
+     "local_path": "v2.0/knob/train-00001-of-00002.parquet",
+     "bytes": 102704098,
+     "sha256": "35b9951928123e954a37ee734e148a0dda496c67b2bc2156c201a4b57b116686",
+     "rows": 834,
+     "part_ids": 720,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 835,
+   "bytes": 103091756
+  },
+  "lever": {
+   "files": [
+    {
+     "path": "data/lever/train-00000-lead.parquet",
+     "local_path": "v2.0/lever/train-00000-lead.parquet",
+     "bytes": 182828,
+     "sha256": "1274529814c9d099ef435911d2f389678bf1ca496f50da2c8237289ab22042a6",
+     "rows": 1,
+     "part_ids": 1,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/lever/train-00001-of-00002.parquet",
+     "local_path": "v2.0/lever/train-00001-of-00002.parquet",
+     "bytes": 96214073,
+     "sha256": "ea63a2e8bb5935848fc7556f73b3f7955fcc2bdc9d226471e22e82613e1f1c2a",
+     "rows": 853,
+     "part_ids": 727,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 854,
+   "bytes": 96396901
+  },
+  "linearblock": {
+   "files": [
+    {
+     "path": "data/linearblock/train-00000-lead.parquet",
+     "local_path": "v2.0/linearblock/train-00000-lead.parquet",
+     "bytes": 253917,
+     "sha256": "9869c1d240b1566fd345f15987db1978532e3bae94cf2519313ee1873f3c855a",
+     "rows": 1,
+     "part_ids": 1,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/linearblock/train-00001-of-00002.parquet",
+     "local_path": "v2.0/linearblock/train-00001-of-00002.parquet",
+     "bytes": 83186029,
+     "sha256": "8819d04f8b56106b09969c59dd80e976aa135e25774405964f4d3685e83b03d2",
+     "rows": 721,
+     "part_ids": 622,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 722,
+   "bytes": 83439946
+  },
+  "link": {
+   "files": [
+    {
+     "path": "data/link/train-00000-of-00001.parquet",
+     "local_path": "v2.0/link/train-00000-of-00001.parquet",
+     "bytes": 53586537,
+     "sha256": "63d50edff6568e7b80b7e25d6ca82e7abccc24ded01d7c318442d92079f08419",
+     "rows": 628,
+     "part_ids": 535,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 628,
+   "bytes": 53586537
+  },
+  "locknut": {
+   "files": [
+    {
+     "path": "data/locknut/train-00000-of-00001.parquet",
+     "local_path": "v2.0/locknut/train-00000-of-00001.parquet",
+     "bytes": 42761194,
+     "sha256": "1d6e5182d97a40478c7ae49cc2c4fbac014af2179d13c46ebfb6d7d9b66a8f4d",
+     "rows": 319,
+     "part_ids": 274,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 319,
+   "bytes": 42761194
+  },
+  "masterrod": {
+   "files": [
+    {
+     "path": "data/masterrod/train-00000-lead.parquet",
+     "local_path": "v2.0/masterrod/train-00000-lead.parquet",
+     "bytes": 270440,
+     "sha256": "41680184f18a464392e85f603f42508af0631c3f1ebfa5b92b12f57cc7ee6ce1",
+     "rows": 1,
+     "part_ids": 1,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/masterrod/train-00001-of-00002.parquet",
+     "local_path": "v2.0/masterrod/train-00001-of-00002.parquet",
+     "bytes": 107000831,
+     "sha256": "ef1728a3a429048fae90dd9a50bfdfa01d22ac63d4d26a3d2376b228f311bd95",
+     "rows": 620,
+     "part_ids": 540,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 621,
+   "bytes": 107271271
+  },
+  "pillowblock": {
+   "files": [
+    {
+     "path": "data/pillowblock/train-00000-of-00001.parquet",
+     "local_path": "v2.0/pillowblock/train-00000-of-00001.parquet",
+     "bytes": 112929364,
+     "sha256": "0fc0e2e837a8b057ca62f081335c6f4092e3dd0602f45a2e9d1b2ba3d5ce79f6",
+     "rows": 838,
+     "part_ids": 716,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 838,
+   "bytes": 112929364
+  },
+  "pin": {
+   "files": [
+    {
+     "path": "data/pin/train-00000-of-00001.parquet",
+     "local_path": "v2.0/pin/train-00000-of-00001.parquet",
+     "bytes": 39793899,
+     "sha256": "4c461001a441ab9115d9b2d0518e842d2681de53efe67961d2c4d6b97a62afbe",
+     "rows": 522,
+     "part_ids": 449,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 522,
+   "bytes": 39793899
+  },
+  "plate": {
+   "files": [
+    {
+     "path": "data/plate/train-00000-lead.parquet",
+     "local_path": "v2.0/plate/train-00000-lead.parquet",
+     "bytes": 789355,
+     "sha256": "b48c21f2e27f0af2a89cbc4e39daca15315314659ba00b522e47d9c606dfee05",
+     "rows": 2,
+     "part_ids": 2,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/plate/train-00001-of-00005.parquet",
+     "local_path": "v2.0/plate/train-00001-of-00005.parquet",
+     "bytes": 103247934,
+     "sha256": "bb1b0e1935e03696ae8f2c41adc5052f42c85b561f5a9badf55de2e6b18ea3c1",
+     "rows": 1000,
+     "part_ids": 761,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/plate/train-00002-of-00005.parquet",
+     "local_path": "v2.0/plate/train-00002-of-00005.parquet",
+     "bytes": 115627531,
+     "sha256": "ce8df6b0c6332fcaa67f7bb8ff893f95116c128d8e3584f0376c5d4c578cc108",
+     "rows": 1000,
+     "part_ids": 882,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/plate/train-00003-of-00005.parquet",
+     "local_path": "v2.0/plate/train-00003-of-00005.parquet",
+     "bytes": 152257941,
+     "sha256": "5a3d16805310a5541c86ed8e4f8debf45662df6f094b3813f9928f2016592a27",
+     "rows": 1000,
+     "part_ids": 519,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/plate/train-00004-of-00005.parquet",
+     "local_path": "v2.0/plate/train-00004-of-00005.parquet",
+     "bytes": 82145673,
+     "sha256": "0312f2ca86895d8e867da6af5ed3cf410f0b6e76956a6d7d9485d65935dbb9eb",
+     "rows": 551,
+     "part_ids": 285,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 3553,
+   "bytes": 454068434
+  },
+  "shaft": {
+   "files": [
+    {
+     "path": "data/shaft/train-00000-lead.parquet",
+     "local_path": "v2.0/shaft/train-00000-lead.parquet",
+     "bytes": 296826,
+     "sha256": "b50f1226ccd11c4bf8467d97426400dc571e5181473b913482a338042390842f",
+     "rows": 1,
+     "part_ids": 1,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/shaft/train-00001-of-00005.parquet",
+     "local_path": "v2.0/shaft/train-00001-of-00005.parquet",
+     "bytes": 78547677,
+     "sha256": "5c456c6932da5a6affe16ff5cf3ada4be64e985e137fb53c822be3c19757b687",
+     "rows": 1000,
+     "part_ids": 688,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/shaft/train-00002-of-00005.parquet",
+     "local_path": "v2.0/shaft/train-00002-of-00005.parquet",
+     "bytes": 79640103,
+     "sha256": "110f43779cc6492c5044c929b4935e0f5b7f7e9c41502ff90edf01947aa2f7aa",
+     "rows": 1000,
+     "part_ids": 794,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/shaft/train-00003-of-00005.parquet",
+     "local_path": "v2.0/shaft/train-00003-of-00005.parquet",
+     "bytes": 81478533,
+     "sha256": "52fcb85c4e156eb38ec432e348e028176e9ff78c4aecd46f4407d7f11eadec6f",
+     "rows": 1000,
+     "part_ids": 1000,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/shaft/train-00004-of-00005.parquet",
+     "local_path": "v2.0/shaft/train-00004-of-00005.parquet",
+     "bytes": 54314194,
+     "sha256": "c30d805653d8438d1def696598c7e6647c959163cdaae81cb496bc7015771a70",
+     "rows": 671,
+     "part_ids": 671,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 3672,
+   "bytes": 294277333
+  },
+  "square_nut": {
+   "files": [
+    {
+     "path": "data/square_nut/train-00000-of-00001.parquet",
+     "local_path": "v2.0/square_nut/train-00000-of-00001.parquet",
+     "bytes": 83141144,
+     "sha256": "45bce456292bfe9435f1e7b8d9a486f8553e74a43e26c8ad2f255ee996905a91",
+     "rows": 987,
+     "part_ids": 914,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 987,
+   "bytes": 83141144
+  },
+  "wingnut": {
+   "files": [
+    {
+     "path": "data/wingnut/train-00000-of-00002.parquet",
+     "local_path": "v2.0/wingnut/train-00000-of-00002.parquet",
+     "bytes": 114515492,
+     "sha256": "8bb1fb8f28a0fbfff6e70e725fcb41653c6d544e55968effd346c4ac9fb88ac6",
+     "rows": 1000,
+     "part_ids": 870,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    },
+    {
+     "path": "data/wingnut/train-00001-of-00002.parquet",
+     "local_path": "v2.0/wingnut/train-00001-of-00002.parquet",
+     "bytes": 409211,
+     "sha256": "035a62744a2e7ca1907e65842adfe21c87ac8a55aa1c061c1fa3b82407a11c5c",
+     "rows": 4,
+     "part_ids": 4,
+     "columns": [
+      "id",
+      "part_id",
+      "drawing_idx",
+      "family",
+      "bucket",
+      "complexity",
+      "realism",
+      "dirty",
+      "clean_id",
+      "split",
+      "image",
+      "svg",
+      "script",
+      "script_variant",
+      "meta"
+     ]
+    }
+   ],
+   "rows": 1004,
+   "bytes": 114924703
+  }
+ },
+ "totals": {
+  "families": 20,
+  "files": 37,
+  "rows": 19953,
+  "bytes": 2258412286
+ },
+ "excluded": [
+  "data/dirty/*",
+  "data/extra.parquet",
+  "data/*/test-* (the other split)"
+ ],
+ "canary_policy": "train rows carry no meta.canary; meta is never copied into any committed file"
+}
