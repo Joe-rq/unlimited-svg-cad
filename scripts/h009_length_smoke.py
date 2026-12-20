@@ -41,12 +41,12 @@ def _versions():
 
 
 def _pick_item(bundle: Path, case: int) -> dict:
-    rows = [json.loads(l) for l in (bundle / "length_smoke_items.jsonl").read_text(
+    rows = [json.loads(l) for l in (bundle / "items.jsonl").read_text(
         encoding="utf-8").splitlines() if l.strip()]
     for r in rows:
         if r.get("max_seq_len") == case:
             return r
-    raise SystemExit(f"length_smoke_items.jsonl has no item for max_seq_len {case}")
+    raise SystemExit(f"items.jsonl has no item for max_seq_len {case}")
 
 
 def run_case(args) -> int:

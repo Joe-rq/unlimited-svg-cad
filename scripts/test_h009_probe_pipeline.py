@@ -72,7 +72,7 @@ class LengthSmokePickTests(unittest.TestCase):
     def test_pick_item_matches_case_and_missing_raises(self):
         with tempfile.TemporaryDirectory() as d:
             b = Path(d)
-            (b / "length_smoke_items.jsonl").write_text(
+            (b / "items.jsonl").write_text(
                 "\n".join(json.dumps({"max_seq_len": c, "image": f"images/{c}.png"})
                           for c in (3072, 4096, 8192)) + "\n")
             self.assertEqual(ls._pick_item(b, 4096)["image"], "images/4096.png")

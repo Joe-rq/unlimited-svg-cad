@@ -107,7 +107,7 @@ def main() -> int:
                            "prompt": ms.PROMPT, "target": rec["target"]})
         print(f"case {case}: {c['drawing_id']}__{c['view']} ({c['family']}) "
               f"tokens {tokens} / budget {mt.budget_for(case)}")
-    (bundle / "length_smoke_items.jsonl").write_text(
+    (bundle / "items.jsonl").write_text(
         "".join(json.dumps(x, ensure_ascii=False, allow_nan=False) + "\n" for x in smoke_rows),
         encoding="utf-8")
     files = {}

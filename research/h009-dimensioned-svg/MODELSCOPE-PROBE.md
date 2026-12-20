@@ -27,7 +27,7 @@ ls /mnt/workspace/.cache/modelscope/models/baidu--Unlimited-SVG/snapshots/master
 
 上传并核对：
 - `_tmp/20261220-issue35/length-smoke/usvg-h009-length-smoke-bundle.zip`
-  （sha256 见 `_tmp/20261220-issue35/length-smoke/receipt.json` 的 `zip_sha256`）
+  （sha256 `2fd47e675f6fdcece26947e135952788b043fd8ac3d59fc4b5f3ff55a86b74b3`）
 - `_tmp/20261220-issue35/probe-base-retest/usvg-h009-probe-base-retest.zip`
   （sha256 `bc2d779e50d8c72bb70f067146ca8b029a42c05e16383714fd5ff13fdd9164eb`）
 
