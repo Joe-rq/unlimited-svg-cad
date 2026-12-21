@@ -1,6 +1,6 @@
 # 当前状态
 
-最近更新：2026-12-20（顶层 README 改成外部读者首页：工作台定位、魔搭演示、`real-v0-buildplate` 原图/生成 SVG 对照；研究表补 h009 uncertain 一行，原有数字未改。此前：#34 工具定标完成，PR #38 合并 `b2c7ca4`；#33 已合并 PR #37 `820c98a`）
+最近更新：2026-12-21（#35 训练探针完成：exp006 长度冒烟选 4096、125 步 LoRA、三臂 + Voron 评测 → 判「无法判定」（完整性失败）；结论 `research/h009-dimensioned-svg/conclusion.md`。此前：#39 顶层 README 改为外部读者首页并补研究表 h009 uncertain 一行；#34 工具定标完成（PR #38 合并 `b2c7ca4`））
 
 只放当前状态：每轮工作结束覆盖更新，不追加历史，全文不超过 200 行。历史看 git log，工程接续看 `state/board.md`。
 
@@ -16,8 +16,10 @@
 
 - `research/h004-adaptive-bestofn` — **supported**（2026-12-08）。冻结 prereg commit `03e3108` + Sato receipt；tau=0.90；confirm 36 件 F1 **0.99691**、严重退化 **0/36**；vLLM early **4.598s/图** vs HF 串行 **164.213s/图**，降 **97.2%**；机械终判 `h004_gate.py` = **success**。边界：非盲、组合部署归因（批采样为主）、prefix caching 未证实、可信运行者、验证对象是 vLLM early harness 非生产命令。
 - `research/h005-distill` — **quality_failure，已按现有证据收口**（2026-12-16）。1,000 件来源 / 8,000 候选 / 687 正样本，85-step RFT；confirm36：base F1 0.854830 → RFT 0.857324，RFT 可渲染 33/36、严重退化 5/36，renderable/F1/严重退化三项硬 Gate 均失败。胜/负/平 21/8/7、精确符号检验 p=0.01206，但平均仅 +0.002494、bootstrap CI 跨 0。base-retest 24/36 且已完成件一致；Modal spend limit 阻止剩余 12 件，Sato 决定不追加预算。**后置审计更正（#22）**：prereg 源级双重去重未执行，687 条中 18 条来自应排除源（19 行→应剩 981），数据完整性记未通过/uncertain；审计 `runs/h005/dedup_audit_1000.json`、修订 669 行另存 `runs/h005/train_rft_1000_dedup.jsonl`，未重跑。结论为质量失败，机械完整性限制与离线证据见 `conclusion.md`、`runs/h005/eval_closeout_1000.json`。
+- `research/h009-dimensioned-svg` — **inconclusive（无法判定）**（2026-12-21，训练探针 #35 / exp006）。冻结 prereg `e962990` + Sato receipt `87b41e0` + freeze manifest `a32dba3`。长度冒烟 3072/4096 ok、8192 OOM → max_seq_len=4096；1,000 视图 125 步 LoRA（adapter `3b57d83a…`）；三臂评测：base 复测 120/120 与 #32 逐字节一致；LoRA 120/120 跑完 = 84 ok / 36 empty（L1 70 ok、L2 14 ok）→ L1 有效 70<90、L2 14<18 → 完整性失败 → 判 **无法判定**（不是「证伪」）。描述性：L1 line F1 0.863329→0.198647（差 −0.664683，胜/负/平 5/92/3，p=1.0）、一致性 0.651724→0.062069（Δ −0.589655）、可渲染 49<99、严重退化 80；Voron 20 张：base 20/20 ok F1 0.8448，LoRA 16/20 ok F1 0.4428。报告 `docs/experiments/exp006-training-probe/report.json`（`uncertain`），结论 `conclusion.md`；不叠加 DPO / 第二轮 RFT。`hypothesis.md` 保持冻结字节（SHA `2ddbaa…`，D43），状态记在本表与 `research/README.md`。
 ## 研究记录
 
+- **exp006 · 训练探针（#35，2026-12-21 已完成）**：见上条「假设」h009；文档 `docs/experiments/exp006-training-probe/README.md`；报告 `report.json`；结论 `research/h009-dimensioned-svg/conclusion.md`；偏离 D34–D43 在 `implementation-notes.md`。
 - **exp005 · 工具定标（#34，2026-12-20 已完成）**：`scripts/eval_structure_layers.py`（未改 `eval_structure.py`，外包一层：几何/标注/全图，认 `<g id>` 与 `<style>` 类名，本地命名空间序列化，`<use>` 目标按原始文档复制重映射）+ `scripts/eval_mask.py`（`png_to_mask` 与 cairosvg 留边同路径、`letterbox_placement`、`svg_png_line_f1`）；测试 40+23 与既有 68+35+20 全过；exp002 10 件逐件一致（全图 234 / 几何层 70 / 标注层 15）；同图 SVG/PNG 对 F1 exp002 fixtures 10/10 ≥0.9898、DraftForge 冻结子集 123/123 ≥0.9595（本地）；冻结文件零改动；pr-ready 三视角 + 双谱系 2 轮留痕 `research/h009-dimensioned-svg/review/`。
 - **exp004 · 尺寸级指标（#33，2026-12-20 已完成）**：独立确定性尺子 `scripts/h009_dim_metrics.py`（83 单测）+ `docs/experiments/exp004-dimension-metrics/`（冻结 commit `043de0d`）。K1 真值 393/393 命中、label 59/59、可评一致性 389/389（4 N/A）；K2 5 扰动全过；K3 两构例（F1 1.0/0/0 与 0.342468/1.0/1.0）；K4 exp002 73/73。基线（#32 冻结输出，120/120 哈希绑定）：L1 命中 291/293=0.993174、一致性 189/290=0.651724；L2 96/97=0.989691、56/96=0.583333；与 exp003 line F1 0.863329 / 0.907642、宽松召回 0.97561 / 0.997356 并列。双谱系评审 2 轮 P0/P1/P2 清零，预算用满未送第 3 轮（登记限制）；冻结收据与产物见 exp004 目录。
 - **exp003 · h009 基线（#32，2026-12-20 已完成）**：DraftForge v2.0 测试分片 20 族 2,218 张；单视图子集冒烟 3 / 预算内 100（17 族）/ 预算外 20，两遍派生逐字节一致。真实图一臂已出数（$0）：对 h006 真值逐件复现 0.8848，带文字真值 F1 0.8798、整串精确召回 0.8323。尺子灵敏度：真值漏画全部尺寸 line F1 仍 0.861。DraftForge 一臂（2026-12-20，魔搭 A10）：L1 line F1 **0.863329**、尺寸数字召回 **0.97561**（n=82）、可渲染 0.99；L2 F1 0.9076、召回 0.9974；按冻结规则判 **uncertain**（B≥0.97 但 A<0.916）。判据与偏离：`docs/experiments/exp003-dimensioned-baseline/README.md`、`research/h009-dimensioned-svg/`。
@@ -42,9 +44,10 @@
 
 ## 阻塞与下一步
 
+- **#35 训练探针：已完成**（2026-12-21，分支 `h009-training-probe` 待开 PR → Sato 合并；issue #35 先评论再关闭）：exp006 已出 `report.json`（`uncertain`，完整性失败：L1 有效 70<90、L2 14<18）；结论 `research/h009-dimensioned-svg/conclusion.md`；不叠加 DPO / 第二轮 RFT，要再试别的配方须另立假设重写 prereg。三段实例会话用完即止（12-20 与 12-21 第二段显式关闭；12-21 第一段到点自动停止），末次关闭后免费额度剩余 17h45m。
 - **#34 工具定标：已完成并合并**（2026-12-20，PR #38 合并 `b2c7ca4`，issue #34 已评论并关闭）：exp005 分层入口 + 掩码口径；exp002 回归 234/70/15 逐件一致；同图 SVG/PNG 对 F1 全 ≥0.95；既有 68+35+20 + 新增 40+23 全过；冻结文件零改动。
 - **#33 尺寸级指标：已完成并合并**（2026-12-20，PR #37 合并 `820c98a`，issue #33 已评论并关闭）：exp004 冻结 + K1–K4 全过；基线 L1 一致性 0.651724、L2 0.583333（命中 0.993174 / 0.989691），与 #32 line F1 / 召回并列。
-- **#32 h009 基线：已完成**（2026-12-20，PR #36 待 Sato 合并，issue #32 已评论并关闭）：魔搭免费 24GB GPU 全量 120/120 `ok`，读数见 exp003 结论；**按冻结规则判 uncertain** → #33 读数已补齐，可合读 A/B/#33 再定方向；#34（工具定标）与 #35（训练探针，等 #32 读数 → 已出）按序。GPU 实例已关闭（免费额度剩余约 27h+）。
+- **#32 h009 基线：已完成并合并**（2026-12-20，PR #36 合并 `53b4787`，issue #32 已评论并关闭）：魔搭免费 24GB GPU 全量 120/120 `ok`，读数见 exp003 结论；**按冻结规则判 uncertain** → #33 读数已补齐，可合读 A/B/#33 再定方向；#34（工具定标）与 #35（训练探针）已完成。
 - **已拍板（2026-12-19，Sato，6/6 全选 A）**：转向 DraftForge，先跑有界基线（#32），读数决定「图 → 矢量」基准立不立项；训练探针做、排在基线之后（#35）；只取测试分片；方向文件已改（`.42cog/intent.md` 6 处、`brief.md` 5 处；项目名 / meta / cog / 技术报告仍是旧口径。顶层 README 首页已按工作台改给外部读者，研究表补了 h009 一行）；不走 Onshape（#27 扩量暂缓）；认可更正记录。详见 `docs/research/003_dimensioned-drawing-dataset/decision.md`。基线出数前不取训练分片、不开训练。
 - **当前无在跑实验**。Modal workspace 已达 spend limit；h005 剩余 12 件 base-retest 不再补跑；#25 固定测试集计时已用魔搭免费 GPU（HF 兼容入口）完成（36/36 可渲染、mean F1 0.972918、severe 0、e2e P50/P95 41.73/120.17 s，`runs/h007/bench_confirm_modelscope.json`），vLLM 部署路径计时仍待额度恢复。h004 的 supported 结论不受 h005 失败影响；h005 精确账单未取回，不在这里估报成本。
 - **#29 DXF 导出（2026-12-17，未提交）**：`scripts/svg_to_dxf.py` + `scripts/verify_dxf_export.py` + 20 项测试 + `runs/h008/dxf_acceptance.json`/`dxf_samples`；h007 接入 `POST /api/result/{cid}/dxf` 与界面按钮（未通过显示风险并保留 SVG）。#29 保持 OPEN 待 CAD 软件人工抽查；#25 魔搭补测包已打包待 Sato 起实例。

@@ -67,7 +67,51 @@
 
 ## 结果
 
-（待评测后填写）
+**判决（`report.json`，`h009_probe_report.py`，2026-12-21T08:25:02Z，SHA `b9a7d234…`）：`verdict = uncertain`（无法判定），
+`verdict_reasons = ["integrity check failed"]`。** 冻结规则：L1 有效件数 <90 或 L2 <18 → 完整性失败 → 无法判定。
+完整结论：`research/h009-dimensioned-svg/conclusion.md`。
+
+### 训练结果
+
+- 全量 125/125 步成功（`train-out/summary.json` `finished`，elapsed 2,303.4 s）；loss 20 步窗口均值 1.7617 → 0.6439（125 条全部有限）；
+  长度 min 1654 / median 3127 / max 4096、0 超长；adapter SHA `3b57d83a16f5a335…`、attempt `a5c36331…`；`integrity.training_failures` 为空（`training_checks` 通过）。
+
+### 完整性（`report.json.integrity`）
+
+| 项 | base | base 复测 | LoRA | 门槛 | 结果 |
+|---|---:|---:|---:|---:|---|
+| L1 有效输出 | 100 | 100 | **70** | ≥90 | **失败** |
+| L2 有效输出 | 20 | 20 | **14** | ≥18 | **失败** |
+
+其余完整性检查全过：冻结链、训练身份、三臂 env（复测 / LoRA 另有入口 SHA 与 probe bundle 收据；base 臂由 #32 冻结 scores /
+输出 manifest 哈希绑定）、sidecar 与评分/dim 行交叉复算、line F1 复算；base 复测 120/120 SVG sha256 与 #32 冻结 manifest
+一致率 1.0。复测与 LoRA 两臂 `rows.jsonl` / sidecar attempts 全 1（base 臂为 #32 遗留 sidecar，无 attempts 字段，报告按 1 处理）。
+
+### L1 主读数（n=100；失败件按 0 计、不剔除）
+
+| 指标 | base（= 复测） | LoRA | 预注册门槛 | 结果 |
+|---|---:|---:|---|---|
+| 可渲染件数（守卫） | 99 | **49** | LoRA ≥ base | 未过 |
+| 严重退化件数（逐件 F1 差 <−0.10，守卫） | — | **80** | 0 | 未过 |
+| line F1 全样本均值（P1） | 0.863329 | **0.198647** | 差 ≥+0.03 且单侧精确符号检验 p<0.05 | 差 −0.664683；胜/负/平 5/92/3；p=1.0；95% CI [−0.734, −0.592] → 未过 |
+| #33 一致性率（P2） | 189/290 = 0.651724 | **18/290 = 0.062069** | Δ>0 且 bootstrap 95% CI 下限 >0 | fail→pass 4、pass→fail 175，Δ=−0.589655，CI [−0.6645, −0.5073] → 未过 |
+
+（line F1 显示 6 位；LoRA 原始均值 0.1986465，`h009_score` 记 0.198646、`primary` 记 0.198647，差 −0.664683 按 micro 整数和计。）
+
+- 尾部：L1 line F1 p10 0.69152 → 0.0；最差 3 件 `key-1800091-d0__front`（−0.999739）、`plate-600267-d0__front`（−0.996082）、
+  `key-1800314-d0__right`（−0.987181）；LoRA 不可渲染 51/100（30 empty + 21 ok 但不可渲染），base 1/100。
+- L2（描述性）：line F1 0.907642 → 0.146005（胜/负/平 1/19/0）；一致性 56/96 = 0.583333 → 5/96 = 0.052083。
+- LoRA 生成行为：120 件中 36 件 `empty`（12,288 token 上限仍未闭合合法 SVG；单件 464–489 s），L1 30 / L2 6；按计划不重试（attempts 全 1）。
+
+### Voron 20 张（OOD 诊断臂，不进判决）
+
+| 臂 | ok | 可渲染率 | line F1 cairo（全 20 零填） | line F1 PyMuPDF（全 20 零填） | token recall（pdftotext） | numeric recall |
+|---|---:|---:|---:|---:|---:|---:|
+| base 复测 | 20/20 | 1.0 | 0.844816 | 0.844044 | 0.937085 | 0.958625 |
+| LoRA | 16/20（4 empty） | 0.55 | 0.442769 | 0.439199 | 0.588145 | 0.6 |
+
+注：两个 F1 列均为全 20 件零填、n_valid 11；可渲染率 0.55 = 11/20（16 个有效输出中 5 个不可渲染）。
+LoRA 4 个 empty：`trident-buildplate-300`、`trident-buildplate-350`、`v0-hotend-mount`、`v2-buildplate-350`。
 
 ## 复跑
 
@@ -102,3 +146,47 @@ GPU 步骤（长度冒烟、训练、评测）的操作见 `research/h009-dimens
 
 同 `prereg.md` › limitations；另见 `implementation-notes.md` D34–D38（评审预算三轮用满、冒烟 bundle 的 `probe_common` 差异、
 base-retest-v2 取代首跑、ModelScope 环境修补、推理入口 2 条 P2 登记）。
+
+## 复跑记录（2026-12-20 → 2026-12-21，魔搭免费 24GB A10）
+
+> 手册原按「会话 1/2/3」规划；实际 12-20 的冒烟、复测、训练与 LoRA 评测起跑都在同一次实例会话内完成（单次上限 4 h，到点前
+> 30 分钟弹预警、到点自动停止），评测余下件在 12-21 两段实例会话续跑。文首 / 「限制」里的 `D34–D38` 是冻结时文本，
+> D39–D43 为后续追加（见 `implementation-notes.md`）。
+
+- **12-20 实例会话（11:07–14:55 UTC，到点前手动关闭）**：长度冒烟（3072 ok / 4096 ok / 8192 OOM → 选 4096）→ base 复测首跑（旧包）
+  → 重建 `base-retest-v2`（120/120 ok、120/120 与 #32 冻结输出逐字节一致、wall 2,111.4 s）→ 训练 preflight 2 步 → 全量训练
+  125/125 步（elapsed 2,303.4 s）→ 上传 lora-eval / voron-base / voron-lora 三个 probe bundle 并 `sha256sum` 对收据 →
+  lora-eval 跑到 38/120 → 存 `lora-eval-partial.zip` 后页面「关闭」→「关闭实例」。
+- **12-21 第一段（02:46–06:47 UTC，到点自动停止）**：同一命令 / 同一 `--out` 续跑 lora-eval（跳过已完成 38 件）→ 112/120。
+- **12-21 第二段（07:08–08:24 UTC，手动关闭）**：首次「启动」遇平台「当前 GPU 资源使用人数较多」失败，稍后重试成功；续跑 lora-eval
+  112→120（`finished`，84 ok / 36 empty）；依次跑 voron-base（20/20 ok，857.1 s）与 voron-lora（16 ok / 4 empty，2,623.4 s）
+  （两字为 heartbeat `elapsed_s` 含加载；`summary.wall_seconds` 为 835.4 / 2,603.7）；`zip` 三份结果经 Code Editor 资源管理器下载到
+  `_tmp/20261220-issue35/modelscope/`；最后由页面显式「关闭实例」并确认「已停止」（剩余额度 17h45m）。
+- 操作偏差（D39–D43）见 `implementation-notes.md`。
+
+本地评分与报告（冻结脚本，2026-12-21）：
+
+```bash
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy --with pyarrow \
+    --with pillow --with cairosvg python -I scripts/h009_score.py --subset data/draftforge-subset \
+    --gen-dir _tmp/20261220-issue35/modelscope/lora-eval/lora-eval-out/gen --layers L1,L2 \
+    --out _tmp/20261220-issue35/probe-results/lora-scores.json
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy --with pyarrow \
+    --with pillow --with cairosvg python -I scripts/h009_dim_metrics.py --subset data/draftforge-subset \
+    --data data/draftforge --manifest research/h009-dimensioned-svg/draftforge-test-manifest.json \
+    --gen-dir _tmp/20261220-issue35/modelscope/lora-eval/lora-eval-out/gen --layers L1,L2 \
+    --baseline-scores "" --out _tmp/20261220-issue35/probe-results/lora-dim.json
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --no-project --with numpy --with scipy --with pyarrow \
+    --with pillow --with cairosvg python -I scripts/h009_probe_report.py \
+    --base-retest-scores _tmp/20261220-issue35/probe-results/base-retest-scores.json \
+    --lora-scores _tmp/20261220-issue35/probe-results/lora-scores.json \
+    --base-retest-dim-scores _tmp/20261220-issue35/probe-results/base-retest-dim.json \
+    --lora-dim-scores _tmp/20261220-issue35/probe-results/lora-dim.json \
+    --base-gen-dir _tmp/h009-exp003-out/out/gen \
+    --base-retest-gen-dir _tmp/20261220-issue35/modelscope/base-retest-v2/base-retest-v2-out/gen \
+    --lora-gen-dir _tmp/20261220-issue35/modelscope/lora-eval/lora-eval-out/gen \
+    --train-out _tmp/20261220-issue35/modelscope/train-out \
+    --voron-base-gen-dir _tmp/20261220-issue35/modelscope/voron-base/voron-base-out/gen \
+    --voron-lora-gen-dir _tmp/20261220-issue35/modelscope/voron-lora/voron-lora-out/gen \
+    --out docs/experiments/exp006-training-probe/report.json
+```

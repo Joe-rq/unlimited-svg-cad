@@ -2,6 +2,7 @@
 
 > 目的：在魔搭免费 24GB GPU（A10）上跑 #35 的三步——**会话 1** 长度冒烟 + base 复测；
 > **会话 2** LoRA 训练（预检 2 步 → 全量 125 步）；**会话 3** 评测（LoRA L1/L2、Voron 两臂）。
+> 实际执行为三段实例会话（单次上限 4 h），见 §5。
 > 分工同 #32：**Sato 起实例并过滑块验证**（打开 JupyterLab 终端），**AI 用 ego-browser 接管**
 > 上传 / 启动 / 查存活 / 取回。所有 python 命令带 `-B`（不写 `__pycache__`）。
 > ⚠️ 上传的 zip、`*.log`、`*out/` 一律**不能放进解压目录（`*-bundle/`）**——脚本只认 manifest
@@ -21,7 +22,7 @@ ls /mnt/workspace/.cache/modelscope/models/baidu--Unlimited-SVG/snapshots/master
 - 上传 zip 用 JupyterLab 文件浏览器拖到 `/mnt/workspace/usvg-h009-probe/`；
   用 `sha256sum <zip>` 与本机 `_tmp/20261220-issue35/**/receipt.json` 的 `zip_sha256` 核对。
 - 解压到**新建的空目录**（如 `rm -rf smoke-bundle && mkdir smoke-bundle && unzip -q <zip> -d smoke-bundle`）。
-- 运行前后核对：页面右上角剩余时长；单次会话 ≤10 h，空闲 1 h 会自动关机。
+- 运行前后核对：页面右上角剩余时长；**单次会话实际到点上限 4 h**（见 §5 / D39；早期手册写的「≤10 h」不适用），到点前 30 分钟平台会弹预警，空闲 1 h 会自动关机。
 
 ## 1. 会话 1 · 长度冒烟 + base 复测（预计 1–1.5 h）
 
@@ -126,6 +127,8 @@ zip -r train-results.zip train-out/adapter train-out/loss_report.json train-out/
 
 ## 3. 会话 3 · 评测（LoRA L1/L2 + Voron 两臂）
 
+> 实际执行见 §5：评测被 4 h 单次会话上限切成三段续跑（D39）。
+
 bundle 由本地脚本打包（含 adapter，`adapter/` 必须在 bundle 清单内）；三条完整命令（本机，先把下载的
 `train-results.zip` 解到 `_tmp/20261220-issue35/modelscope/train-out/`）：
 
@@ -190,3 +193,23 @@ summary.json heartbeat.json` 下载到 `_tmp/20261220-issue35/modelscope/`。**�
   读数与 exp003 逐位一致（L1 F1 0.863329，B 0.97561）。
 - 操作偏差：无（终端首次 `keyboard.paste` 粘到剪贴板旧文本、长命令 `keyboard.type` 偶发首字符重复，
   改用「先点击终端 + 前置空格 + 逐条短命令」后正常；不影响任何产物）。
+
+## 5. 执行记录（2026-12-20 单次实例会话 · 2026-12-21 两段）
+
+> 手册 §1–§3 原按「会话 1 / 2 / 3」规划；实际 12-20 的冒烟、复测、训练与 LoRA 评测起跑都在**同一次**实例会话内完成（单次上限
+> 4 h，到点前 30 分钟弹预警、到点自动停止），评测余下件在 2026-12-21 的两段实例会话续跑（D39–D43；正文见
+> `implementation-notes.md`）。
+
+- **12-20 实例会话（11:07–14:55 UTC，到点前手动关闭）**：长度冒烟（§1a）→ base 复测首跑 → 重建 `base-retest-v2` 并复跑（§1b）→
+  `train-bundle` 上传 + `sha256sum` 对账 → apex stub 修好（D37）→ preflight 2 步 → 全量训练 125/125 步（elapsed 2,303.4 s，
+  adapter `3b57d83a…`）→ 取回 `train-results.zip` → 上传 lora-eval / voron-base / voron-lora 三包并解压 → lora-eval 跑到
+  38/120 → 存 `lora-eval-partial.zip` 后页面「关闭」→「关闭实例」。
+- **12-21 第一段（02:46–06:47 UTC，到点自动停止）**：同一命令续跑 lora-eval（`--out` 不变，自动跳过已完成 38 件）→ 跑 74 件
+  （38→112）→ 剩 8 件（全部 L2）。期间 06:15 UTC 平台弹「剩余不足 30 分钟」预警模态框，挡住终端的 watcher 读数（D41，已手动关掉
+  并确认远端继续推进）。
+- **12-21 第二段（07:08–08:24 UTC，手动关闭）**：首次启动遇「当前 GPU 资源使用人数较多」失败（D40），数分钟后重试成功 →
+  续跑 lora-eval 112→120（`finished`，84 ok / 36 empty）→ voron-base 20/20 ok（857.1 s）→ voron-lora 16 ok / 4 empty
+  （2,623.4 s）→ 三份 zip 经 Code Editor 资源管理器「下载...」取回到 `_tmp/20261220-issue35/modelscope/` → 页面点「关闭」→
+  「关闭实例」并确认「已停止」（剩余额度 17h45m）。
+- 本地：冻结 `h009_score.py` / `h009_dim_metrics.py --baseline-scores ""` 评分 LoRA 臂 → `h009_probe_report.py` 出
+  `docs/experiments/exp006-training-probe/report.json`（`verdict = uncertain`，完整性失败：L1 有效 70<90、L2 14<18）。

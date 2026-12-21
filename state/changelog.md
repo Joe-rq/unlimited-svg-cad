@@ -2,6 +2,14 @@
 
 > 每条只答三问：**变了什么 · 为什么变 · 对你意味着什么**。每里程碑一条，倒序追加；细节见 `state/board.md` 与 git log。
 
+## 2026-12-21 · #35 训练探针（exp006）：125 步 LoRA 没把模型教会，还把它考崩了 → 按冻结规则判「无法判定」
+
+**变了什么**：DraftForge train 分片 1,000 个预算内单视图上的一次有界 LoRA SFT（中位长度 3,127 tokens，max_seq_len 4096 由长度冒烟选定——3072/4096 装得下，8192 爆显存）与三臂评测（base / base 复测 / LoRA + Voron 20 张 OOD）全部跑完；冻结 `report.json` 判 `uncertain`（无法判定）：LoRA 有效输出 L1 70/100、L2 14/20，低于预注册门槛 90/18 → 完整性失败（按冻结规则，完整性失败 → 无法判定，不是「证伪」）。实验文档 `docs/experiments/exp006-training-probe/README.md`、结论 `research/h009-dimensioned-svg/conclusion.md`。
+
+**为什么变**：#32 基线与 #33 尺子出数后，按序做 #35 训练探针：先量训练长度可行性（冒烟），再在 train 分片（与 test 分片 part_id 交集 0）上做一次 125 步 LoRA。判据在跑之前写进 prereg（`e962990`，Sato 签 receipt `87b41e0`，freeze manifest `a32dba3`），跑完按冻结规则机械判决，不能事后改口。
+
+**对你意味着什么**：这次调法（lr 1e-4 cosine、LoRA r=16 α=32、targets 含 shared experts）不但没提升，还把模型弄坏了——120 道题里 36 道写到 12,288 token 上限也画不出合法图（单题 ~8 分钟，一路拖慢评测），可渲染件数从 99 掉到 49，L1 line F1 从 0.863 掉到 0.199，尺寸一致性从 0.652 掉到 0.062。训练 loss 从 1.76 降到 0.64 却考崩，说明「训练收敛」不等于「模型变好」。按事先约定不叠加 DPO、不做第二轮 RFT；要再试别的配方得另立假设重写 prereg。权重与读数已取回、GPU 已关闭（额度剩 17h45m）；分支 `h009-training-probe` 待开 PR（合并由 Sato）。
+
 ## 2026-12-20 · #34 工具定标（exp005）：结构检查按图层评估；非方形图掩码口径统一
 
 **变了什么**：新增 `scripts/eval_structure_layers.py`（`eval_structure.py` 外包一层：`full`/`geometry`/`annotation` 三模式，认 exp002 `<g id>` 与 DraftForge `<style>` 类名，未识别/外命名空间元素不混入；`<use>` 引用目标按原始文档复制进非渲染 `<defs>` 并唯一重映射）与 `scripts/eval_mask.py`（`png_to_mask` 把 PNG 嵌进自身像素 viewBox 走与 `eval_render.svg_to_mask` 相同的 cairosvg 留边路径，`letterbox_placement`、`svg_png_line_f1`），测试 +40/+23，文档 `docs/experiments/exp005-layer-eval/README.md`。
