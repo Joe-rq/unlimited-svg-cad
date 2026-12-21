@@ -5,7 +5,7 @@
 - 冻结：prereg commit `e962990`（SHA `a2eba0cc…`）→ Sato 签 receipt `87b41e0` → freeze manifest `a32dba3`
 - 送评 adapter：attempt `a5c36331726f47fe82ed169d6e67dac3`，125 step，SHA `3b57d83a16f5a335c741c5015c649fb6731dd2268678043ba45e9ac90fe5c7ad`
 - 机械报告：`docs/experiments/exp006-training-probe/report.json`（`scripts/h009_probe_report.py`，2026-12-21T08:25:02Z，SHA `b9a7d234…`）
-- 交付：分支 `h009-training-probe`；issue #35 先评论后关闭；PR 待开（合并由 Sato）
+- 交付：分支 `h009-training-probe`；PR #40（待 Sato 合并）；issue #35 已先评论后关闭
 
 ## 终判
 
