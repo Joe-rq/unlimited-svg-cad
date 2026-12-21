@@ -1,0 +1,108 @@
+{
+ "schema": "h009-probe-bundles-v1",
+ "note": "one entry per packed probe bundle: receipt fields + sha256 of the inner manifest.json; base_retest record derives bundle_manifest_sha256 from the actual zip (receipt predates that field); lora/voron entries written by h009_make_probe_bundle.py",
+ "base_retest": {
+  "schema": "h009-probe-bundle-v1",
+  "name": "base-retest-v2",
+  "created_at": "2026-12-20T12:08:16+00:00",
+  "source": "subset",
+  "zip": "_tmp/20261220-issue35/probe-base-retest-v2/usvg-h009-probe-base-retest-v2.zip",
+  "zip_bytes": 1695441,
+  "zip_sha256": "efe7138164c7a2cd985ce1fbe8cb07439263206ab271345b08d13414858834ab",
+  "n_items": 123,
+  "items_per_layer": {
+   "smoke": 3,
+   "L1": 100,
+   "L2": 20
+  },
+  "packed_items_sha256": "c6225d8b36d958daae05c7c94faf02a6de270ff32e9341754307d19e766e75e8",
+  "adapter_sha256": null,
+  "scripts_sha256": {
+   "h009_probe_infer.py": "a5c013eecdaecb5510900d3d8c778a5307baef27aac90029c1e7992f6fc7b086",
+   "h009_modelscope_infer.py": "eac83db04882cb7b5179bcbf2faf5f1c96e990f25847a5a4928a590c6f14fb02",
+   "h007_modelscope_bench.py": "b7aa0cb5a4cc56e4c07073a8aaf7f2ebb698a01e7793eed03595f80f225024e7",
+   "infer_service.py": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7",
+   "deploy_bestofn.py": "67d11357c3b19022c1faff5f16960efd90b3f646e7ddc893721549b51c55534b",
+   "eval_render.py": "739460035d5981c0336241183c2cf4416a5ef1ffd6da3a9d99a1e63aca984b08"
+  },
+  "contains_targets": false,
+  "bundle_manifest_sha256": "35119b9dde90dd4a98b0aa1fd16ee6a90d502a2b6acee07c40c2e22181b823c3"
+ },
+ "lora": {
+  "schema": "h009-probe-bundle-v1",
+  "name": "lora-eval",
+  "created_at": "2026-12-20T13:40:58+00:00",
+  "source": "subset",
+  "zip": "_tmp/20261220-issue35/probe-lora-eval/usvg-h009-probe-lora-eval.zip",
+  "zip_bytes": 14955114,
+  "zip_sha256": "83b799b168bc4e908e0f0b9c699daa7ab36ad9c1f6571cbc2b06ae317ea7eadd",
+  "n_items": 123,
+  "items_per_layer": {
+   "smoke": 3,
+   "L1": 100,
+   "L2": 20
+  },
+  "packed_items_sha256": "c6225d8b36d958daae05c7c94faf02a6de270ff32e9341754307d19e766e75e8",
+  "bundle_manifest_sha256": "571c95175d46a4cc381c1d61796f435a3557b2694ade6ba7bd7644b5e137cf47",
+  "adapter_sha256": "3b57d83a16f5a335c741c5015c649fb6731dd2268678043ba45e9ac90fe5c7ad",
+  "scripts_sha256": {
+   "h009_probe_infer.py": "a5c013eecdaecb5510900d3d8c778a5307baef27aac90029c1e7992f6fc7b086",
+   "h009_modelscope_infer.py": "eac83db04882cb7b5179bcbf2faf5f1c96e990f25847a5a4928a590c6f14fb02",
+   "h007_modelscope_bench.py": "b7aa0cb5a4cc56e4c07073a8aaf7f2ebb698a01e7793eed03595f80f225024e7",
+   "infer_service.py": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7",
+   "deploy_bestofn.py": "67d11357c3b19022c1faff5f16960efd90b3f646e7ddc893721549b51c55534b",
+   "eval_render.py": "739460035d5981c0336241183c2cf4416a5ef1ffd6da3a9d99a1e63aca984b08"
+  },
+  "contains_targets": false
+ },
+ "voron_base_retest": {
+  "schema": "h009-probe-bundle-v1",
+  "name": "voron-base-retest",
+  "created_at": "2026-12-20T13:40:58+00:00",
+  "source": "voron",
+  "zip": "_tmp/20261220-issue35/probe-voron-base-retest/usvg-h009-probe-voron-base-retest.zip",
+  "zip_bytes": 3253150,
+  "zip_sha256": "5800396d3d3b11725c953c69835958fe2404080b843cf96c179fac8f50068be4",
+  "n_items": 20,
+  "items_per_layer": {
+   "OOD": 20
+  },
+  "packed_items_sha256": "4e69321b7d0a754638122967aac144c49244410237d5e41b62b7068e6ca9a3bb",
+  "bundle_manifest_sha256": "20920541401d5e33ca7223210b6d385f7aba3acfc2fd3f907542f7f206395b87",
+  "adapter_sha256": null,
+  "scripts_sha256": {
+   "h009_probe_infer.py": "a5c013eecdaecb5510900d3d8c778a5307baef27aac90029c1e7992f6fc7b086",
+   "h009_modelscope_infer.py": "eac83db04882cb7b5179bcbf2faf5f1c96e990f25847a5a4928a590c6f14fb02",
+   "h007_modelscope_bench.py": "b7aa0cb5a4cc56e4c07073a8aaf7f2ebb698a01e7793eed03595f80f225024e7",
+   "infer_service.py": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7",
+   "deploy_bestofn.py": "67d11357c3b19022c1faff5f16960efd90b3f646e7ddc893721549b51c55534b",
+   "eval_render.py": "739460035d5981c0336241183c2cf4416a5ef1ffd6da3a9d99a1e63aca984b08"
+  },
+  "contains_targets": false
+ },
+ "voron_lora": {
+  "schema": "h009-probe-bundle-v1",
+  "name": "voron-lora",
+  "created_at": "2026-12-20T13:40:59+00:00",
+  "source": "voron",
+  "zip": "_tmp/20261220-issue35/probe-voron-lora/usvg-h009-probe-voron-lora.zip",
+  "zip_bytes": 16512817,
+  "zip_sha256": "29903c76d327c25d7ffad17537b08ab0a0cd54d81b9cbbb64d3cfa03d36f6865",
+  "n_items": 20,
+  "items_per_layer": {
+   "OOD": 20
+  },
+  "packed_items_sha256": "4e69321b7d0a754638122967aac144c49244410237d5e41b62b7068e6ca9a3bb",
+  "bundle_manifest_sha256": "75458991af0e2bf7af0457d25eec61c807d506b2a91e566ccf87e6c6309bc90e",
+  "adapter_sha256": "3b57d83a16f5a335c741c5015c649fb6731dd2268678043ba45e9ac90fe5c7ad",
+  "scripts_sha256": {
+   "h009_probe_infer.py": "a5c013eecdaecb5510900d3d8c778a5307baef27aac90029c1e7992f6fc7b086",
+   "h009_modelscope_infer.py": "eac83db04882cb7b5179bcbf2faf5f1c96e990f25847a5a4928a590c6f14fb02",
+   "h007_modelscope_bench.py": "b7aa0cb5a4cc56e4c07073a8aaf7f2ebb698a01e7793eed03595f80f225024e7",
+   "infer_service.py": "8be458d22cd3a5bfff27d09db80dd8773d4dfdbad99b3bccafe20938af331ef7",
+   "deploy_bestofn.py": "67d11357c3b19022c1faff5f16960efd90b3f646e7ddc893721549b51c55534b",
+   "eval_render.py": "739460035d5981c0336241183c2cf4416a5ef1ffd6da3a9d99a1e63aca984b08"
+  },
+  "contains_targets": false
+ }
+}
